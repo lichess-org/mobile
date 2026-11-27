@@ -16,6 +16,7 @@ import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/common/socket.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:lichess_mobile/src/network/socket_host.dart';
 import 'package:logging/logging.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:web_socket_channel/io.dart';
@@ -61,21 +62,23 @@ final _globalStreamController = StreamController<SocketEvent>.broadcast();
 final socketGlobalStream = _globalStreamController.stream;
 
 /// Creates a WebSocket URI for the lichess server.
-Uri lichessWSUri(String unencodedPath, [Map<String, String>? queryParameters]) =>
-    guessIsUnsecureSchemeFromHost(kLichessWSHost)
+///
+/// [host] is the one [socketHostProvider] picks, following the user's routing preference.
+Uri lichessWSUri(
+  String unencodedPath, {
+  Map<String, String>? queryParameters,
+  String host = kLichessWSHost,
+}) => guessIsUnsecureSchemeFromHost(host)
     ? Uri(
         scheme: 'ws',
-        host: kLichessWSHost.split(':')[0],
-        port: int.parse(kLichessWSHost.split(':')[1]),
+        host: host.split(':')[0],
+        port: int.parse(host.split(':')[1]),
         path: unencodedPath,
         queryParameters: queryParameters,
       )
-    : Uri(
-        scheme: 'wss',
-        host: kLichessWSHost,
-        path: unencodedPath,
-        queryParameters: queryParameters,
-      );
+    : Uri(scheme: 'wss', host: host, path: unencodedPath, queryParameters: queryParameters);
+
+String _directSocketHost() => kLichessWSHost;
 
 /// A lichess WebSocket client.
 ///
@@ -98,6 +101,9 @@ class SocketClient(
 
   /// The Socket Random Identifier.
   required final String sri,
+
+  /// Returns the host to connect to, read on each connection attempt.
+  final String Function() getHost = _directSocketHost,
 
   /// Called when the first listener is added to the socket stream.
   final VoidCallback? onStreamListen,
@@ -249,7 +255,11 @@ class SocketClient(
     if (version != null) {
       queryParameters['v'] = version.toString();
     }
-    final uri = lichessWSUri(route.path, queryParameters.isNotEmpty ? queryParameters : null);
+    final uri = lichessWSUri(
+      route.path,
+      queryParameters: queryParameters.isNotEmpty ? queryParameters : null,
+      host: getHost(),
+    );
 
     final Map<String, String> headers = authUser != null
         ? {'Authorization': 'Bearer ${signBearerToken(authUser.token)}'}
@@ -732,6 +742,7 @@ class SocketPool(
     final client = SocketClient(
       _currentRoute,
       sri: _ref.read(preloadedDataProvider).requireValue.sri,
+      getHost: () => _ref.read(socketHostProvider),
       channelFactory: _ref.read(webSocketChannelFactoryProvider),
       getSession: () => _ref.read(authControllerProvider),
       packageInfo: _ref.read(preloadedDataProvider).requireValue.packageInfo,
@@ -855,6 +866,18 @@ class SocketPool(
     }
   }
 
+  /// Call when the socket host changes, following the routing preference: the socket has to be
+  /// reopened on the new host.
+  ///
+  /// A socket closed in the background stays closed; it will connect to the new host whenever it
+  /// is opened again.
+  @visibleForTesting
+  void onHostChanged() {
+    if (currentClient.isActive) {
+      currentClient.connect();
+    }
+  }
+
   /// Reflects [client]'s connection state in the pool's own, for as long as it is the current one.
   void _mirrorCurrentClientState(SocketClient client) {
     client.averageLag.addListener(() {
@@ -910,6 +933,7 @@ class SocketPool(
         packageInfo: _ref.read(preloadedDataProvider).requireValue.packageInfo,
         deviceInfo: _ref.read(preloadedDataProvider).requireValue.deviceInfo,
         sri: _ref.read(preloadedDataProvider).requireValue.sri,
+        getHost: () => _ref.read(socketHostProvider),
         onStreamListen: () {
           if (_isDisposed) return;
           _disposeTimers[route]?.cancel();
@@ -978,6 +1002,8 @@ final socketPoolProvider = Provider<SocketPool>((Ref ref) {
 
   // force reconnect to the current socket with the new token
   final subscription = authEventsStream.listen((_) => pool.onAuthChanged());
+
+  ref.listen(socketHostProvider, (_, _) => pool.onHostChanged());
 
   // Observing the app lifecycle here rather than in [SocketPool], because an
   // [AppLifecycleListener] needs a [WidgetsBinding], which the pool must not require of the tests

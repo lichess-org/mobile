@@ -16,6 +16,7 @@ import 'package:lichess_mobile/src/model/game/game_repository.dart';
 import 'package:lichess_mobile/src/model/game/game_socket_events.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
+import 'package:lichess_mobile/src/network/socket_host.dart';
 import 'package:logging/logging.dart';
 
 part 'server_analysis_service.freezed.dart';
@@ -118,6 +119,7 @@ class ServerAnalysisService(final Ref ref) {
       packageInfo: ref.read(preloadedDataProvider).requireValue.packageInfo,
       deviceInfo: ref.read(preloadedDataProvider).requireValue.deviceInfo,
       sri: ref.read(preloadedDataProvider).requireValue.sri,
+      getHost: () => ref.read(socketHostProvider),
     );
     _socketClient!.connect();
     _analysisCompleter = Completer<void>();

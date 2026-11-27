@@ -172,6 +172,28 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                 title: Text(context.l10n.mobileLocalDatabaseSize),
                 trailing: dbSize.hasValue ? Text(_getSizeString(dbSize.value)) : null,
               ),
+              SettingsListTile(
+                icon: const Icon(Icons.lan_outlined),
+                settingsLabel: Text(context.l10n.preferencesNetwork),
+                settingsValue: switch (generalPrefs.socketRouting) {
+                  .direct => 'Direct',
+                  .cdn => 'CDN',
+                },
+                onTap: () {
+                  showChoicePicker<SocketRouting>(
+                    context,
+                    title: Text(context.l10n.preferencesFrequentDisconnectsAdvice),
+                    choices: SocketRouting.values,
+                    selectedItem: generalPrefs.socketRouting,
+                    labelBuilder: (routing) => Text(switch (routing) {
+                      .direct => context.l10n.preferencesUseDirectRouting,
+                      .cdn => context.l10n.preferencesUseCdnRouting,
+                    }),
+                    onSelectedItemChanged: (routing) =>
+                        ref.read(generalPreferencesProvider.notifier).setSocketRouting(routing),
+                  );
+                },
+              ),
               ListTile(
                 leading: const Icon(Icons.http),
                 title: Text(context.l10n.mobileHttpLogs),
