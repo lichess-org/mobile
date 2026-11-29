@@ -303,7 +303,7 @@ class _BodyState() extends ConsumerState<_Body> {
     );
   }
 
-  Future<void> _showGameMenu({required bool includeNavigation, required bool includeHint}) {
+  Future<void> _showGameMenu({required bool includeHint}) {
     final gameState = ref.read(offlineComputerGameControllerProvider);
     final controller = ref.read(offlineComputerGameControllerProvider.notifier);
     final gameId = gameState.game.id;
@@ -339,21 +339,6 @@ class _BodyState() extends ConsumerState<_Body> {
                 ),
               );
             }),
-          ),
-        if (includeNavigation && gameState.canGoBack)
-          BottomSheetAction(
-            makeLabel: (_) => const Text('Previous move'),
-            onPressed: forGame((_) => controller.goBack()),
-          ),
-        if (includeNavigation && gameState.canGoForward)
-          BottomSheetAction(
-            makeLabel: (context) => Text(context.l10n.next),
-            onPressed: forGame((_) => controller.goForward()),
-          ),
-        if (includeNavigation && gameState.isReplaying)
-          BottomSheetAction(
-            makeLabel: (_) => const Text('Return to latest'),
-            onPressed: forGame((current) => controller.cursorAt(current.liveStepIndex)),
           ),
         if (gameState.canTakeback)
           BottomSheetAction(
@@ -450,7 +435,7 @@ class _BodyState() extends ConsumerState<_Body> {
 }
 
 class const _BottomBar({
-  required final void Function({required bool includeNavigation, required bool includeHint}) onMenu,
+  required final void Function({required bool includeHint}) onMenu,
   required final VoidCallback onResign,
 }) extends ConsumerWidget {
   @override
@@ -461,8 +446,6 @@ class const _BottomBar({
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final showNavigation =
-            width >= BottomBar.widthForIconButtons(context, icons: 1, navigation: true);
         final showResign =
             width >= BottomBar.widthForIconButtons(context, icons: 2, navigation: true);
         final showHint =
@@ -473,7 +456,7 @@ class const _BottomBar({
           children: [
             BottomBarButton(
               label: context.l10n.menu,
-              onTap: () => onMenu(includeNavigation: !showNavigation, includeHint: !showHint),
+              onTap: () => onMenu(includeHint: !showHint),
               icon: Icons.menu,
             ),
             if (showResign)
@@ -489,26 +472,25 @@ class const _BottomBar({
                 icon: CupertinoIcons.lightbulb,
                 highlighted: !gameState.isReplaying && gameState.hintSquare != null,
               ),
-            if (showNavigation)
-              BottomBarGroup(
-                navigation: true,
-                children: [
-                  MoveNavigationButton(
-                    forward: false,
-                    label: 'Previous move',
-                    onStep: gameState.canGoBack ? controller.goBack : null,
-                  ),
-                  MoveNavigationButton(
-                    forward: true,
-                    label: context.l10n.next,
-                    onStep: gameState.canGoForward ? controller.goForward : null,
-                    blink:
-                        gameState.isReplaying &&
-                        gameState.game.playable &&
-                        gameState.turn == gameState.game.playerSide,
-                  ),
-                ],
-              ),
+            BottomBarGroup(
+              navigation: true,
+              children: [
+                MoveNavigationButton(
+                  forward: false,
+                  label: 'Previous move',
+                  onStep: gameState.canGoBack ? controller.goBack : null,
+                ),
+                MoveNavigationButton(
+                  forward: true,
+                  label: context.l10n.next,
+                  onStep: gameState.canGoForward ? controller.goForward : null,
+                  blink:
+                      gameState.isReplaying &&
+                      gameState.game.playable &&
+                      gameState.turn == gameState.game.playerSide,
+                ),
+              ],
+            ),
           ],
         );
       },

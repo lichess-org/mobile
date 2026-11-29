@@ -160,12 +160,6 @@ void main() {
       expect(boardHasPiece(tester, Square.g1, Piece.whiteKnight), isTrue);
       expect(find.byType(InlineMoveItem), findsNWidgets(2));
 
-      await tester.tap(find.byIcon(Icons.menu));
-      await pumpReplayTransition(tester);
-      expect(find.text('Flip board'), findsOneWidget);
-      expect(find.text('Return to latest'), findsNothing);
-      await tester.tapAt(Offset.zero);
-      await pumpReplayTransition(tester);
       final next = find.byIcon(CupertinoIcons.chevron_forward);
       await tester.tap(next);
       await tester.pump();
@@ -352,15 +346,12 @@ void main() {
         final opponent = engine.sessions.singleWhere((session) => session.spec.label == 'variant');
         expect(opponent.position, Chess.initial.play(Move.parse('e2e4')!));
         expect(container.read(offlineComputerGameControllerProvider).isEngineThinking, isTrue);
-        final (navigation, _, _) = toolbarCutoffs(tester);
-        await resizeOfflineGame(tester, Size(navigation - 1, kTestSurfaceSize.height));
-        expect(find.byIcon(CupertinoIcons.chevron_forward), findsNothing);
-        await tester.tap(find.byIcon(Icons.menu));
-        await tester.pumpAndSettle();
-        expect(find.text('Return to latest'), findsOneWidget);
+        final next = find.byIcon(CupertinoIcons.chevron_forward);
+        expect(toolbarButton(tester, next).blink, isFalse);
         opponent.emit('bestmove e7e5');
         await tester.pump();
         await tester.pump(animation + const Duration(milliseconds: 50));
+        expect(toolbarButton(tester, next).blink, isTrue);
 
         final state = container.read(offlineComputerGameControllerProvider);
         expect(state.moves, ['e4', 'e5']);
@@ -369,10 +360,12 @@ void main() {
         expect(boardHasPiece(tester, Square.e2, Piece.whitePawn), isTrue);
         expect(getBoardLastMove(tester), isNull);
 
-        await tester.tap(find.text('Return to latest'));
+        await tester.tap(next);
+        await tester.pump();
+        await tester.tap(next);
         await tester.pumpAndSettle();
         expect(boardHasPiece(tester, Square.e5, Piece.blackPawn), isTrue);
-        await resizeOfflineGame(tester, kTestSurfaceSize);
+        expect(toolbarButton(tester, next).blink, isFalse);
         await playMove(tester, 'g1', 'f3');
         await tester.pump(animation + const Duration(milliseconds: 50));
         await tester.pumpAndSettle();
@@ -566,67 +559,61 @@ void main() {
         expect(gameState().stepCursor, endpoint);
       }
 
-      final (navigation, _, _) = toolbarCutoffs(tester);
+      final portraitToolbar = tester.element(find.byType(BottomBar));
       final hold = await tester.startGesture(tester.getCenter(previous));
       await tester.pump(kLongPressTimeout);
       expect(gameState().stepCursor, liveIndex - 1);
-      await resizeOfflineGame(tester, Size(navigation - 1, kTestSurfaceSize.height), settle: false);
-      expect(previous, findsNothing);
+      await resizeOfflineGame(tester, const Size(950, 700), settle: false);
+      expect(portraitToolbar.mounted, isFalse);
+      expect(previous, findsOneWidget);
       await tester.pump(const Duration(seconds: 1));
       expect(gameState().stepCursor, liveIndex - 1);
       await hold.up();
     }, variant: kPlatformVariant);
 
-    testWidgets(
-      'As the toolbar narrows, it drops Hint, then the Resign shortcut, then navigation',
-      (tester) async {
-        await initOfflineComputerGame(tester);
-        await playMove(tester, 'e2', 'e4');
-        await tester.pumpAndSettle();
+    testWidgets('The replay arrows stay when the toolbar drops other shortcuts', (tester) async {
+      await initOfflineComputerGame(tester);
+      await playMove(tester, 'e2', 'e4');
+      await tester.pumpAndSettle();
 
-        final (navigation, resign, hint) = toolbarCutoffs(tester);
-        const navigationIcons = [CupertinoIcons.chevron_back, CupertinoIcons.chevron_forward];
-        const resignIcon = [CupertinoIcons.flag];
-        const allIcons = [CupertinoIcons.lightbulb, ...navigationIcons, ...resignIcon];
+      final (navigation, resign, hint) = toolbarCutoffs(tester);
+      const navigationIcons = [CupertinoIcons.chevron_back, CupertinoIcons.chevron_forward];
+      const resignIcon = [CupertinoIcons.flag];
+      const allIcons = [CupertinoIcons.lightbulb, ...navigationIcons, ...resignIcon];
 
-        void expectShortcuts(List<IconData> visible) {
-          for (final icon in allIcons) {
-            final finder = find.byIcon(icon);
-            if (visible.contains(icon)) {
-              expect(finder.hitTestable(), findsOneWidget);
-            } else {
-              expect(finder, findsNothing);
-            }
+      void expectShortcuts(List<IconData> visible) {
+        for (final icon in allIcons) {
+          final finder = find.byIcon(icon);
+          if (visible.contains(icon)) {
+            expect(finder.hitTestable(), findsOneWidget);
+          } else {
+            expect(finder, findsNothing);
           }
         }
+      }
 
-        final widths = {
-          hint: allIcons,
-          hint - 1: [...navigationIcons, ...resignIcon],
-          resign: [...navigationIcons, ...resignIcon],
-          resign - 1: navigationIcons,
-          navigation: navigationIcons,
-          navigation - 1: <IconData>[],
-        };
-        for (final entry in widths.entries) {
-          await resizeOfflineGame(tester, Size(entry.key, kTestSurfaceSize.height));
-          expectShortcuts(entry.value);
-        }
+      final widths = {
+        hint: allIcons,
+        hint - 1: [...navigationIcons, ...resignIcon],
+        resign: [...navigationIcons, ...resignIcon],
+        resign - 1: navigationIcons,
+        navigation: navigationIcons,
+      };
+      for (final entry in widths.entries) {
+        await resizeOfflineGame(tester, Size(entry.key, kTestSurfaceSize.height));
+        expectShortcuts(entry.value);
+      }
 
-        const landscape = Size(820, 700);
-        await resizeOfflineGame(tester, landscape);
-        expect(find.byType(StackedMoveItem), findsNWidgets(2));
-        final barWidth = tester.getSize(find.byType(BottomBar)).width;
-        expect(landscape.width, greaterThan(hint));
-        expect(barWidth, inInclusiveRange(resign, landscape.width - 1));
-        expectShortcuts(barWidth >= hint ? allIcons : [...navigationIcons, ...resignIcon]);
-      },
-      variant: kPlatformVariant,
-    );
+      const landscape = Size(820, 700);
+      await resizeOfflineGame(tester, landscape);
+      expect(find.byType(StackedMoveItem), findsNWidgets(2));
+      final barWidth = tester.getSize(find.byType(BottomBar)).width;
+      expect(landscape.width, greaterThan(hint));
+      expect(barWidth, inInclusiveRange(resign, landscape.width - 1));
+      expectShortcuts(barWidth >= hint ? allIcons : [...navigationIcons, ...resignIcon]);
+    }, variant: kPlatformVariant);
 
-    testWidgets('Menu provides the shortcuts that do not fit and keeps the Resign action', (
-      tester,
-    ) async {
+    testWidgets('The compact Menu keeps game actions separate from replay', (tester) async {
       await initOfflineComputerGame(tester);
       await playMove(tester, 'e2', 'e4');
       await tester.pumpAndSettle();
@@ -640,7 +627,6 @@ void main() {
       expect(find.text('Takeback'), findsOneWidget);
       expect(find.text('Get a hint'), findsOneWidget);
       expect(find.text('Resign'), findsOneWidget);
-      expect(find.text('Previous move'), findsNothing);
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
 
@@ -659,44 +645,21 @@ void main() {
       await tester.tap(find.text('No'));
       await tester.pumpAndSettle();
 
-      await resizeOfflineGame(tester, Size(navigation - 1, kTestSurfaceSize.height));
-      await tester.tap(menu);
-      await tester.pumpAndSettle();
-      expect(find.text('Next'), findsNothing);
-      expect(find.text('Return to latest'), findsNothing);
-      await tester.tap(find.text('Previous move'));
-      await tester.pumpAndSettle();
-      expect(getBoardLastMove(tester), Move.parse('e2e4'));
-      await tester.tap(menu);
-      await tester.pumpAndSettle();
-      expect(find.text('Takeback'), findsNothing);
-      expect(find.text('Get a hint'), findsNothing);
-      await tester.tap(find.text('Next'));
-      await tester.pumpAndSettle();
-      expect(getBoardLastMove(tester), liveMove);
-    }, variant: kPlatformVariant);
-
-    testWidgets('Return to latest still works when an open Menu outlives the tablet toolbar', (
-      tester,
-    ) async {
-      await initOfflineComputerGame(tester);
-      await playMove(tester, 'e2', 'e4');
-      await tester.pumpAndSettle();
-      final liveMove = getBoardLastMove(tester);
+      await resizeOfflineGame(tester, Size(navigation, kTestSurfaceSize.height));
       await tester.tap(find.byIcon(CupertinoIcons.chevron_back));
       await tester.pump();
       expect(getBoardLastMove(tester), Move.parse('e2e4'));
-
-      final (navigation, _, _) = toolbarCutoffs(tester);
-      await resizeOfflineGame(tester, Size(navigation - 1, kTestSurfaceSize.height));
-      final portraitToolbar = tester.element(find.byType(BottomBar));
-      await tester.tap(find.byIcon(Icons.menu));
-      await tester.pumpAndSettle();
-      expect(find.text('Return to latest'), findsOneWidget);
-      await resizeOfflineGame(tester, const Size(950, 700), settle: false);
-      expect(portraitToolbar.mounted, isFalse);
-
-      await tester.tap(find.text('Return to latest'));
+      await tester.tap(menu);
+      await pumpReplayTransition(tester);
+      expect(find.text('Flip board'), findsOneWidget);
+      expect(find.text('Takeback'), findsNothing);
+      expect(find.text('Get a hint'), findsNothing);
+      expect(find.text('Previous move'), findsNothing);
+      expect(find.text('Next'), findsNothing);
+      expect(find.text('Return to latest'), findsNothing);
+      await tester.tapAt(Offset.zero);
+      await pumpReplayTransition(tester);
+      await tester.tap(find.byIcon(CupertinoIcons.chevron_forward));
       await tester.pumpAndSettle();
       expect(getBoardLastMove(tester), liveMove);
     }, variant: kPlatformVariant);
