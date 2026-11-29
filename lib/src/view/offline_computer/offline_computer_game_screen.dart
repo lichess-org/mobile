@@ -350,7 +350,7 @@ class _BodyState() extends ConsumerState<_Body> {
             makeLabel: (context) => Text(context.l10n.next),
             onPressed: forGame((_) => controller.goForward()),
           ),
-        if (gameState.isReplaying)
+        if (includeNavigation && gameState.isReplaying)
           BottomSheetAction(
             makeLabel: (_) => const Text('Return to latest'),
             onPressed: forGame((current) => controller.cursorAt(current.liveStepIndex)),

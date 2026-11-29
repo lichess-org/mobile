@@ -162,12 +162,19 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.menu));
       await pumpReplayTransition(tester);
-      await tester.tap(find.text('Return to latest'));
+      expect(find.text('Flip board'), findsOneWidget);
+      expect(find.text('Return to latest'), findsNothing);
+      await tester.tapAt(Offset.zero);
+      await pumpReplayTransition(tester);
+      final next = find.byIcon(CupertinoIcons.chevron_forward);
+      await tester.tap(next);
+      await tester.pump();
+      await tester.tap(next);
       await tester.pumpAndSettle();
       await playMove(tester, 'g1', 'f3');
       await tester.pumpAndSettle();
       expect(boardHasPiece(tester, Square.f3, Piece.whiteKnight), isTrue);
-    });
+    }, variant: kPlatformVariant);
 
     testWidgets('Hints run on the analysis engine, beside the resident opponent', (tester) async {
       // The payoff of two resident engines. The opponent needs Fairy-Stockfish for its negative
@@ -345,14 +352,15 @@ void main() {
         final opponent = engine.sessions.singleWhere((session) => session.spec.label == 'variant');
         expect(opponent.position, Chess.initial.play(Move.parse('e2e4')!));
         expect(container.read(offlineComputerGameControllerProvider).isEngineThinking, isTrue);
-        final next = find.byIcon(CupertinoIcons.chevron_forward);
-        expect(toolbarButton(tester, next).blink, isFalse);
+        final (navigation, _, _) = toolbarCutoffs(tester);
+        await resizeOfflineGame(tester, Size(navigation - 1, kTestSurfaceSize.height));
+        expect(find.byIcon(CupertinoIcons.chevron_forward), findsNothing);
         await tester.tap(find.byIcon(Icons.menu));
         await tester.pumpAndSettle();
+        expect(find.text('Return to latest'), findsOneWidget);
         opponent.emit('bestmove e7e5');
         await tester.pump();
         await tester.pump(animation + const Duration(milliseconds: 50));
-        expect(toolbarButton(tester, next).blink, isTrue);
 
         final state = container.read(offlineComputerGameControllerProvider);
         expect(state.moves, ['e4', 'e5']);
@@ -364,7 +372,7 @@ void main() {
         await tester.tap(find.text('Return to latest'));
         await tester.pumpAndSettle();
         expect(boardHasPiece(tester, Square.e5, Piece.blackPawn), isTrue);
-        expect(toolbarButton(tester, next).blink, isFalse);
+        await resizeOfflineGame(tester, kTestSurfaceSize);
         await playMove(tester, 'g1', 'f3');
         await tester.pump(animation + const Duration(milliseconds: 50));
         await tester.pumpAndSettle();
@@ -655,6 +663,7 @@ void main() {
       await tester.tap(menu);
       await tester.pumpAndSettle();
       expect(find.text('Next'), findsNothing);
+      expect(find.text('Return to latest'), findsNothing);
       await tester.tap(find.text('Previous move'));
       await tester.pumpAndSettle();
       expect(getBoardLastMove(tester), Move.parse('e2e4'));
@@ -671,7 +680,6 @@ void main() {
       tester,
     ) async {
       await initOfflineComputerGame(tester);
-      await resizeOfflineGame(tester, const Size(700, 950));
       await playMove(tester, 'e2', 'e4');
       await tester.pumpAndSettle();
       final liveMove = getBoardLastMove(tester);
@@ -679,9 +687,12 @@ void main() {
       await tester.pump();
       expect(getBoardLastMove(tester), Move.parse('e2e4'));
 
+      final (navigation, _, _) = toolbarCutoffs(tester);
+      await resizeOfflineGame(tester, Size(navigation - 1, kTestSurfaceSize.height));
       final portraitToolbar = tester.element(find.byType(BottomBar));
       await tester.tap(find.byIcon(Icons.menu));
-      await pumpReplayTransition(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Return to latest'), findsOneWidget);
       await resizeOfflineGame(tester, const Size(950, 700), settle: false);
       expect(portraitToolbar.mounted, isFalse);
 
