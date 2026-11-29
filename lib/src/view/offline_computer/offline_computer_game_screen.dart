@@ -303,7 +303,7 @@ class _BodyState() extends ConsumerState<_Body> {
     );
   }
 
-  Future<void> _showGameMenu({required bool includeNavigation, required bool includeAssists}) {
+  Future<void> _showGameMenu({required bool includeNavigation, required bool includeHint}) {
     final gameState = ref.read(offlineComputerGameControllerProvider);
     final controller = ref.read(offlineComputerGameControllerProvider.notifier);
     final gameId = gameState.game.id;
@@ -355,12 +355,12 @@ class _BodyState() extends ConsumerState<_Body> {
             makeLabel: (_) => const Text('Return to latest'),
             onPressed: forGame((current) => controller.cursorAt(current.liveStepIndex)),
           ),
-        if (includeAssists && gameState.canTakeback)
+        if (gameState.canTakeback)
           BottomSheetAction(
             makeLabel: (context) => Text(context.l10n.takeback),
             onPressed: forGame((_) => controller.takeback()),
           ),
-        if (includeAssists && gameState.hintMoves != null)
+        if (includeHint && gameState.hintMoves != null)
           BottomSheetAction(
             makeLabel: (context) => Text(context.l10n.getAHint),
             onPressed: forGame((_) => controller.hint()),
@@ -450,8 +450,7 @@ class _BodyState() extends ConsumerState<_Body> {
 }
 
 class const _BottomBar({
-  required final void Function({required bool includeNavigation, required bool includeAssists})
-  onMenu,
+  required final void Function({required bool includeNavigation, required bool includeHint}) onMenu,
   required final VoidCallback onResign,
 }) extends ConsumerWidget {
   @override
@@ -466,15 +465,15 @@ class const _BottomBar({
             width >= BottomBar.widthForIconButtons(context, icons: 1, navigation: true);
         final showResign =
             width >= BottomBar.widthForIconButtons(context, icons: 2, navigation: true);
-        final showAssists =
-            width >= BottomBar.widthForIconButtons(context, icons: 4, navigation: true);
+        final showHint =
+            width >= BottomBar.widthForIconButtons(context, icons: 3, navigation: true);
 
         return BottomBar(
           cupertinoGlass: true,
           children: [
             BottomBarButton(
               label: context.l10n.menu,
-              onTap: () => onMenu(includeNavigation: !showNavigation, includeAssists: !showAssists),
+              onTap: () => onMenu(includeNavigation: !showNavigation, includeHint: !showHint),
               icon: Icons.menu,
             ),
             if (showResign)
@@ -483,19 +482,13 @@ class const _BottomBar({
                 onTap: gameState.game.resignable ? onResign : null,
                 icon: CupertinoIcons.flag,
               ),
-            if (showAssists) ...[
-              BottomBarButton(
-                label: context.l10n.takeback,
-                onTap: gameState.canTakeback ? controller.takeback : null,
-                icon: CupertinoIcons.arrow_uturn_left,
-              ),
+            if (showHint)
               BottomBarButton(
                 label: context.l10n.getAHint,
                 onTap: gameState.hintMoves != null ? controller.hint : null,
                 icon: CupertinoIcons.lightbulb,
                 highlighted: !gameState.isReplaying && gameState.hintSquare != null,
               ),
-            ],
             if (showNavigation)
               BottomBarGroup(
                 navigation: true,

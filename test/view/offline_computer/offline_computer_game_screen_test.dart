@@ -122,7 +122,7 @@ void main() {
 
       expect(find.byType(BottomBar), findsOneWidget);
       expect(find.byIcon(Icons.menu), findsOneWidget);
-      expect(find.byIcon(CupertinoIcons.arrow_uturn_left), findsOneWidget);
+      expect(find.byIcon(CupertinoIcons.arrow_uturn_left), findsNothing);
       expect(find.byIcon(CupertinoIcons.flag), findsOneWidget);
       expect(find.byIcon(CupertinoIcons.lightbulb), findsOneWidget);
 
@@ -433,7 +433,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('Takeback button removes moves and updates UI', (tester) async {
+    testWidgets('Menu Takeback removes moves at the latest position', (tester) async {
       await initOfflineComputerGame(tester);
 
       await playMove(tester, 'e2', 'e4');
@@ -463,13 +463,16 @@ void main() {
 
       controller.cursorAt(live.liveStepIndex);
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(CupertinoIcons.arrow_uturn_left));
+      expect(find.byIcon(CupertinoIcons.arrow_uturn_left), findsNothing);
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Takeback'));
       await tester.pumpAndSettle();
 
       // Move count should decrease
       final movesAfter = tester.widgetList(find.byType(InlineMoveItem)).length;
       expect(movesAfter, lessThan(movesBefore));
-    });
+    }, variant: kPlatformVariant);
 
     testWidgets('Replay navigation works by touch and semantics with the move list hidden', (
       tester,
@@ -567,17 +570,16 @@ void main() {
     }, variant: kPlatformVariant);
 
     testWidgets(
-      'As the toolbar narrows, it drops Takeback and Hint first, then the Resign shortcut, then navigation',
+      'As the toolbar narrows, it drops Hint, then the Resign shortcut, then navigation',
       (tester) async {
         await initOfflineComputerGame(tester);
         await playMove(tester, 'e2', 'e4');
         await tester.pumpAndSettle();
 
-        final (navigation, resign, full) = toolbarCutoffs(tester);
-        const assistIcons = [CupertinoIcons.arrow_uturn_left, CupertinoIcons.lightbulb];
+        final (navigation, resign, hint) = toolbarCutoffs(tester);
         const navigationIcons = [CupertinoIcons.chevron_back, CupertinoIcons.chevron_forward];
         const resignIcon = [CupertinoIcons.flag];
-        const allIcons = [...assistIcons, ...navigationIcons, ...resignIcon];
+        const allIcons = [CupertinoIcons.lightbulb, ...navigationIcons, ...resignIcon];
 
         void expectShortcuts(List<IconData> visible) {
           for (final icon in allIcons) {
@@ -591,8 +593,8 @@ void main() {
         }
 
         final widths = {
-          full: allIcons,
-          full - 1: [...navigationIcons, ...resignIcon],
+          hint: allIcons,
+          hint - 1: [...navigationIcons, ...resignIcon],
           resign: [...navigationIcons, ...resignIcon],
           resign - 1: navigationIcons,
           navigation: navigationIcons,
@@ -607,9 +609,9 @@ void main() {
         await resizeOfflineGame(tester, landscape);
         expect(find.byType(StackedMoveItem), findsNWidgets(2));
         final barWidth = tester.getSize(find.byType(BottomBar)).width;
-        expect(landscape.width, greaterThan(full));
-        expect(barWidth, inInclusiveRange(resign, full - 1));
-        expectShortcuts([...navigationIcons, ...resignIcon]);
+        expect(landscape.width, greaterThan(hint));
+        expect(barWidth, inInclusiveRange(resign, landscape.width - 1));
+        expectShortcuts(barWidth >= hint ? allIcons : [...navigationIcons, ...resignIcon]);
       },
       variant: kPlatformVariant,
     );
@@ -621,10 +623,10 @@ void main() {
       await playMove(tester, 'e2', 'e4');
       await tester.pumpAndSettle();
       final liveMove = getBoardLastMove(tester);
-      final (navigation, resign, full) = toolbarCutoffs(tester);
+      final (navigation, resign, hint) = toolbarCutoffs(tester);
       final menu = find.byIcon(Icons.menu);
 
-      await resizeOfflineGame(tester, Size(full - 1, kTestSurfaceSize.height));
+      await resizeOfflineGame(tester, Size(hint - 1, kTestSurfaceSize.height));
       await tester.tap(menu);
       await tester.pumpAndSettle();
       expect(find.text('Takeback'), findsOneWidget);
@@ -723,8 +725,8 @@ void main() {
         }
         expect(toolbarButton(tester, find.byIcon(CupertinoIcons.lightbulb)).enabled, isFalse);
 
-        final (_, _, full) = toolbarCutoffs(tester);
-        await resizeOfflineGame(tester, Size(full - 1, kTestSurfaceSize.height));
+        final (_, _, hint) = toolbarCutoffs(tester);
+        await resizeOfflineGame(tester, Size(hint - 1, kTestSurfaceSize.height));
         await tester.tap(find.byIcon(Icons.menu));
         await tester.pumpAndSettle();
         expect(find.text('Get a hint'), findsNothing);
@@ -935,19 +937,11 @@ void main() {
       expect(find.text('BOT'), findsOneWidget);
     });
 
-    testWidgets('Takeback button is disabled at game start', (tester) async {
+    testWidgets('Menu does not offer Takeback at game start', (tester) async {
       await initOfflineComputerGame(tester);
-
-      // Find the takeback button
-      final takebackButton = find.ancestor(
-        of: find.byIcon(CupertinoIcons.arrow_uturn_left),
-        matching: find.byType(BottomBarButton),
-      );
-      expect(takebackButton, findsOneWidget);
-
-      // At game start with no moves, takeback should be disabled
-      final button = tester.widget<BottomBarButton>(takebackButton);
-      expect(button.onTap, isNull);
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      expect(find.text('Takeback'), findsNothing);
     });
 
     testWidgets('Resign button is disabled at game start', (tester) async {
@@ -1149,7 +1143,7 @@ void main() {
       expect(find.byType(Switch), findsNWidgets(2));
     });
 
-    testWidgets('Takeback and hint buttons are disabled in non-casual mode', (tester) async {
+    testWidgets('Takeback and Hint are unavailable in non-casual mode', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
       when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
 
@@ -1183,23 +1177,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
-      // Find the takeback button - should be disabled
-      final takebackButton = find.ancestor(
-        of: find.byIcon(CupertinoIcons.arrow_uturn_left),
-        matching: find.byType(BottomBarButton),
-      );
-      expect(takebackButton, findsOneWidget);
-      final takebackWidget = tester.widget<BottomBarButton>(takebackButton);
-      expect(takebackWidget.onTap, isNull);
-
-      // Find the hint button - should be disabled
-      final hintButton = find.ancestor(
-        of: find.byIcon(CupertinoIcons.lightbulb),
-        matching: find.byType(BottomBarButton),
-      );
-      expect(hintButton, findsOneWidget);
-      final hintWidget = tester.widget<BottomBarButton>(hintButton);
-      expect(hintWidget.onTap, isNull);
+      expect(toolbarButton(tester, find.byIcon(CupertinoIcons.lightbulb)).enabled, isFalse);
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      expect(find.text('Takeback'), findsNothing);
     });
 
     testWidgets(
@@ -2906,8 +2887,8 @@ Future<void> pumpReplayTransition(WidgetTester tester) async {
 
 (double, double, double) toolbarCutoffs(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(BottomBar))).platform == TargetPlatform.iOS
-    ? (200.0, 256.0, 368.0)
-    : (160.0, 208.0, 304.0);
+    ? (200.0, 256.0, 312.0)
+    : (160.0, 208.0, 256.0);
 
 BottomBarButton toolbarButton(WidgetTester tester, Finder icon) =>
     tester.widget<BottomBarButton>(find.ancestor(of: icon, matching: find.byType(BottomBarButton)));
