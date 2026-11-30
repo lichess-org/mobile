@@ -17,14 +17,14 @@ final _logger = Logger('BoardVision');
 
 // ChessQueries Lite, a vision model that reads the piece placement off a picture of a board.
 // https://huggingface.co/joelseytre/chessq-lite
-const _modelFileName = 'chessq-lite-v4-int8.onnx';
+const _modelFileName = 'chessq-lite-v6-int8.onnx';
 final _modelUrl = Uri.parse('$kLichessCDNHost/assets/lifat/vision/$_modelFileName');
 
 /// First 12 digits of the SHA256 hash of the model file.
-const _modelHash = '89d75e343c5d';
+const _modelHash = 'b5469a816bbc';
 
 /// Size in bytes of the model file, as it is served.
-const _modelExpectedSize = 41370398;
+const _modelExpectedSize = 35905331;
 
 /// What the model download costs, formatted as a human-readable string.
 const boardVisionModelSizeMB = '${_modelExpectedSize ~/ (1024 * 1024)}MB';
