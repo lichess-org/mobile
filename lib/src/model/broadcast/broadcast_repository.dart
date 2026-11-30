@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:collection/collection.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:deep_pick/deep_pick.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
@@ -343,9 +344,9 @@ BroadcastPlayerWithOverallResult _playerWithOverallResultFromPick(RequiredPick p
     played: pick('played').asIntOrThrow(),
     score: pick('score').asDoubleOrNull(),
     rank: pick('rank').asIntOrNull(),
-    ratingsMap: pick('ratingsMap').letOrNull(pickStats),
-    ratingDiffs: pick('ratingDiffs').letOrNull(pickStats),
-    performances: pick('performances').letOrNull(pickStats),
+    ratingsMap: pick('ratingsMap').letOrNull(_pickStats),
+    ratingDiffs: pick('ratingDiffs').letOrNull(_pickStats),
+    performances: pick('performances').letOrNull(_pickPerformance),
     tieBreaks: pick('tiebreaks').asListOrNull(_tieBreakDetailFromPick)?.toIList(),
     team: pick('team').asStringOrNull(),
   );
@@ -370,34 +371,40 @@ BroadcastPlayerWithGameResults _makePlayerWithGameResultsFromJson(Map<String, dy
 
 BroadcastFideData _fideDataFromPick(Pick pick) {
   return (
-    ratings: pick('ratings').letOrNull(pickStats) ?? const IMap.empty(),
+    ratings: pick('ratings').letOrNull(_pickStats) ?? const IMap.empty(),
     birthYear: pick('year').asIntOrNull(),
   );
 }
 
 BroadcastFideTC _fideTCFromString(RequiredPick pick) {
   final tc = pick.asStringOrNull();
-  switch (tc) {
-    case 'standard':
-      return BroadcastFideTC.standard;
-    case 'rapid':
-      return BroadcastFideTC.rapid;
-    case 'blitz':
-      return BroadcastFideTC.blitz;
-    default:
-      throw PickException('Unknown FIDE time control: $tc');
-  }
+  final fideTC = BroadcastFideTC.values.firstWhereOrNull((fideTC) => fideTC.name == tc);
+  if (fideTC == null) throw PickException('Unknown FIDE time control: $tc');
+  return fideTC;
 }
 
-StatByFideTC pickStats(RequiredPick pick) {
-  final standard = pick('standard').asIntOrNull();
-  final rapid = pick('rapid').asIntOrNull();
-  final blitz = pick('blitz').asIntOrNull();
-  return {
-    BroadcastFideTC.standard: ?standard,
-    BroadcastFideTC.rapid: ?rapid,
-    BroadcastFideTC.blitz: ?blitz,
-  }.lock;
+IMap<BroadcastFideTC, T> _byFideTC<T>(RequiredPick pick, T? Function(RequiredPick) mapper) {
+  return Map.fromEntries(
+    BroadcastFideTC.values.map((fideTC) {
+      final value = pick(fideTC.name).letOrNull(mapper);
+      if (value != null) return MapEntry(fideTC, value);
+    }).nonNulls,
+  ).lock;
+}
+
+StatByFideTC _pickStats(RequiredPick pick) {
+  return _byFideTC(pick, (p) => p.asIntOrNull());
+}
+
+BroadcastPlayerPerformance? _performanceFromPick(RequiredPick pick) {
+  final rating = pick('rating').asIntOrNull();
+  final isUncertain = pick('isUncertain').asBoolOrFalse();
+  if (rating == null) return null;
+  return (rating: rating, isUncertain: isUncertain);
+}
+
+BroadcastPlayerPerformanceByTC _pickPerformance(RequiredPick pick) {
+  return _byFideTC(pick, _performanceFromPick);
 }
 
 BroadcastPlayerGameResult _playerGameResultFromPick(RequiredPick pick) {
