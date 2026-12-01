@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:clock/clock.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -29,12 +31,16 @@ class _SocketsServer() {
   /// Whether the online check fails, as it does on a device with no network.
   bool offline = false;
 
+  /// Holds the responses for the socket domains back until it completes.
+  Completer<void>? hold;
+
   late final client = MockClient((request) async {
     if (offline && internetCheckUris.contains(request.url)) {
       throw const SocketException('No internet');
     }
     if (request.url.path != '/api/mobile/sockets') return http.Response('', 404);
     requests++;
+    await hold?.future;
     return http.Response(body, status, headers: headers);
   });
 }
@@ -97,6 +103,36 @@ void main() {
     });
   });
 
+  test('waits no more than 2 seconds for stale domains to be refreshed', () async {
+    var now = DateTime(2026, 12, 1);
+    final server = _SocketsServer();
+    final container = await lichessClientContainer(server.client);
+    final resolver = container.read(socketHostResolverProvider);
+    final first = await withClock(Clock(() => now), () => _resolve(resolver));
+
+    now = now.add(const Duration(seconds: 60));
+    server.body = _json(main: ['moved.example.org']);
+
+    fakeAsync((async) {
+      // Created in the fake zone, for its completion to run on the fake microtask queue.
+      server.hold = Completer<void>();
+      withClock(Clock(() => now), () {
+        String? host;
+        _resolve(resolver).then((h) => host = h);
+        async.elapse(const Duration(milliseconds: 1999));
+        expect(host, isNull);
+        async.elapse(const Duration(milliseconds: 1));
+        expect(host, first);
+
+        // The request carries on, and the next connections get its domains.
+        server.hold!.complete();
+        async.flushMicrotasks();
+        expect(resolver.resolve(), 'moved.example.org');
+        expect(server.requests, 2);
+      });
+    });
+  });
+
   test('asks the server for each connection when the response may not be cached', () async {
     final server = _SocketsServer()..headers = {};
     final container = await lichessClientContainer(server.client);
@@ -145,12 +181,12 @@ void main() {
       final resolver = container.read(socketHostResolverProvider);
 
       final first = await _resolve(resolver);
-      resolver.reportFailure(first);
+      await resolver.reportFailure(first);
       final second = await _resolve(resolver);
       expect(second, isNot(first));
       expect(_main, contains(second));
 
-      resolver.reportFailure(second);
+      await resolver.reportFailure(second);
       expect(await _resolve(resolver), first);
     });
 
@@ -160,10 +196,10 @@ void main() {
       final resolver = container.read(socketHostResolverProvider);
 
       final first = await _resolve(resolver);
-      resolver.reportFailure(first);
+      await resolver.reportFailure(first);
       final second = await _resolve(resolver);
       // A socket still connected to the first host fails after the switch.
-      resolver.reportFailure(first);
+      await resolver.reportFailure(first);
 
       expect(await _resolve(resolver), second);
     });
@@ -175,7 +211,7 @@ void main() {
         final container = await lichessClientContainer(server.client);
         final resolver = container.read(socketHostResolverProvider);
         final first = await _resolve(resolver);
-        resolver.reportFailure(first);
+        await resolver.reportFailure(first);
         final second = await _resolve(resolver);
         expect(second, isNot(first));
 
@@ -196,12 +232,26 @@ void main() {
       final container = await lichessClientContainer(server.client);
       final resolver = container.read(socketHostResolverProvider);
       final first = await _resolve(resolver);
-      resolver.reportFailure(first);
+      await resolver.reportFailure(first);
       final second = await _resolve(resolver);
 
       server.body = _json(main: ['a.test', 'b.test', 'c.test'].where((d) => d != second).toList());
 
       expect(await _resolve(resolver), isNot(second));
+    });
+
+    test('a failure is ignored when the device turns out to be offline', () async {
+      final server = _SocketsServer();
+      final container = await lichessClientContainer(server.client);
+      // The connectivity status still says online: the network has just gone away.
+      await container.read(connectivityChangesProvider.future);
+      final resolver = container.read(socketHostResolverProvider);
+      final first = await _resolve(resolver);
+
+      server.offline = true;
+      await resolver.reportFailure(first);
+
+      expect(await _resolve(resolver), first);
     });
 
     test('a failure while the device is offline changes nothing', () async {
@@ -211,7 +261,7 @@ void main() {
       final resolver = container.read(socketHostResolverProvider);
 
       final first = await _resolve(resolver);
-      resolver.reportFailure(first);
+      await resolver.reportFailure(first);
 
       expect(await _resolve(resolver), first);
     });
@@ -221,7 +271,7 @@ void main() {
       final container = await lichessClientContainer(server.client);
       final resolver = container.read(socketHostResolverProvider);
 
-      resolver.reportFailure(await _resolve(resolver));
+      await resolver.reportFailure(await _resolve(resolver));
 
       expect(await _resolve(resolver), 'only.test');
     });

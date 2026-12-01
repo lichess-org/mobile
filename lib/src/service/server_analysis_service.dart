@@ -14,6 +14,7 @@ import 'package:lichess_mobile/src/model/common/socket.dart';
 import 'package:lichess_mobile/src/model/common/uci.dart';
 import 'package:lichess_mobile/src/model/game/game_repository.dart';
 import 'package:lichess_mobile/src/model/game/game_socket_events.dart';
+import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
 import 'package:lichess_mobile/src/network/socket_host.dart';
@@ -69,7 +70,12 @@ const _kServerAnalysisRequestErrors = {
 
 /// A provider for [ServerAnalysisService].
 final serverAnalysisServiceProvider = Provider<ServerAnalysisService>((Ref ref) {
-  return ServerAnalysisService(ref);
+  final service = ServerAnalysisService(ref);
+  ref.listen(
+    generalPreferencesProvider.select((prefs) => prefs.socketRouting),
+    (_, _) => service._onRoutingChanged(),
+  );
+  return service;
 }, name: 'ServerAnalysisServiceProvider');
 
 class ServerAnalysisService(final Ref ref) {
@@ -89,6 +95,12 @@ class ServerAnalysisService(final Ref ref) {
       _analysisProgress;
 
   SocketClient? _socketClient;
+
+  /// Reopens the analysis socket on a host of the new route.
+  void _onRoutingChanged() {
+    final client = _socketClient;
+    if (client != null && !client.isDisposed && client.isActive) client.connect();
+  }
 
   /// Request server analysis for a game.
   ///

@@ -128,7 +128,8 @@ void main() {
       final fakeChannelFactory = FakeWebSocketChannelFactory((uri) {
         connectedHosts.add(uri.host);
         if (connectedHosts.length == 1) throw const SocketException('Connection failed');
-        return channel = FakeWebSocketChannel(uri);
+        // The third connection opens, but never answers a ping.
+        return channel = FakeWebSocketChannel(uri)..shouldSendPong = connectedHosts.length < 3;
       });
 
       fakeAsync((async) {
@@ -147,8 +148,15 @@ void main() {
         expect(socketClient.isConnected, isTrue);
         expect(connectedHosts, ['socket1.test', 'socket2.test']);
 
-        // A connection that breaks once open reports its host too.
-        channel!.closeFromServer(const SocketException('Network is unreachable'));
+        // A connection that answered pings and is then closed, by a server restart say, is no
+        // sign that its host is broken.
+        channel!.closeFromServer();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(failedHosts, ['socket1.test']);
+        expect(connectedHosts, ['socket1.test', 'socket2.test', 'socket2.test']);
+
+        // One closed before it answered a ping is.
+        channel!.closeFromServer(const SocketException('Connection reset by peer'));
         async.elapse(const Duration(milliseconds: 1));
         expect(failedHosts, ['socket1.test', 'socket2.test']);
 

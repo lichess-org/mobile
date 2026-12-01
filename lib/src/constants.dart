@@ -5,9 +5,14 @@ const kLichessHost = String.fromEnvironment('LICHESS_HOST', defaultValue: 'liche
 
 /// The websocket host used when the server could not tell which ones to use, or the one set with
 /// `--dart-define=LICHESS_WS_HOST`, which overrides the hosts given by the server.
+///
+/// Defaults to the socket host of lichess.org and lichess.dev, and to [kLichessHost] itself for
+/// any other server, such as a local one, which serves its websockets on the same host.
 const kLichessWSHost = String.fromEnvironment(
   'LICHESS_WS_HOST',
-  defaultValue: 'socket.$kLichessHost',
+  defaultValue: kLichessHost == 'lichess.org' || kLichessHost == 'lichess.dev'
+      ? 'socket.$kLichessHost'
+      : kLichessHost,
 );
 
 const kLichessWSSecret = String.fromEnvironment(

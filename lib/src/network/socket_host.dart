@@ -16,8 +16,12 @@ import 'package:logging/logging.dart';
 
 final _logger = Logger('SocketHost');
 
-/// How long a connection waits for the socket domains before it falls back to the last ones known.
+/// How long a request for the socket domains may take.
 const _kFetchTimeout = Duration(seconds: 5);
+
+/// How long a connection waits for the socket domains to be refreshed when it has stale ones to
+/// fall back on. The request carries on after that, and the next connections get its domains.
+const _kStaleFetchWait = Duration(seconds: 2);
 
 /// Where the host a failure moved the sockets to is stored, with the time of the failure.
 const _kFailoverStorageKey = 'socket.failoverHost';
@@ -64,7 +68,8 @@ class SocketHostResolver(final Ref _ref) {
 
   /// The host of a new websocket connection, following the [SocketRouting] preference.
   ///
-  /// Completes synchronously while the domains are fresh. When they could not be fetched, it falls
+  /// Completes synchronously while the domains are fresh. Once they are stale, it waits for them to
+  /// be refreshed, but no more than [_kStaleFetchWait]. When they could not be fetched, it falls
   /// back to the last domains known, and to [kLichessWSHost] when there are none.
   ///
   /// A host set with `--dart-define=LICHESS_WS_HOST` is always used as is, so that a development
@@ -76,7 +81,9 @@ class SocketHostResolver(final Ref _ref) {
     if (_domains != null && expiresAt != null && clock.now().isBefore(expiresAt)) {
       return _pickHost(_domains);
     }
-    return (_pendingFetch ??= _fetch().whenComplete(() => _pendingFetch = null)).then(_pickHost);
+    final fetch = _pendingFetch ??= _fetch().whenComplete(() => _pendingFetch = null);
+    if (_domains == null) return fetch.then(_pickHost);
+    return fetch.timeout(_kStaleFetchWait, onTimeout: () => _domains).then(_pickHost);
   }
 
   /// Call when a connection to [host] failed, so that the next connections try the next domain of
@@ -89,15 +96,17 @@ class SocketHostResolver(final Ref _ref) {
   /// fail on the same host at once move it only once.
   ///
   /// A failure while the device is offline says nothing about the host, and is ignored: otherwise
-  /// each reconnect attempt would move the sockets to the next domain. The online check probes
-  /// other hosts than the socket domains, so a domain blocked on the user's network still fails
-  /// over.
-  void reportFailure(String host) {
-    final domains = _domains;
-    if (domains == null) return;
+  /// each reconnect attempt would move the sockets to the next domain. The connectivity status lags
+  /// behind a network that just went away, under a socket that fails at once, so the device is
+  /// checked again before switching. The check probes other hosts than the socket domains, so a
+  /// domain blocked on the user's network still fails over.
+  Future<void> reportFailure(String host) async {
+    if (!_isCurrentHost(host)) return;
     if (!isDeviceOnlineIn(_ref.read(connectivityChangesProvider))) return;
-    final list = _domainsFor(domains);
-    if (list.length < 2 || _pickHost(domains) != host) return;
+    if (!await isOnline(_ref.read(defaultClientProvider))) return;
+    // Another socket may have reported the same failure during the check.
+    if (!_isCurrentHost(host)) return;
+    final list = _domainsFor(_domains!);
     final next = list[(list.indexOf(host) + 1) % list.length];
     unawaited(
       LichessBinding.instance.sharedPreferences.setStringList(_kFailoverStorageKey, [
@@ -106,6 +115,12 @@ class SocketHostResolver(final Ref _ref) {
       ]),
     );
     _logger.info('Socket host $host failed, switching to $next.');
+  }
+
+  /// Whether [host] is the one picked now, out of a list a failure can move away from.
+  bool _isCurrentHost(String host) {
+    final domains = _domains;
+    return domains != null && _domainsFor(domains).length > 1 && _pickHost(domains) == host;
   }
 
   /// The host a failure moved the sockets to, unless it was more than [_kFailoverDuration] ago.

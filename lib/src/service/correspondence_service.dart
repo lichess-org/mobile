@@ -146,17 +146,21 @@ class CorrespondenceService(final Logger _log, {required final Ref ref}) {
       if (gameToSync.registeredMoveAtPgn == null) {
         continue;
       }
-      final uri = lichessWSUri(
-        '/play/${gameToSync.fullId}/v6',
-        host: await ref.read(socketHostResolverProvider).resolve(),
-      );
+      final resolver = ref.read(socketHostResolverProvider);
+      final host = await resolver.resolve();
+      final uri = lichessWSUri('/play/${gameToSync.fullId}/v6', host: host);
       WebSocket? socket;
       StreamSubscription<SocketEvent>? streamSubscription;
       try {
-        socket = await WebSocket.connect(
-          uri.toString(),
-          headers: wsHeaders,
-        ).timeout(const Duration(seconds: 5));
+        try {
+          socket = await WebSocket.connect(
+            uri.toString(),
+            headers: wsHeaders,
+          ).timeout(const Duration(seconds: 5));
+        } catch (_) {
+          unawaited(resolver.reportFailure(host));
+          rethrow;
+        }
 
         final eventStream = socket
             .where((e) => e != '0')

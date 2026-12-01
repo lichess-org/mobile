@@ -106,8 +106,9 @@ class SocketClient(
   /// Resolves the host to connect to, called on each connection attempt.
   final FutureOr<String> Function() resolveHost = _directSocketHost,
 
-  /// Called with the host of a connection that failed: it could not be opened, it was closed
-  /// unexpectedly, or it stopped answering pings.
+  /// Called with the host of a connection that failed: it could not be opened, it was closed before
+  /// it answered a ping, or it stopped answering pings. A connection that had answered pings and is
+  /// then closed (by a server restart, say) is no sign that its host is broken.
   final void Function(String host)? onHostFailure,
 
   /// Called when the first listener is added to the socket stream.
@@ -577,7 +578,7 @@ class SocketClient(
 
     _averageLag.value = Duration.zero;
     _startFailing();
-    _reportHostFailure();
+    if (_pongCount == 0) _reportHostFailure();
 
     final delay = _reconnectDelay;
     final message =
@@ -898,6 +899,8 @@ class SocketPool(
   /// is opened again.
   @visibleForTesting
   void onRoutingChanged() {
+    // The other clients of the pool are closed: they will resolve a host of the new route when
+    // they are opened again.
     if (currentClient.isActive) {
       currentClient.connect();
     }
