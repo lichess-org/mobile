@@ -28,12 +28,16 @@ SocketClient makeTestSocketClient({
   WebSocketChannelFactory fakeChannelFactory = defaultFakeWebSocketChannelFactory,
   int? version,
   VoidCallback? onEventGapFailure,
+  String Function()? resolveHost,
+  void Function(String host)? onHostFailure,
 }) {
   final client = SocketClient(
     defaultSocketUri,
     version: version,
     channelFactory: fakeChannelFactory,
     onEventGapFailure: onEventGapFailure,
+    resolveHost: resolveHost ?? () => 'socket.test',
+    onHostFailure: onHostFailure,
     getSession: () => null,
     sri: 'testSri',
     packageInfo: PackageInfo(
@@ -113,6 +117,44 @@ void main() {
       expect(socketClient.nbConnectionSuccess, 1);
 
       socketClient.close();
+    });
+
+    test('reports the host of each failed connection, and connects to the host resolved', () {
+      final hosts = ['socket1.test', 'socket2.test'];
+      var hostIndex = 0;
+      final failedHosts = <String>[];
+      final connectedHosts = <String>[];
+      FakeWebSocketChannel? channel;
+      final fakeChannelFactory = FakeWebSocketChannelFactory((uri) {
+        connectedHosts.add(uri.host);
+        if (connectedHosts.length == 1) throw const SocketException('Connection failed');
+        return channel = FakeWebSocketChannel(uri);
+      });
+
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: fakeChannelFactory,
+          resolveHost: () => hosts[hostIndex],
+          onHostFailure: (host) {
+            failedHosts.add(host);
+            hostIndex = (hostIndex + 1) % hosts.length;
+          },
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 150));
+
+        expect(failedHosts, ['socket1.test']);
+        expect(socketClient.isConnected, isTrue);
+        expect(connectedHosts, ['socket1.test', 'socket2.test']);
+
+        // A connection that breaks once open reports its host too.
+        channel!.closeFromServer(const SocketException('Network is unreachable'));
+        async.elapse(const Duration(milliseconds: 1));
+        expect(failedHosts, ['socket1.test', 'socket2.test']);
+
+        socketClient.close();
+        async.flushTimers();
+      });
     });
 
     test('logs a connection failure at the level its cause deserves', () async {

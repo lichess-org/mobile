@@ -120,6 +120,7 @@ class ServerAnalysisService(final Ref ref) {
       deviceInfo: ref.read(preloadedDataProvider).requireValue.deviceInfo,
       sri: ref.read(preloadedDataProvider).requireValue.sri,
       resolveHost: ref.read(socketHostResolverProvider).resolve,
+      onHostFailure: ref.read(socketHostResolverProvider).reportFailure,
     );
     _socketClient!.connect();
     _analysisCompleter = Completer<void>();

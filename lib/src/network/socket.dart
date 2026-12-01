@@ -106,6 +106,10 @@ class SocketClient(
   /// Resolves the host to connect to, called on each connection attempt.
   final FutureOr<String> Function() resolveHost = _directSocketHost,
 
+  /// Called with the host of a connection that failed: it could not be opened, it was closed
+  /// unexpectedly, or it stopped answering pings.
+  final void Function(String host)? onHostFailure,
+
   /// Called when the first listener is added to the socket stream.
   final VoidCallback? onStreamListen,
 
@@ -202,6 +206,9 @@ class SocketClient(
   /// client may have been closed or reconnected.
   int _connectionEpoch = 0;
 
+  /// The host of the current connection attempt, once resolved.
+  String? _host;
+
   /// Gets the current WebSocket sink
   WebSocketSink? get _sink => _channel?.sink;
 
@@ -260,11 +267,13 @@ class SocketClient(
     nbConnectionAttempts++;
 
     try {
+      _host = null;
       final hostOrFuture = resolveHost();
       final host = hostOrFuture is Future<String> ? await hostOrFuture : hostOrFuture;
 
       // The client was disposed, closed or reconnected while the host was being resolved.
       if (isDisposed || epoch != _connectionEpoch) return;
+      _host = host;
 
       final queryParameters = Map<String, String>.of(route.queryParameters);
       if (version != null) {
@@ -365,6 +374,7 @@ class SocketClient(
       // sink that is already gone. This cancels the timers of the failed attempt along with it.
       unawaited(_disconnect());
       _startFailing();
+      _reportHostFailure();
 
       final delay = _reconnectDelay;
       final message =
@@ -567,6 +577,7 @@ class SocketClient(
 
     _averageLag.value = Duration.zero;
     _startFailing();
+    _reportHostFailure();
 
     final delay = _reconnectDelay;
     final message =
@@ -619,6 +630,7 @@ class SocketClient(
     _averageLag.value = Duration.zero;
 
     final delay = _startFailing() ? Duration.zero : _reconnectDelay;
+    _reportHostFailure();
     _logger.fine(
       'No pong from $route in ${pingMaxLag.inMilliseconds}ms (failing for '
       '${_failingFor.inSeconds}s now), reconnecting in ${delay.inMilliseconds}ms.',
@@ -656,6 +668,11 @@ class SocketClient(
     _failingSince ??= clock_package.clock.now();
     _isFailing.value = true;
     return startsRun;
+  }
+
+  void _reportHostFailure() {
+    final host = _host;
+    if (host != null) onHostFailure?.call(host);
   }
 
   /// Ends the current run of failures.
@@ -750,6 +767,7 @@ class SocketPool(
       _currentRoute,
       sri: _ref.read(preloadedDataProvider).requireValue.sri,
       resolveHost: _ref.read(socketHostResolverProvider).resolve,
+      onHostFailure: _ref.read(socketHostResolverProvider).reportFailure,
       channelFactory: _ref.read(webSocketChannelFactoryProvider),
       getSession: () => _ref.read(authControllerProvider),
       packageInfo: _ref.read(preloadedDataProvider).requireValue.packageInfo,
@@ -941,6 +959,7 @@ class SocketPool(
         deviceInfo: _ref.read(preloadedDataProvider).requireValue.deviceInfo,
         sri: _ref.read(preloadedDataProvider).requireValue.sri,
         resolveHost: _ref.read(socketHostResolverProvider).resolve,
+        onHostFailure: _ref.read(socketHostResolverProvider).reportFailure,
         onStreamListen: () {
           if (_isDisposed) return;
           _disposeTimers[route]?.cancel();

@@ -129,6 +129,47 @@ void main() {
     expect(await _resolve(container.read(socketHostResolverProvider)), kLichessWSHost);
   });
 
+  group('failover', () {
+    test('a failure moves the next connections to the next domain, and around the list', () async {
+      final server = _SocketsServer();
+      final container = await lichessClientContainer(server.client);
+      final resolver = container.read(socketHostResolverProvider);
+
+      final first = await _resolve(resolver);
+      resolver.reportFailure(first);
+      final second = await _resolve(resolver);
+      expect(second, isNot(first));
+      expect(_main, contains(second));
+
+      resolver.reportFailure(second);
+      expect(await _resolve(resolver), first);
+    });
+
+    test('sockets failing on the same host at once move it only once', () async {
+      final server = _SocketsServer()..body = _json(main: ['a.test', 'b.test', 'c.test']);
+      final container = await lichessClientContainer(server.client);
+      final resolver = container.read(socketHostResolverProvider);
+
+      final first = await _resolve(resolver);
+      resolver.reportFailure(first);
+      final second = await _resolve(resolver);
+      // A socket still connected to the first host fails after the switch.
+      resolver.reportFailure(first);
+
+      expect(await _resolve(resolver), second);
+    });
+
+    test('a failure with a single domain changes nothing', () async {
+      final server = _SocketsServer()..body = _json(main: ['only.test']);
+      final container = await lichessClientContainer(server.client);
+      final resolver = container.read(socketHostResolverProvider);
+
+      resolver.reportFailure(await _resolve(resolver));
+
+      expect(await _resolve(resolver), 'only.test');
+    });
+  });
+
   group('cacheMaxAge', () {
     test('reads max-age', () {
       expect(cacheMaxAge({'cache-control': 'public, max-age=60'}), const Duration(seconds: 60));

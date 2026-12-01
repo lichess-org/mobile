@@ -53,6 +53,9 @@ class SocketHostResolver(final Ref _ref) {
   DateTime? _expiresAt;
   Future<SocketDomains?>? _pendingFetch;
 
+  /// How many domains to move past the one the SRI picks, bumped by [reportFailure].
+  int _failoverOffset = 0;
+
   /// The host of a new websocket connection, following the [SocketRouting] preference.
   ///
   /// Completes synchronously while the domains are fresh. When they could not be fetched, it falls
@@ -68,6 +71,20 @@ class SocketHostResolver(final Ref _ref) {
       return _pickHost(_domains);
     }
     return (_pendingFetch ??= _fetch().whenComplete(() => _pendingFetch = null)).then(_pickHost);
+  }
+
+  /// Call when a connection to [host] failed, so that the next connections try the next domain of
+  /// the list, as the website does.
+  ///
+  /// Only a failure of the host currently picked moves to the next domain: several sockets that
+  /// fail on the same host at once move it only once.
+  void reportFailure(String host) {
+    final domains = _domains;
+    if (domains == null) return;
+    final list = _domainsFor(domains);
+    if (list.length < 2 || _pickHost(domains) != host) return;
+    _failoverOffset++;
+    _logger.info('Socket host $host failed, switching to ${_pickHost(domains)}.');
   }
 
   Future<SocketDomains?> _fetch() async {
@@ -89,19 +106,21 @@ class SocketHostResolver(final Ref _ref) {
 
   String _pickHost(SocketDomains? domains) {
     if (domains == null) return kLichessWSHost;
-    final routing = _ref.read(generalPreferencesProvider).socketRouting;
-    final list = switch (routing) {
-      .direct => domains.main,
-      .cdn => domains.alt.isNotEmpty ? domains.alt : domains.main,
-    };
+    final list = _domainsFor(domains);
     if (list.isEmpty) return kLichessWSHost;
     // Picked from the SRI, which is stable for the installation: installations are spread over the
     // domains like the website spreads its visitors, and a refresh that brings the same domains
-    // does not move the socket to another one.
+    // does not move the socket to another one. Each failure reported moves it to the next domain.
     final sri = _ref.read(preloadedDataProvider).requireValue.sri;
     final hash = sri.codeUnits.fold(0, (h, c) => (h * 31 + c) & 0x7fffffff);
-    return list[hash % list.length];
+    return list[(hash + _failoverOffset) % list.length];
   }
+
+  IList<String> _domainsFor(SocketDomains domains) =>
+      switch (_ref.read(generalPreferencesProvider).socketRouting) {
+        .direct => domains.main,
+        .cdn => domains.alt.isNotEmpty ? domains.alt : domains.main,
+      };
 }
 
 /// How long a response with these [headers] may be reused, following its `Cache-Control` and `Age`
