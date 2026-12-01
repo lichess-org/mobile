@@ -192,6 +192,47 @@ void main() {
       });
     });
 
+    test('a connection dart:io reports broken before it answered a ping reports its host', () {
+      var attempts = 0;
+      final failedHosts = <String>[];
+      final channels = <FakeWebSocketChannel>[];
+      final fakeChannelFactory = FakeWebSocketChannelFactory((uri) {
+        attempts++;
+        // Closed before the host answered the upgrade, as a middlebox blocking it may do.
+        if (attempts == 1) throw const HttpException('Connection closed before full header');
+        final channel = FakeWebSocketChannel(uri)..shouldSendPong = attempts == 4;
+        channels.add(channel);
+        return channel;
+      });
+
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: fakeChannelFactory,
+          onHostFailure: failedHosts.add,
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(failedHosts, hasLength(1));
+
+        channels.last.breakFromServer();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(failedHosts, hasLength(2));
+
+        channels.last.breakFromServer(WebSocketStatus.protocolError);
+        async.elapse(const Duration(milliseconds: 150));
+        expect(failedHosts, hasLength(3));
+
+        // Once the connection answered pings, a break is no sign that its host is broken.
+        expect(socketClient.isConnected, isTrue);
+        channels.last.breakFromServer();
+        async.elapse(const Duration(milliseconds: 1));
+        expect(failedHosts, hasLength(3));
+
+        socketClient.close();
+        async.flushTimers();
+      });
+    });
+
     test('a host that answers is not reported, whatever it answers', () {
       var attempts = 0;
       final failedHosts = <String>[];

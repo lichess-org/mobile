@@ -285,6 +285,21 @@ void main() {
       expect(await _resolve(resolver), isNot(second));
     });
 
+    test('a connection opened while a failure is being checked waits for the switch', () async {
+      final server = _SocketsServer();
+      final container = await lichessClientContainer(server.client);
+      await container.read(connectivityChangesProvider.future);
+      final resolver = container.read(socketHostResolverProvider);
+      final first = await _resolve(resolver);
+
+      // The socket reconnects at once, without waiting for its report to be checked.
+      unawaited(resolver.reportFailure(first));
+      final next = await _resolve(resolver);
+
+      expect(next, isNot(first));
+      expect(_main, contains(next));
+    });
+
     test('a failure is ignored when the device turns out to be offline', () async {
       final server = _SocketsServer();
       final container = await lichessClientContainer(server.client);

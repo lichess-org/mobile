@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show WebSocketStatus;
 
 import 'package:async/src/stream_sink_transformer.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
@@ -174,6 +175,17 @@ class FakeWebSocketChannel(
     _streamController.close();
   }
 
+  /// Breaks the connection the way dart:io reports it: not with an error, but with a close code,
+  /// [WebSocketStatus.abnormalClosure] for a connection gone without a close frame, or
+  /// [WebSocketStatus.protocolError] for a socket that failed.
+  void breakFromServer([int closeCode = WebSocketStatus.abnormalClosure]) {
+    if (_streamController.isClosed) return;
+    _serverCloseCode = closeCode;
+    _streamController.close();
+  }
+
+  int? _serverCloseCode;
+
   int _pongCount = 0;
 
   static bool isPing(dynamic data) {
@@ -222,7 +234,7 @@ class FakeWebSocketChannel(
       _outcomingController.stream.where((message) => !isPing(message));
 
   @override
-  int? get closeCode => _outcomingController.isClosed ? 1000 : null;
+  int? get closeCode => _serverCloseCode ?? (_outcomingController.isClosed ? 1000 : null);
 
   @override
   String? get closeReason => _outcomingController.isClosed ? 'OK' : null;

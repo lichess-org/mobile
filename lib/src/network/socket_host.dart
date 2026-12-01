@@ -64,26 +64,39 @@ class const SocketDomains({
 /// connections opened in the meantime don't ask the server again.
 ///
 /// The request goes to the main lichess host, which is behind the CDN, so it works on a network
-/// that blocks the direct websocket route. It is anonymous: it goes through [defaultClientProvider],
-/// which sends no Authorization header.
+/// that blocks the direct websocket route. It is anonymous: it goes through
+/// [defaultClientProvider], which sends no Authorization header.
 class SocketHostResolver(final Ref _ref) {
   SocketDomains? _domains;
   DateTime? _expiresAt;
   Future<SocketDomains?>? _pendingFetch;
   Future<bool>? _pendingOnlineCheck;
+  Future<void>? _pendingSwitch;
 
   /// The host of a new websocket connection, following the [SocketRouting] preference.
   ///
   /// Completes synchronously while the domains are fresh. Otherwise it waits for them to be
-  /// fetched, but no more than [_kFetchWait]. When they could not be fetched in time, it falls back
-  /// to the last domains known, and to [kLichessWSHost] when there are none. After a failed request,
-  /// it doesn't ask again for [_kFetchFailureBackoff].
+  /// fetched, but no more than [_kFetchWait]. When they could not be fetched in time, it falls
+  /// back to the last domains known, and to [kLichessWSHost] when there are none. After a failed
+  /// request, it doesn't ask again for [_kFetchFailureBackoff].
+  ///
+  /// While a failure reported by [reportFailure] is being checked, it waits for the check, but no
+  /// more than [_kFetchWait], so that a socket reconnecting at once after a failure doesn't go
+  /// back to the host that just failed.
   ///
   /// A host set with `--dart-define=LICHESS_WS_HOST` is always used as is, so that a development
   /// server can be reached through whatever address the device knows it by.
   FutureOr<String> resolve() {
     if (const bool.hasEnvironment('LICHESS_WS_HOST')) return kLichessWSHost;
 
+    final pendingSwitch = _pendingSwitch;
+    if (pendingSwitch != null) {
+      return pendingSwitch.timeout(_kFetchWait, onTimeout: () {}).then((_) => _resolveNow());
+    }
+    return _resolveNow();
+  }
+
+  FutureOr<String> _resolveNow() {
     final expiresAt = _expiresAt;
     if (expiresAt != null && clock.now().isBefore(expiresAt)) return _pickHost(_domains);
     final fetch = _pendingFetch ??= _fetch().whenComplete(() => _pendingFetch = null);
@@ -106,7 +119,17 @@ class SocketHostResolver(final Ref _ref) {
   /// domain blocked on the user's network still fails over.
   ///
   /// Never throws: the sockets call it without awaiting it.
-  Future<void> reportFailure(String host) async {
+  Future<void> reportFailure(String host) {
+    // Checked here too, so that a failure of another host doesn't hide the switch in progress.
+    if (!_isCurrentHost(host)) return Future.value();
+    final pendingSwitch = _switchFrom(host);
+    _pendingSwitch = pendingSwitch;
+    return pendingSwitch.whenComplete(() {
+      if (identical(_pendingSwitch, pendingSwitch)) _pendingSwitch = null;
+    });
+  }
+
+  Future<void> _switchFrom(String host) async {
     try {
       if (!_isCurrentHost(host)) return;
       if (!isDeviceOnlineIn(_ref.read(connectivityChangesProvider))) return;

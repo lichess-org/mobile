@@ -108,13 +108,13 @@ class SocketClient(
   /// Resolves the host to connect to, called on each connection attempt.
   final FutureOr<String> Function() resolveHost = _directSocketHost,
 
-  /// Called with the host of a connection that failed: it could not be reached, or it broke or timed
-  /// out before it answered a ping.
+  /// Called with the host of a connection that failed: it could not be reached, or it broke or
+  /// timed out before it answered a ping.
   ///
   /// Not called when the host answered: an upgrade it refused (a route it doesn't know, a rate
-  /// limit), a connection it closed. Nor for a connection that had answered pings and then stops (a
-  /// server restart, a device moving to another network). None of these is a sign that the host is
-  /// broken.
+  /// limit), a connection it closed. Nor for a connection that had answered pings and then stops
+  /// (a server restart, a device moving to another network). None of these is a sign that the host
+  /// is broken.
   final void Function(String host)? onHostFailure,
 
   /// Called when the first listener is added to the socket stream.
@@ -324,8 +324,8 @@ class SocketClient(
           .listen(
             _handleEvent,
             onError: (Object error, StackTrace stackTrace) =>
-                _onChannelGone(epoch, error, stackTrace),
-            onDone: () => _onChannelGone(epoch),
+                _onChannelGone(epoch, error: error, stackTrace: stackTrace),
+            onDone: () => _onChannelGone(epoch, closeCode: channel.closeCode),
           );
 
       _logger.fine('WebSocket connection to $route on ${uri.host} established.');
@@ -575,7 +575,9 @@ class SocketClient(
   ///
   /// [epoch] is the connection this subscription belonged to, so that a channel closing after the
   /// client has moved on to another one is ignored.
-  void _onChannelGone(int epoch, [Object? error, StackTrace? stackTrace]) {
+  /// Called when the channel of the connection [epoch] is gone, with the [error] it ended on, or
+  /// the [closeCode] it was closed with.
+  void _onChannelGone(int epoch, {Object? error, StackTrace? stackTrace, int? closeCode}) {
     if (isDisposed || epoch != _connectionEpoch) return;
 
     // The peer is gone, but the channel is still there to be closed, and its timers to be
@@ -584,12 +586,20 @@ class SocketClient(
 
     _averageLag.value = Duration.zero;
     _startFailing();
-    if (_pongCount == 0 && error != null && isSocketHostFailure(error)) _reportHostFailure();
+    // dart:io doesn't let a broken connection end on an error: it closes it, with
+    // [WebSocketStatus.protocolError] when the socket failed, and [WebSocketStatus.abnormalClosure]
+    // when it went away without a close frame. Any other code comes from a close frame the host
+    // sent, which says that it is up.
+    final isBroken =
+        error != null ||
+        closeCode == WebSocketStatus.protocolError ||
+        closeCode == WebSocketStatus.abnormalClosure;
+    if (_pongCount == 0 && isBroken) _reportHostFailure();
 
     final delay = _reconnectDelay;
     final message =
-        'WebSocket connection to $route was closed (failing for ${_failingFor.inSeconds}s now), '
-        'reconnecting in ${delay.inMilliseconds}ms.';
+        'WebSocket connection to $route was closed${closeCode != null ? ' ($closeCode)' : ''} '
+        '(failing for ${_failingFor.inSeconds}s now), reconnecting in ${delay.inMilliseconds}ms.';
 
     if (error == null || _isTransportUnavailable(error)) {
       // A peer that hangs up, or a network that goes away under the socket: both are ordinary, and
@@ -1146,9 +1156,14 @@ final webSocketChannelFactoryProvider = Provider<WebSocketChannelFactory>((Ref r
 /// beyond that. Anything else means the server answered.
 bool _isTransportUnavailable(Object error) => error is SocketException || error is TimeoutException;
 
-/// Whether [error] says that the host could not be reached: what a host that is down, or blocked on
-/// the user's network, looks like. Unlike a [WebSocketException], for an upgrade the host refused.
-bool isSocketHostFailure(Object error) => _isTransportUnavailable(error) || error is TlsException;
+/// Whether [error], thrown while connecting, says that the host could not be reached: what a host
+/// that is down, or blocked on the user's network, looks like.
+///
+/// An [HttpException] is a connection closed before the host answered the upgrade request, which
+/// is how a middlebox blocking the host may cut it. Unlike a [WebSocketException], for an upgrade
+/// the host refused.
+bool isSocketHostFailure(Object error) =>
+    _isTransportUnavailable(error) || error is TlsException || error is HttpException;
 
 /// A factory to create a [WebSocketChannel].
 ///
