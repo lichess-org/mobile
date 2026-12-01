@@ -6,9 +6,11 @@ import 'package:deep_pick/deep_pick.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lichess_mobile/src/binding/binding.dart';
 import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
+import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:logging/logging.dart';
 
@@ -16,6 +18,13 @@ final _logger = Logger('SocketHost');
 
 /// How long a connection waits for the socket domains before it falls back to the last ones known.
 const _kFetchTimeout = Duration(seconds: 5);
+
+/// Where the host a failure moved the sockets to is stored, with the time of the failure.
+const _kFailoverStorageKey = 'socket.failoverHost';
+
+/// How long the sockets stay on the host a failure moved them to, as on the website: after that
+/// they go back to the host the SRI picks, so that a short outage doesn't move its users for good.
+const _kFailoverDuration = Duration(minutes: 30);
 
 /// Resolves the host of each new websocket connection.
 final socketHostResolverProvider = Provider<SocketHostResolver>(
@@ -53,9 +62,6 @@ class SocketHostResolver(final Ref _ref) {
   DateTime? _expiresAt;
   Future<SocketDomains?>? _pendingFetch;
 
-  /// How many domains to move past the one the SRI picks, bumped by [reportFailure].
-  int _failoverOffset = 0;
-
   /// The host of a new websocket connection, following the [SocketRouting] preference.
   ///
   /// Completes synchronously while the domains are fresh. When they could not be fetched, it falls
@@ -76,15 +82,40 @@ class SocketHostResolver(final Ref _ref) {
   /// Call when a connection to [host] failed, so that the next connections try the next domain of
   /// the list, as the website does.
   ///
+  /// The domain switched to is stored, so that it is kept across restarts, for
+  /// [_kFailoverDuration] after the failure.
+  ///
   /// Only a failure of the host currently picked moves to the next domain: several sockets that
   /// fail on the same host at once move it only once.
+  ///
+  /// A failure while the device is offline says nothing about the host, and is ignored: otherwise
+  /// each reconnect attempt would move the sockets to the next domain. The online check probes
+  /// other hosts than the socket domains, so a domain blocked on the user's network still fails
+  /// over.
   void reportFailure(String host) {
     final domains = _domains;
     if (domains == null) return;
+    if (!isDeviceOnlineIn(_ref.read(connectivityChangesProvider))) return;
     final list = _domainsFor(domains);
     if (list.length < 2 || _pickHost(domains) != host) return;
-    _failoverOffset++;
-    _logger.info('Socket host $host failed, switching to ${_pickHost(domains)}.');
+    final next = list[(list.indexOf(host) + 1) % list.length];
+    unawaited(
+      LichessBinding.instance.sharedPreferences.setStringList(_kFailoverStorageKey, [
+        next,
+        clock.now().millisecondsSinceEpoch.toString(),
+      ]),
+    );
+    _logger.info('Socket host $host failed, switching to $next.');
+  }
+
+  /// The host a failure moved the sockets to, unless it was more than [_kFailoverDuration] ago.
+  String? _failoverHost() {
+    final stored = LichessBinding.instance.sharedPreferences.getStringList(_kFailoverStorageKey);
+    if (stored == null || stored.length != 2) return null;
+    final failedAt = int.tryParse(stored[1]);
+    if (failedAt == null) return null;
+    final elapsed = clock.now().difference(DateTime.fromMillisecondsSinceEpoch(failedAt));
+    return elapsed < _kFailoverDuration ? stored[0] : null;
   }
 
   Future<SocketDomains?> _fetch() async {
@@ -108,12 +139,15 @@ class SocketHostResolver(final Ref _ref) {
     if (domains == null) return kLichessWSHost;
     final list = _domainsFor(domains);
     if (list.isEmpty) return kLichessWSHost;
-    // Picked from the SRI, which is stable for the installation: installations are spread over the
-    // domains like the website spreads its visitors, and a refresh that brings the same domains
-    // does not move the socket to another one. Each failure reported moves it to the next domain.
+    // The host a recent failure moved the sockets to, while the server still lists it.
+    final failoverHost = _failoverHost();
+    if (failoverHost != null && list.contains(failoverHost)) return failoverHost;
+    // Otherwise picked from the SRI, which is stable for the installation: installations are
+    // spread over the domains like the website spreads its visitors, and a refresh that brings the
+    // same domains does not move the socket to another one.
     final sri = _ref.read(preloadedDataProvider).requireValue.sri;
     final hash = sri.codeUnits.fold(0, (h, c) => (h * 31 + c) & 0x7fffffff);
-    return list[(hash + _failoverOffset) % list.length];
+    return list[hash % list.length];
   }
 
   IList<String> _domainsFor(SocketDomains domains) =>

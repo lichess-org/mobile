@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
+import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/network/socket_host.dart';
 
 import '../test_container.dart';
@@ -23,7 +26,13 @@ class _SocketsServer() {
   int status = 200;
   Map<String, String> headers = {'cache-control': 'public, max-age=60'};
 
+  /// Whether the online check fails, as it does on a device with no network.
+  bool offline = false;
+
   late final client = MockClient((request) async {
+    if (offline && internetCheckUris.contains(request.url)) {
+      throw const SocketException('No internet');
+    }
     if (request.url.path != '/api/mobile/sockets') return http.Response('', 404);
     requests++;
     return http.Response(body, status, headers: headers);
@@ -157,6 +166,54 @@ void main() {
       resolver.reportFailure(first);
 
       expect(await _resolve(resolver), second);
+    });
+
+    test('the switch is kept across restarts, for 30 minutes', () async {
+      var now = DateTime(2026, 12, 1);
+      await withClock(Clock(() => now), () async {
+        final server = _SocketsServer();
+        final container = await lichessClientContainer(server.client);
+        final resolver = container.read(socketHostResolverProvider);
+        final first = await _resolve(resolver);
+        resolver.reportFailure(first);
+        final second = await _resolve(resolver);
+        expect(second, isNot(first));
+
+        // A new resolver, as after a restart, reads the switch from the shared preferences.
+        final restarted = await lichessClientContainer(server.client);
+        now = now.add(const Duration(minutes: 29));
+        expect(await _resolve(restarted.read(socketHostResolverProvider)), second);
+
+        now = now.add(const Duration(minutes: 1));
+        expect(await _resolve(restarted.read(socketHostResolverProvider)), first);
+      });
+    });
+
+    test('the switch is dropped once the server no longer lists its host', () async {
+      final server = _SocketsServer()
+        ..headers = {}
+        ..body = _json(main: ['a.test', 'b.test', 'c.test']);
+      final container = await lichessClientContainer(server.client);
+      final resolver = container.read(socketHostResolverProvider);
+      final first = await _resolve(resolver);
+      resolver.reportFailure(first);
+      final second = await _resolve(resolver);
+
+      server.body = _json(main: ['a.test', 'b.test', 'c.test'].where((d) => d != second).toList());
+
+      expect(await _resolve(resolver), isNot(second));
+    });
+
+    test('a failure while the device is offline changes nothing', () async {
+      final server = _SocketsServer()..offline = true;
+      final container = await lichessClientContainer(server.client);
+      await container.read(connectivityChangesProvider.future);
+      final resolver = container.read(socketHostResolverProvider);
+
+      final first = await _resolve(resolver);
+      resolver.reportFailure(first);
+
+      expect(await _resolve(resolver), first);
     });
 
     test('a failure with a single domain changes nothing', () async {
