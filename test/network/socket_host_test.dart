@@ -137,6 +137,28 @@ void main() {
     });
   });
 
+  test('waits no more than 2 seconds for the domains when none are known', () async {
+    final server = _SocketsServer();
+    final container = await lichessClientContainer(server.client);
+    final resolver = container.read(socketHostResolverProvider);
+
+    fakeAsync((async) {
+      // Created in the fake zone, for its completion to run on the fake microtask queue.
+      server.hold = Completer<void>();
+      String? host;
+      _resolve(resolver).then((h) => host = h);
+      async.elapse(const Duration(milliseconds: 1999));
+      expect(host, isNull);
+      async.elapse(const Duration(milliseconds: 1));
+      expect(host, kLichessWSHost);
+
+      // The request carries on, and the next connections get its domains.
+      server.hold!.complete();
+      async.flushMicrotasks();
+      expect(_main, contains(resolver.resolve()));
+    });
+  });
+
   test('asks the server for each connection when the response may not be cached', () async {
     final server = _SocketsServer()..headers = {};
     final container = await lichessClientContainer(server.client);

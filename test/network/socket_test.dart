@@ -68,6 +68,33 @@ SocketClient makeTestSocketClient({
 void main() {
   TestLichessBinding.ensureInitialized();
 
+  group('lichessWSUri', () {
+    test('builds a secure URI for a host without a port', () {
+      expect(
+        lichessWSUri('/socket/v5', host: 'socket1.lichess.org').toString(),
+        'wss://socket1.lichess.org/socket/v5',
+      );
+    });
+
+    test('keeps the port of a host', () {
+      expect(
+        lichessWSUri('/socket/v5', host: 'localhost:8080').toString(),
+        'ws://localhost:8080/socket/v5',
+      );
+      expect(
+        lichessWSUri('/socket/v5', host: 'socket.example.org:8443').toString(),
+        'wss://socket.example.org:8443/socket/v5',
+      );
+    });
+
+    test('builds an unsecure URI for a local host without a port', () {
+      expect(
+        lichessWSUri('/socket/v5', host: '192.168.1.10').toString(),
+        'ws://192.168.1.10/socket/v5',
+      );
+    });
+  });
+
   group('SocketClient', () {
     test('handles ping/pong', () async {
       final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
@@ -159,6 +186,39 @@ void main() {
         channel!.closeFromServer(const SocketException('Connection reset by peer'));
         async.elapse(const Duration(milliseconds: 1));
         expect(failedHosts, ['socket1.test', 'socket2.test']);
+
+        socketClient.close();
+        async.flushTimers();
+      });
+    });
+
+    test('a host that answers is not reported, whatever it answers', () {
+      var attempts = 0;
+      final failedHosts = <String>[];
+      FakeWebSocketChannel? channel;
+      final fakeChannelFactory = FakeWebSocketChannelFactory((uri) {
+        attempts++;
+        // An upgrade the host refuses: a route it doesn't know, a rate limit.
+        if (attempts == 1) {
+          throw const WebSocketException('Connection was not upgraded to websocket');
+        }
+        return channel = FakeWebSocketChannel(uri)..shouldSendPong = false;
+      });
+
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: fakeChannelFactory,
+          onHostFailure: failedHosts.add,
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(attempts, 2);
+
+        // A connection the host closes before it answered a ping.
+        channel!.closeFromServer();
+        async.elapse(const Duration(milliseconds: 1));
+
+        expect(failedHosts, isEmpty);
 
         socketClient.close();
         async.flushTimers();

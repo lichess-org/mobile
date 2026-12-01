@@ -142,11 +142,14 @@ class CorrespondenceService(final Logger _log, {required final Ref ref}) {
 
     int movesPlayed = 0;
 
+    final resolver = ref.read(socketHostResolverProvider);
+
     for (final gameToSync in games) {
       if (gameToSync.registeredMoveAtPgn == null) {
         continue;
       }
-      final resolver = ref.read(socketHostResolverProvider);
+      // Resolved for each game, so that a failure moves the next ones to another host. The games
+      // share one request for the socket domains, and the wait for it is capped.
       final host = await resolver.resolve();
       final uri = lichessWSUri('/play/${gameToSync.fullId}/v6', host: host);
       WebSocket? socket;
@@ -157,8 +160,8 @@ class CorrespondenceService(final Logger _log, {required final Ref ref}) {
             uri.toString(),
             headers: wsHeaders,
           ).timeout(const Duration(seconds: 5));
-        } catch (_) {
-          unawaited(resolver.reportFailure(host));
+        } catch (e) {
+          if (isSocketHostFailure(e)) unawaited(resolver.reportFailure(host));
           rethrow;
         }
 

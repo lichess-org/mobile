@@ -69,15 +69,17 @@ Uri lichessWSUri(
   String unencodedPath, {
   Map<String, String>? queryParameters,
   String host = kLichessWSHost,
-}) => guessIsUnsecureSchemeFromHost(host)
-    ? Uri(
-        scheme: 'ws',
-        host: host.split(':')[0],
-        port: int.parse(host.split(':')[1]),
-        path: unencodedPath,
-        queryParameters: queryParameters,
-      )
-    : Uri(scheme: 'wss', host: host, path: unencodedPath, queryParameters: queryParameters);
+}) {
+  // The host may come with a port.
+  final authority = Uri.parse('//$host');
+  return Uri(
+    scheme: guessIsUnsecureSchemeFromHost(host) ? 'ws' : 'wss',
+    host: authority.host,
+    port: authority.hasPort ? authority.port : null,
+    path: unencodedPath,
+    queryParameters: queryParameters,
+  );
+}
 
 String _directSocketHost() => kLichessWSHost;
 
@@ -106,9 +108,13 @@ class SocketClient(
   /// Resolves the host to connect to, called on each connection attempt.
   final FutureOr<String> Function() resolveHost = _directSocketHost,
 
-  /// Called with the host of a connection that failed: it could not be opened, or it was closed or
-  /// timed out before it answered a ping. A connection that had answered pings and then stops (a
-  /// server restart, a device moving to another network) is no sign that its host is broken.
+  /// Called with the host of a connection that failed: it could not be reached, or it broke or timed
+  /// out before it answered a ping.
+  ///
+  /// Not called when the host answered: an upgrade it refused (a route it doesn't know, a rate
+  /// limit), a connection it closed. Nor for a connection that had answered pings and then stops (a
+  /// server restart, a device moving to another network). None of these is a sign that the host is
+  /// broken.
   final void Function(String host)? onHostFailure,
 
   /// Called when the first listener is added to the socket stream.
@@ -375,7 +381,7 @@ class SocketClient(
       // sink that is already gone. This cancels the timers of the failed attempt along with it.
       unawaited(_disconnect());
       _startFailing();
-      _reportHostFailure();
+      if (isSocketHostFailure(e)) _reportHostFailure();
 
       final delay = _reconnectDelay;
       final message =
@@ -578,7 +584,7 @@ class SocketClient(
 
     _averageLag.value = Duration.zero;
     _startFailing();
-    if (_pongCount == 0) _reportHostFailure();
+    if (_pongCount == 0 && error != null && isSocketHostFailure(error)) _reportHostFailure();
 
     final delay = _reconnectDelay;
     final message =
@@ -1139,6 +1145,10 @@ final webSocketChannelFactoryProvider = Provider<WebSocketChannelFactory>((Ref r
 /// These are the two [WebSocketChannelFactory.create] documents, and the only two that say nothing
 /// beyond that. Anything else means the server answered.
 bool _isTransportUnavailable(Object error) => error is SocketException || error is TimeoutException;
+
+/// Whether [error] says that the host could not be reached: what a host that is down, or blocked on
+/// the user's network, looks like. Unlike a [WebSocketException], for an upgrade the host refused.
+bool isSocketHostFailure(Object error) => _isTransportUnavailable(error) || error is TlsException;
 
 /// A factory to create a [WebSocketChannel].
 ///
