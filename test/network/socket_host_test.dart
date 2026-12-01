@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -7,69 +8,145 @@ import 'package:lichess_mobile/src/network/socket_host.dart';
 
 import '../test_container.dart';
 
-const _cdnDomains = ['cdn1.example.org', 'cdn2.example.org'];
+const _main = ['socket1.example.org', 'socket2.example.org'];
+const _alt = ['cdn1.example.org', 'cdn2.example.org'];
 
-MockClient _mockClient({List<String> cdn = _cdnDomains}) => MockClient((request) async {
-  if (request.url.path == '/api/mobile/socket-domains') {
-    final list = cdn.map((d) => '"$d"').join(',');
-    return http.Response('{"direct":["socket.example.org"],"cdn":[$list]}', 200);
-  }
-  return http.Response('', 404);
-});
+String _json({List<String> main = _main, List<String> alt = _alt}) {
+  String list(List<String> l) => l.map((d) => '"$d"').join(',');
+  return '{"main":[${list(main)}],"alt":[${list(alt)}]}';
+}
+
+/// A client serving the socket domains, which counts the requests made for them.
+class _SocketsServer() {
+  int requests = 0;
+  String body = _json();
+  int status = 200;
+  Map<String, String> headers = {'cache-control': 'public, max-age=60'};
+
+  late final client = MockClient((request) async {
+    if (request.url.path != '/api/mobile/sockets') return http.Response('', 404);
+    requests++;
+    return http.Response(body, status, headers: headers);
+  });
+}
+
+Future<String> _resolve(SocketHostResolver resolver) async => await resolver.resolve();
 
 void main() {
-  test('uses the direct host by default, without asking the server for the CDN domains', () async {
-    var requests = 0;
-    final container = await lichessClientContainer(
-      MockClient((request) async {
-        requests++;
-        return http.Response('', 404);
-      }),
-    );
+  test('picks one of the main domains with the direct routing', () async {
+    final server = _SocketsServer();
+    final container = await lichessClientContainer(server.client);
 
-    expect(container.read(socketHostProvider), kLichessWSHost);
-    await pumpEventQueue();
-    expect(requests, 0);
+    final host = await _resolve(container.read(socketHostResolverProvider));
+
+    expect(_main, contains(host));
+    expect(server.requests, 1);
   });
 
-  test('moves to a CDN domain once the server gave them, and remembers them', () async {
-    final container = await lichessClientContainer(_mockClient());
+  test('picks one of the alt domains with the CDN routing', () async {
+    final server = _SocketsServer();
+    final container = await lichessClientContainer(server.client);
     await container.read(generalPreferencesProvider.notifier).setSocketRouting(.cdn);
-    final hosts = <String>[];
-    container.listen(socketHostProvider, (_, host) => hosts.add(host), fireImmediately: true);
 
-    await pumpEventQueue();
-
-    expect(hosts.first, kLichessWSHost);
-    expect(_cdnDomains, contains(hosts.last));
-
-    // The next start connects through the CDN right away, before the list is refreshed.
-    final next = await lichessClientContainer(
-      MockClient((request) async => http.Response('', 500)),
-    );
-    expect(next.read(socketHostProvider), hosts.last);
+    expect(_alt, contains(await _resolve(container.read(socketHostResolverProvider))));
   });
 
-  test('stays on the direct host when the server has no CDN domain', () async {
-    final container = await lichessClientContainer(_mockClient(cdn: []));
+  test('the CDN routing falls back to the main domains when there is no alt domain', () async {
+    final server = _SocketsServer()..body = _json(alt: []);
+    final container = await lichessClientContainer(server.client);
     await container.read(generalPreferencesProvider.notifier).setSocketRouting(.cdn);
-    container.listen(socketHostProvider, (_, _) {});
 
-    await pumpEventQueue();
-
-    expect(container.read(socketHostProvider), kLichessWSHost);
+    expect(_main, contains(await _resolve(container.read(socketHostResolverProvider))));
   });
 
-  test('switching back to direct routing goes back to the direct host', () async {
-    final container = await lichessClientContainer(_mockClient());
-    final prefs = container.read(generalPreferencesProvider.notifier);
-    await prefs.setSocketRouting(.cdn);
-    container.listen(socketHostProvider, (_, _) {});
-    await pumpEventQueue();
-    expect(_cdnDomains, contains(container.read(socketHostProvider)));
+  test('falls back to the default host when the server has no domain', () async {
+    final server = _SocketsServer()..body = _json(main: [], alt: []);
+    final container = await lichessClientContainer(server.client);
 
-    await prefs.setSocketRouting(.direct);
+    expect(await _resolve(container.read(socketHostResolverProvider)), kLichessWSHost);
+  });
 
-    expect(container.read(socketHostProvider), kLichessWSHost);
+  test('reuses the domains for as long as the Cache-Control header allows', () async {
+    var now = DateTime(2026, 12, 1);
+    await withClock(Clock(() => now), () async {
+      final server = _SocketsServer();
+      final container = await lichessClientContainer(server.client);
+      final resolver = container.read(socketHostResolverProvider);
+
+      final first = await _resolve(resolver);
+      expect(server.requests, 1);
+
+      now = now.add(const Duration(seconds: 59));
+      // Fresh domains resolve synchronously, without a request.
+      expect(resolver.resolve(), first);
+      expect(server.requests, 1);
+
+      now = now.add(const Duration(seconds: 1));
+      server.body = _json(main: ['moved.example.org']);
+      expect(await _resolve(resolver), 'moved.example.org');
+      expect(server.requests, 2);
+    });
+  });
+
+  test('asks the server for each connection when the response may not be cached', () async {
+    final server = _SocketsServer()..headers = {};
+    final container = await lichessClientContainer(server.client);
+    final resolver = container.read(socketHostResolverProvider);
+
+    await _resolve(resolver);
+    await _resolve(resolver);
+
+    expect(server.requests, 2);
+  });
+
+  test('connections opened at the same time share one request', () async {
+    final server = _SocketsServer();
+    final container = await lichessClientContainer(server.client);
+    final resolver = container.read(socketHostResolverProvider);
+
+    final hosts = await Future.wait([_resolve(resolver), _resolve(resolver), _resolve(resolver)]);
+
+    expect(hosts.toSet(), hasLength(1));
+    expect(server.requests, 1);
+  });
+
+  test('keeps the last domains known when the server cannot be reached', () async {
+    final server = _SocketsServer()..headers = {};
+    final container = await lichessClientContainer(server.client);
+    final resolver = container.read(socketHostResolverProvider);
+
+    final first = await _resolve(resolver);
+    server.status = 500;
+
+    expect(await _resolve(resolver), first);
+    expect(server.requests, 2);
+  });
+
+  test('falls back to the default host when the domains were never fetched', () async {
+    final server = _SocketsServer()..status = 500;
+    final container = await lichessClientContainer(server.client);
+
+    expect(await _resolve(container.read(socketHostResolverProvider)), kLichessWSHost);
+  });
+
+  group('cacheMaxAge', () {
+    test('reads max-age', () {
+      expect(cacheMaxAge({'cache-control': 'public, max-age=60'}), const Duration(seconds: 60));
+    });
+
+    test('takes the time spent in a cache off', () {
+      expect(
+        cacheMaxAge({'cache-control': 'public, max-age=60', 'age': '45'}),
+        const Duration(seconds: 15),
+      );
+      expect(cacheMaxAge({'cache-control': 'public, max-age=60', 'age': '60'}), isNull);
+    });
+
+    test('is null without max-age, or when the response may not be reused', () {
+      expect(cacheMaxAge({}), isNull);
+      expect(cacheMaxAge({'cache-control': 'public'}), isNull);
+      expect(cacheMaxAge({'cache-control': 'no-cache, max-age=60'}), isNull);
+      expect(cacheMaxAge({'cache-control': 'no-store'}), isNull);
+    });
   });
 }

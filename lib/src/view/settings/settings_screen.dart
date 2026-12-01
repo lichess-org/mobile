@@ -167,11 +167,6 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
           ListSection(
             hasLeading: true,
             children: [
-              ListTile(
-                leading: const Icon(Icons.storage_outlined),
-                title: Text(context.l10n.mobileLocalDatabaseSize),
-                trailing: dbSize.hasValue ? Text(_getSizeString(dbSize.value)) : null,
-              ),
               SettingsListTile(
                 icon: const Icon(Icons.lan_outlined),
                 settingsLabel: Text(context.l10n.preferencesNetwork),
@@ -193,6 +188,11 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                         ref.read(generalPreferencesProvider.notifier).setSocketRouting(routing),
                   );
                 },
+              ),
+              ListTile(
+                leading: const Icon(Icons.storage_outlined),
+                title: Text(context.l10n.mobileLocalDatabaseSize),
+                trailing: dbSize.hasValue ? Text(_getSizeString(dbSize.value)) : null,
               ),
               ListTile(
                 leading: const Icon(Icons.http),

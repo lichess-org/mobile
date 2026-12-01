@@ -14,6 +14,7 @@ import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/auth/bearer.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/common/socket.dart';
+import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/network/socket_host.dart';
@@ -63,7 +64,7 @@ final socketGlobalStream = _globalStreamController.stream;
 
 /// Creates a WebSocket URI for the lichess server.
 ///
-/// [host] is the one [socketHostProvider] picks, following the user's routing preference.
+/// [host] is the one [SocketHostResolver] resolves for each connection.
 Uri lichessWSUri(
   String unencodedPath, {
   Map<String, String>? queryParameters,
@@ -102,8 +103,8 @@ class SocketClient(
   /// The Socket Random Identifier.
   required final String sri,
 
-  /// Returns the host to connect to, read on each connection attempt.
-  final String Function() getHost = _directSocketHost,
+  /// Resolves the host to connect to, called on each connection attempt.
+  final FutureOr<String> Function() resolveHost = _directSocketHost,
 
   /// Called when the first listener is added to the socket stream.
   final VoidCallback? onStreamListen,
@@ -251,26 +252,32 @@ class SocketClient(
 
     final authUser = getSession();
 
-    final queryParameters = Map<String, String>.of(route.queryParameters);
-    if (version != null) {
-      queryParameters['v'] = version.toString();
-    }
-    final uri = lichessWSUri(
-      route.path,
-      queryParameters: queryParameters.isNotEmpty ? queryParameters : null,
-      host: getHost(),
-    );
-
     final Map<String, String> headers = authUser != null
         ? {'Authorization': 'Bearer ${signBearerToken(authUser.token)}'}
         : {};
     WebSocket.userAgent = makeUserAgent(packageInfo, deviceInfo, sri, authUser?.user);
 
-    _logger.info('Creating WebSocket connection to $route');
-
     nbConnectionAttempts++;
 
     try {
+      final hostOrFuture = resolveHost();
+      final host = hostOrFuture is Future<String> ? await hostOrFuture : hostOrFuture;
+
+      // The client was disposed, closed or reconnected while the host was being resolved.
+      if (isDisposed || epoch != _connectionEpoch) return;
+
+      final queryParameters = Map<String, String>.of(route.queryParameters);
+      if (version != null) {
+        queryParameters['v'] = version.toString();
+      }
+      final uri = lichessWSUri(
+        route.path,
+        queryParameters: queryParameters.isNotEmpty ? queryParameters : null,
+        host: host,
+      );
+
+      _logger.info('Creating WebSocket connection to $route on $host');
+
       final channel = await channelFactory.create(
         uri.toString(),
         headers: headers,
@@ -305,7 +312,7 @@ class SocketClient(
             onDone: () => _onChannelGone(epoch),
           );
 
-      _logger.fine('WebSocket connection to $route established.');
+      _logger.fine('WebSocket connection to $route on ${uri.host} established.');
 
       nbConnectionSuccess++;
 
@@ -742,7 +749,7 @@ class SocketPool(
     final client = SocketClient(
       _currentRoute,
       sri: _ref.read(preloadedDataProvider).requireValue.sri,
-      getHost: () => _ref.read(socketHostProvider),
+      resolveHost: _ref.read(socketHostResolverProvider).resolve,
       channelFactory: _ref.read(webSocketChannelFactoryProvider),
       getSession: () => _ref.read(authControllerProvider),
       packageInfo: _ref.read(preloadedDataProvider).requireValue.packageInfo,
@@ -866,13 +873,13 @@ class SocketPool(
     }
   }
 
-  /// Call when the socket host changes, following the routing preference: the socket has to be
-  /// reopened on the new host.
+  /// Call when the routing preference changes: the socket has to be reopened on a host of the new
+  /// route.
   ///
-  /// A socket closed in the background stays closed; it will connect to the new host whenever it
+  /// A socket closed in the background stays closed; it will connect to the new route whenever it
   /// is opened again.
   @visibleForTesting
-  void onHostChanged() {
+  void onRoutingChanged() {
     if (currentClient.isActive) {
       currentClient.connect();
     }
@@ -933,7 +940,7 @@ class SocketPool(
         packageInfo: _ref.read(preloadedDataProvider).requireValue.packageInfo,
         deviceInfo: _ref.read(preloadedDataProvider).requireValue.deviceInfo,
         sri: _ref.read(preloadedDataProvider).requireValue.sri,
-        getHost: () => _ref.read(socketHostProvider),
+        resolveHost: _ref.read(socketHostResolverProvider).resolve,
         onStreamListen: () {
           if (_isDisposed) return;
           _disposeTimers[route]?.cancel();
@@ -1003,7 +1010,10 @@ final socketPoolProvider = Provider<SocketPool>((Ref ref) {
   // force reconnect to the current socket with the new token
   final subscription = authEventsStream.listen((_) => pool.onAuthChanged());
 
-  ref.listen(socketHostProvider, (_, _) => pool.onHostChanged());
+  ref.listen(
+    generalPreferencesProvider.select((prefs) => prefs.socketRouting),
+    (_, _) => pool.onRoutingChanged(),
+  );
 
   // Observing the app lifecycle here rather than in [SocketPool], because an
   // [AppLifecycleListener] needs a [WidgetsBinding], which the pool must not require of the tests

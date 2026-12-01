@@ -119,7 +119,7 @@ class ServerAnalysisService(final Ref ref) {
       packageInfo: ref.read(preloadedDataProvider).requireValue.packageInfo,
       deviceInfo: ref.read(preloadedDataProvider).requireValue.deviceInfo,
       sri: ref.read(preloadedDataProvider).requireValue.sri,
-      getHost: () => ref.read(socketHostProvider),
+      resolveHost: ref.read(socketHostResolverProvider).resolve,
     );
     _socketClient!.connect();
     _analysisCompleter = Completer<void>();
