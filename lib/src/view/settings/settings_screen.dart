@@ -171,13 +171,13 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                 icon: const Icon(Icons.lan_outlined),
                 settingsLabel: Text(context.l10n.preferencesNetwork),
                 settingsValue: switch (generalPrefs.socketRouting) {
-                  .direct => 'Direct',
-                  .cdn => 'CDN',
+                  .direct => context.l10n.preferencesUseDirectRouting,
+                  .cdn => context.l10n.preferencesUseCdnRouting,
                 },
                 onTap: () {
                   showChoicePicker<SocketRouting>(
                     context,
-                    title: Text(context.l10n.preferencesFrequentDisconnectsAdvice),
+                    title: Text(context.l10n.preferencesNetwork),
                     choices: SocketRouting.values,
                     selectedItem: generalPrefs.socketRouting,
                     labelBuilder: (routing) => Text(switch (routing) {

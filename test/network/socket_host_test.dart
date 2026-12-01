@@ -34,9 +34,13 @@ class _SocketsServer() {
   /// Holds the responses for the socket domains back until it completes.
   Completer<void>? hold;
 
+  /// How many requests the online check made.
+  int probes = 0;
+
   late final client = MockClient((request) async {
-    if (offline && internetCheckUris.contains(request.url)) {
-      throw const SocketException('No internet');
+    if (internetCheckUris.contains(request.url)) {
+      probes++;
+      if (offline) throw const SocketException('No internet');
     }
     if (request.url.path != '/api/mobile/sockets') return http.Response('', 404);
     requests++;
@@ -167,6 +171,25 @@ void main() {
     expect(server.requests, 2);
   });
 
+  test('does not ask again for 30 seconds after a request failed', () async {
+    var now = DateTime(2026, 12, 1);
+    await withClock(Clock(() => now), () async {
+      final server = _SocketsServer()..status = 500;
+      final container = await lichessClientContainer(server.client);
+      final resolver = container.read(socketHostResolverProvider);
+
+      expect(await _resolve(resolver), kLichessWSHost);
+      now = now.add(const Duration(seconds: 29));
+      expect(await _resolve(resolver), kLichessWSHost);
+      expect(server.requests, 1);
+
+      now = now.add(const Duration(seconds: 1));
+      server.status = 200;
+      expect(_main, contains(await _resolve(resolver)));
+      expect(server.requests, 2);
+    });
+  });
+
   test('falls back to the default host when the domains were never fetched', () async {
     final server = _SocketsServer()..status = 500;
     final container = await lichessClientContainer(server.client);
@@ -252,6 +275,20 @@ void main() {
       await resolver.reportFailure(first);
 
       expect(await _resolve(resolver), first);
+    });
+
+    test('sockets failing together share one online check', () async {
+      final server = _SocketsServer();
+      final container = await lichessClientContainer(server.client);
+      await container.read(connectivityChangesProvider.future);
+      final resolver = container.read(socketHostResolverProvider);
+      final first = await _resolve(resolver);
+      server.probes = 0;
+
+      await Future.wait([resolver.reportFailure(first), resolver.reportFailure(first)]);
+
+      expect(server.probes, internetCheckUris.length);
+      expect(await _resolve(resolver), isNot(first));
     });
 
     test('a failure while the device is offline changes nothing', () async {

@@ -165,6 +165,31 @@ void main() {
       });
     });
 
+    test('a connection that answered pings and then times out does not report its host', () {
+      FakeWebSocketChannel? channel;
+      final failedHosts = <String>[];
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: FakeWebSocketChannelFactory(
+            (uri) => channel = FakeWebSocketChannel(uri),
+          ),
+          onHostFailure: failedHosts.add,
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(socketClient.isConnected, isTrue);
+
+        // The device moved to another network: the connection answers nothing any more.
+        channel!.shouldSendPong = false;
+        async.elapse(const Duration(milliseconds: 300));
+
+        expect(failedHosts, isEmpty);
+
+        socketClient.close();
+        async.flushTimers();
+      });
+    });
+
     test('logs a connection failure at the level its cause deserves', () async {
       var attempts = 0;
       final fakeChannelFactory = FakeWebSocketChannelFactory((_) {

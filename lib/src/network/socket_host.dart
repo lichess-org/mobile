@@ -23,6 +23,10 @@ const _kFetchTimeout = Duration(seconds: 5);
 /// fall back on. The request carries on after that, and the next connections get its domains.
 const _kStaleFetchWait = Duration(seconds: 2);
 
+/// How long the domains are not asked for again after a request for them failed, so that a socket
+/// reconnecting during an outage doesn't ask for them on every attempt.
+const _kFetchFailureBackoff = Duration(seconds: 30);
+
 /// Where the host a failure moved the sockets to is stored, with the time of the failure.
 const _kFailoverStorageKey = 'socket.failoverHost';
 
@@ -65,12 +69,14 @@ class SocketHostResolver(final Ref _ref) {
   SocketDomains? _domains;
   DateTime? _expiresAt;
   Future<SocketDomains?>? _pendingFetch;
+  Future<bool>? _pendingOnlineCheck;
 
   /// The host of a new websocket connection, following the [SocketRouting] preference.
   ///
   /// Completes synchronously while the domains are fresh. Once they are stale, it waits for them to
   /// be refreshed, but no more than [_kStaleFetchWait]. When they could not be fetched, it falls
-  /// back to the last domains known, and to [kLichessWSHost] when there are none.
+  /// back to the last domains known, and to [kLichessWSHost] when there are none, without asking
+  /// again for [_kFetchFailureBackoff].
   ///
   /// A host set with `--dart-define=LICHESS_WS_HOST` is always used as is, so that a development
   /// server can be reached through whatever address the device knows it by.
@@ -78,9 +84,7 @@ class SocketHostResolver(final Ref _ref) {
     if (const bool.hasEnvironment('LICHESS_WS_HOST')) return kLichessWSHost;
 
     final expiresAt = _expiresAt;
-    if (_domains != null && expiresAt != null && clock.now().isBefore(expiresAt)) {
-      return _pickHost(_domains);
-    }
+    if (expiresAt != null && clock.now().isBefore(expiresAt)) return _pickHost(_domains);
     final fetch = _pendingFetch ??= _fetch().whenComplete(() => _pendingFetch = null);
     if (_domains == null) return fetch.then(_pickHost);
     return fetch.timeout(_kStaleFetchWait, onTimeout: () => _domains).then(_pickHost);
@@ -103,7 +107,10 @@ class SocketHostResolver(final Ref _ref) {
   Future<void> reportFailure(String host) async {
     if (!_isCurrentHost(host)) return;
     if (!isDeviceOnlineIn(_ref.read(connectivityChangesProvider))) return;
-    if (!await isOnline(_ref.read(defaultClientProvider))) return;
+    // Shared by the sockets that fail together, so that the device is probed once.
+    final onlineCheck = _pendingOnlineCheck ??= isOnline(_ref.read(defaultClientProvider))
+        .whenComplete(() => _pendingOnlineCheck = null);
+    if (!await onlineCheck) return;
     // Another socket may have reported the same failure during the check.
     if (!_isCurrentHost(host)) return;
     final list = _domainsFor(_domains!);
@@ -146,6 +153,7 @@ class SocketHostResolver(final Ref _ref) {
       _expiresAt = maxAge != null ? clock.now().add(maxAge) : null;
     } catch (e) {
       _logger.warning('Could not fetch the socket domains: $e');
+      _expiresAt = clock.now().add(_kFetchFailureBackoff);
     }
     return _domains;
   }

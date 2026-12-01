@@ -106,9 +106,9 @@ class SocketClient(
   /// Resolves the host to connect to, called on each connection attempt.
   final FutureOr<String> Function() resolveHost = _directSocketHost,
 
-  /// Called with the host of a connection that failed: it could not be opened, it was closed before
-  /// it answered a ping, or it stopped answering pings. A connection that had answered pings and is
-  /// then closed (by a server restart, say) is no sign that its host is broken.
+  /// Called with the host of a connection that failed: it could not be opened, or it was closed or
+  /// timed out before it answered a ping. A connection that had answered pings and then stops (a
+  /// server restart, a device moving to another network) is no sign that its host is broken.
   final void Function(String host)? onHostFailure,
 
   /// Called when the first listener is added to the socket stream.
@@ -631,7 +631,9 @@ class SocketClient(
     _averageLag.value = Duration.zero;
 
     final delay = _startFailing() ? Duration.zero : _reconnectDelay;
-    _reportHostFailure();
+    // A connection that had answered pings and stops (one the device left behind when it moved to
+    // another network, say) is no sign that its host is broken.
+    if (_pongCount == 0) _reportHostFailure();
     _logger.fine(
       'No pong from $route in ${pingMaxLag.inMilliseconds}ms (failing for '
       '${_failingFor.inSeconds}s now), reconnecting in ${delay.inMilliseconds}ms.',
