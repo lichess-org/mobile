@@ -68,7 +68,7 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
     final state = ref.read(puzzleControllerProvider(widget.initialPuzzleContext));
     final boardPreferences = ref.read(boardPreferencesProvider);
     return buildGameData(
-      fen: state.currentPosition.fen,
+      fen: state.fen,
       variant: Variant.standard,
       position: state.currentPosition,
       playerSide: _playerSide(state),

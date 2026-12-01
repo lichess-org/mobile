@@ -34,18 +34,39 @@ sealed class const Puzzle._() with _$Puzzle {
     return true;
   }
 
-  ///create the new fen for blind mode (nbMoves earlier)
-  ({String? blindFen, IList<String>? hiddenMoves}) createBlindPosition(int nbMoves){
-    final splitPgn = game.pgn.split(' ').toIList();
-    /// make sure we don't delete more moves than the game contains
-    final nbTotalMoves = min(splitPgn.length, nbMoves*2);
-    final keptMoves = splitPgn.sublist(0, splitPgn.length - nbTotalMoves);
-    final hiddenMoves = splitPgn.sublist(splitPgn.length - nbTotalMoves);
+  /// Calcule la position "à l'aveugle" : on recule de [nbMoves] coups complets
+  /// (donc nbMoves * 2 demi-coups, un par joueur) par rapport au début du puzzle.
+  /// Renvoie le FEN de cette position reculée et la liste des coups retirés.
+  ({String? blindFen, IList<String>? hiddenMoves}) createBlindPosition(int nbMoves) {
+    // game.pgn est une chaîne du type "e4 e5 Nf3 Nc6 ..." (uniquement les coups,
+    // sans numéros). On la découpe sur les espaces pour avoir un coup par élément.
+    // Le .where(...) enlève les éléments vides (qui apparaissent si le PGN est vide
+    // ou s'il y a des espaces en trop). .toIList() convertit en liste immuable
+    // (le type IList de fast_immutable_collections utilisé dans le projet).
+    final plies = game.pgn.split(' ').where((m) => m.isNotEmpty).toIList();
 
+    // Nombre de demi-coups à retirer. min(...) évite d'en retirer plus que la
+    // partie n'en contient (par exemple si le puzzle arrive très tôt dans la partie).
+    final nbHidden = min(plies.length, nbMoves * 2);
+
+    // Les coups qu'on GARDE : du début jusqu'à (total - nbHidden).
+    final keptMoves = plies.sublist(0, plies.length - nbHidden);
+
+    // Les coups qu'on RETIRE : les derniers de la liste. Ce sont eux qu'on affichera
+    // sous l'échiquier.
+    final hiddenMoves = plies.sublist(plies.length - nbHidden);
+
+    // On rejoue uniquement les coups gardés pour reconstruire l'arbre de la partie.
+    // join(' ') recolle la liste en une chaîne "e4 e5 Nf3 ...".
     final blindRoot = Root.fromPgnMoves(keptMoves.join(' '));
+
+    // mainlinePath = le chemin de la ligne principale, jusqu'au dernier coup gardé.
+    // nodeAt(...) donne le noeud correspondant, et .position.fen la position
+    // à cet endroit, au format FEN (texte décrivant l'échiquier).
     final fen = blindRoot.nodeAt(blindRoot.mainlinePath).position.fen;
 
-    return (blindFen : fen, hiddenMoves : hiddenMoves);
+    // Un "record" Dart : on renvoie deux valeurs d'un coup, avec leurs noms.
+    return (blindFen: fen, hiddenMoves: hiddenMoves);
   }
 
 }
