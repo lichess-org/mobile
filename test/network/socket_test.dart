@@ -182,8 +182,8 @@ void main() {
         expect(failedHosts, ['socket1.test']);
         expect(connectedHosts, ['socket1.test', 'socket2.test', 'socket2.test']);
 
-        // One closed before it answered a ping is.
-        channel!.closeFromServer(const SocketException('Connection reset by peer'));
+        // One broken before it answered a ping is.
+        channel!.breakFromServer();
         async.elapse(const Duration(milliseconds: 1));
         expect(failedHosts, ['socket1.test', 'socket2.test']);
 
@@ -227,6 +227,30 @@ void main() {
         channels.last.breakFromServer();
         async.elapse(const Duration(milliseconds: 1));
         expect(failedHosts, hasLength(3));
+
+        socketClient.close();
+        async.flushTimers();
+      });
+    });
+
+    test('a frame that cannot be decoded is no sign that its host is broken', () {
+      final failedHosts = <String>[];
+      FakeWebSocketChannel? channel;
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: FakeWebSocketChannelFactory(
+            (uri) => channel = FakeWebSocketChannel(uri)..shouldSendPong = false,
+          ),
+          onHostFailure: failedHosts.add,
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 10));
+
+        // What the stream carries when a frame the host sent fails to decode.
+        channel!.closeFromServer(const FormatException('Unexpected character'));
+        async.elapse(const Duration(milliseconds: 1));
+
+        expect(failedHosts, isEmpty);
 
         socketClient.close();
         async.flushTimers();

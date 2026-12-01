@@ -574,9 +574,8 @@ class SocketClient(
   /// already known to be dead only delays the reconnect, and everything watching the lag.
   ///
   /// [epoch] is the connection this subscription belonged to, so that a channel closing after the
-  /// client has moved on to another one is ignored.
-  /// Called when the channel of the connection [epoch] is gone, with the [error] it ended on, or
-  /// the [closeCode] it was closed with.
+  /// client has moved on to another one is ignored. The channel ended on [error], or was closed
+  /// with [closeCode].
   void _onChannelGone(int epoch, {Object? error, StackTrace? stackTrace, int? closeCode}) {
     if (isDisposed || epoch != _connectionEpoch) return;
 
@@ -589,11 +588,10 @@ class SocketClient(
     // dart:io doesn't let a broken connection end on an error: it closes it, with
     // [WebSocketStatus.protocolError] when the socket failed, and [WebSocketStatus.abnormalClosure]
     // when it went away without a close frame. Any other code comes from a close frame the host
-    // sent, which says that it is up.
+    // sent, which says that it is up. So does an [error], which can only come from decoding a frame
+    // the host sent.
     final isBroken =
-        error != null ||
-        closeCode == WebSocketStatus.protocolError ||
-        closeCode == WebSocketStatus.abnormalClosure;
+        closeCode == WebSocketStatus.protocolError || closeCode == WebSocketStatus.abnormalClosure;
     if (_pongCount == 0 && isBroken) _reportHostFailure();
 
     final delay = _reconnectDelay;
