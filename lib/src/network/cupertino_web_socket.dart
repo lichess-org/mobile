@@ -56,9 +56,18 @@ class CupertinoWebSocket._(final URLSessionWebSocketTask _task, final String _pr
     _scheduleReceive();
   }
 
+  /// How long a connection may go without receiving data before `NSURLSession` fails it.
+  ///
+  /// The request timeout of a WebSocket task also applies to the reads after the handshake, and
+  /// the default of 60 seconds would fail a quiet but healthy connection. The handshake has its own
+  /// Dart side timeout and `SocketClient` detects dead connections with its pings, so this is only
+  /// a backstop.
+  static const _idleTimeout = Duration(days: 1);
+
   static final URLSession _session = objc.autoReleasePool(
     () => URLSession.sessionWithConfiguration(
-      URLSessionConfiguration.ephemeralSessionConfiguration(),
+      URLSessionConfiguration.ephemeralSessionConfiguration()
+        ..timeoutIntervalForRequest = _idleTimeout,
     ),
   );
 
@@ -81,7 +90,7 @@ class CupertinoWebSocket._(final URLSessionWebSocketTask _task, final String _pr
     Timer? timeoutTimer;
 
     objc.autoReleasePool(() {
-      final request = MutableURLRequest.fromUrl(url);
+      final request = MutableURLRequest.fromUrl(url)..timeoutInterval = _idleTimeout;
       // The parameters of `setValueForHttpHeaderField` are named `(value, field)`, but it takes the
       // header name first: it is how `CupertinoClient` calls it, with `headers.forEach`.
       headers.forEach(request.setValueForHttpHeaderField);
@@ -125,8 +134,8 @@ class CupertinoWebSocket._(final URLSessionWebSocketTask _task, final String _pr
     });
 
     // A Dart side timeout rather than the request's own `timeoutInterval`, which on a WebSocket
-    // task can also apply to the reads after the handshake. Cancelling the task makes sure a
-    // connection that opens late does not stay open with nobody listening.
+    // task also applies to the reads after the handshake (see [_idleTimeout]). Cancelling the task
+    // makes sure a connection that opens late does not stay open with nobody listening.
     timeoutTimer = Timer(timeout, () {
       if (readyCompleter.isCompleted) return;
       readyCompleter.completeError(
