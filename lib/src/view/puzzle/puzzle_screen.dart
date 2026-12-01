@@ -997,16 +997,8 @@ class const _PuzzleSettingsScreen(final PuzzleContext initialPuzzleContext) exte
 //   1. la phrase "In this position, the following moves were played: ..."
 //   2. si besoin, le message "Correct move, there are still more moves. They replied with ..."
 // Il est utilisé deux fois dans _BodyState.build (une fois en paysage, une fois en portrait).
-class _BlindMovesText extends StatelessWidget {
-  const _BlindMovesText({required this.movesText, required this.feedbackText});
-
-  /// Coups cachés, par exemple "Qxh7, Kxh7" (null si le mode aveugle est désactivé).
-  /// Vient de PuzzleState.hiddenMovesText.
-  final String? movesText;
-
-  /// Message après un coup correct (null la plupart du temps).
-  /// Vient de PuzzleState.blindFeedbackText.
-  final String? feedbackText;
+class const _BlindMovesText({final String? movesText, final String? feedbackText})
+  extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {

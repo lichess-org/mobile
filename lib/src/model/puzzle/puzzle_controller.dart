@@ -522,7 +522,7 @@ sealed class const PuzzleState._() with _$PuzzleState {
 
     // node = dernier coup joué dans l'arbre = la réponse de l'adversaire ; .san = sa notation.
     return 'Correct move, there are still more moves. They replied with ${node.sanMove.san}';
-  }            
+  }
 
   String get fen => isBlindFrozen ? blindFen! : node.position.fen;
 
