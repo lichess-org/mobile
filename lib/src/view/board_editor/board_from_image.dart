@@ -22,18 +22,18 @@ const _maxPictureSide = 1288.0;
 Future<void> showBoardFromImageSheet(
   BuildContext context,
   BoardReader reader, {
-  required void Function(String) onPlacementRead,
+  required void Function(BoardRead) onBoardRead,
 }) {
   return showAdaptiveActionSheet<void>(
     context: context,
     actions: [
       BottomSheetAction(
         makeLabel: (context) => const Text('Take a photo'),
-        onPressed: () => _readFrom(context, reader, ImageSource.camera, onPlacementRead),
+        onPressed: () => _readFrom(context, reader, ImageSource.camera, onBoardRead),
       ),
       BottomSheetAction(
         makeLabel: (context) => const Text('Choose a photo'),
-        onPressed: () => _readFrom(context, reader, ImageSource.gallery, onPlacementRead),
+        onPressed: () => _readFrom(context, reader, ImageSource.gallery, onBoardRead),
       ),
     ],
   );
@@ -43,7 +43,7 @@ Future<void> _readFrom(
   BuildContext context,
   BoardReader reader,
   ImageSource source,
-  void Function(String) onPlacementRead,
+  void Function(BoardRead) onBoardRead,
 ) async {
   final XFile? picture;
   try {
@@ -61,12 +61,12 @@ Future<void> _readFrom(
   final bytes = await picture.readAsBytes();
   if (!context.mounted) return;
 
-  final placement = await showDialog<String>(
+  final board = await showDialog<BoardRead>(
     context: context,
     barrierDismissible: false,
     builder: (_) => _BoardFromImageDialog(bytes, reader),
   );
-  if (placement != null) onPlacementRead(placement);
+  if (board != null) onBoardRead(board);
 }
 
 enum _Step() {
@@ -79,7 +79,7 @@ enum _Step() {
 
 /// Reads the board pictured in an image, downloading the model first if needed.
 ///
-/// Pops with the piece placement read, or with null if cancelled.
+/// Pops with the board read, or with null if cancelled.
 class const _BoardFromImageDialog(final Uint8List imageBytes, final BoardReader reader)
     extends ConsumerStatefulWidget {
   @override
@@ -123,8 +123,8 @@ class _BoardFromImageDialogState() extends ConsumerState<_BoardFromImageDialog> 
   Future<void> _read() async {
     setState(() => _step = .reading);
     try {
-      final placement = await widget.reader.readPlacement(widget.imageBytes);
-      if (mounted) Navigator.of(context).pop(placement);
+      final board = await widget.reader.readBoard(widget.imageBytes);
+      if (mounted) Navigator.of(context).pop(board);
     } catch (e, st) {
       _logger.warning('Could not read the board:', e, st);
       if (!mounted) return;
