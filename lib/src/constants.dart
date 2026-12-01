@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 const kLichessHost = String.fromEnvironment('LICHESS_HOST', defaultValue: 'lichess.dev');
 
+/// The websocket host used when the server could not tell which ones to use, or the one set with
+/// `--dart-define=LICHESS_WS_HOST`, which overrides the hosts given by the server.
 const kLichessWSHost = String.fromEnvironment(
   'LICHESS_WS_HOST',
-  defaultValue: 'socket.lichess.dev',
+  defaultValue: 'socket.$kLichessHost',
 );
 
 const kLichessWSSecret = String.fromEnvironment(
