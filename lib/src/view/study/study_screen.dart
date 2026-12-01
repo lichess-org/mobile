@@ -82,7 +82,22 @@ class _StudyScreenState() extends ConsumerState<StudyScreen> {
                 Icon(studyState.variant.icon),
                 const SizedBox(width: 5.0),
               ],
-              Flexible(child: AppBarTitleText(studyState.currentChapterTitle, maxLines: 2)),
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppBarTitleText(studyState.study.name),
+                    Text(
+                      studyState.currentChapterTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
           AsyncError() => null,
