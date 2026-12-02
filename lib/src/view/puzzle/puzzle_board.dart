@@ -6,7 +6,7 @@ import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_controller.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
 import 'package:lichess_mobile/src/service/puzzle_service.dart';
-import 'package:lichess_mobile/src/styles/lichess_colors.dart';
+import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/widgets/board.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -97,7 +97,7 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
     );
   }
 
-  IMap<Square, Annotation> _annotations(PuzzleState state) {
+  IMap<Square, _PuzzleGlyph> _glyphs(PuzzleState state) {
     final feedback = state.currentMoveFeedback;
     final position = state.currentPosition;
     final outcome = state.feedback == .win ? position.outcome : null;
@@ -110,17 +110,13 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
     return IMap({
       if (feedback != null)
         destination: switch (feedback) {
-          .good || .win => const Annotation(symbol: '✓', color: LichessColors.green),
-          .bad => const Annotation(symbol: '✗', color: LichessColors.blunder),
+          .good || .win => _PuzzleGlyph.good,
+          .bad => _PuzzleGlyph.fail,
         },
       if (outcome case Outcome(winner: final winner?))
-        position.board.kingOf(winner.opposite)!: const Annotation(
-          symbol: '#',
-          color: LichessColors.blunder,
-        ),
+        position.board.kingOf(winner.opposite)!: _PuzzleGlyph.mate,
       if (outcome case Outcome(winner: null))
-        for (final side in Side.values)
-          position.board.kingOf(side)!: const Annotation(symbol: '🔒', color: LichessColors.cyan),
+        for (final side in Side.values) position.board.kingOf(side)!: _PuzzleGlyph.stalemate,
     });
   }
 
@@ -172,9 +168,36 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
         ref.read(ctrlProvider.notifier).onUserMove(move);
       },
       orientation: widget.orientation,
-      shapes: widget.shapes,
-      annotations: ref.watch(ctrlProvider.select(_annotations)).unlockView,
+      shapes: {
+        ...widget.shapes,
+        for (final glyph in ref.watch(ctrlProvider.select(_glyphs)).entries)
+          CustomShape(
+            orig: glyph.key,
+            // The web badge is 40% of a square, centered at (91%, 8%). The asset also includes
+            // space for its drop shadow, so its full image occupies half a square.
+            scale: 0.5,
+            child: FractionalTranslation(
+              translation: const Offset(0.82, -0.84),
+              child: Image.asset(
+                'assets/images/puzzle/${glyph.value.name}.webp',
+                semanticLabel: switch (glyph.value) {
+                  .good => context.l10n.puzzleBestMove,
+                  .fail => context.l10n.puzzleNotTheMove,
+                  .mate => context.l10n.checkmate,
+                  .stalemate => context.l10n.stalemate,
+                },
+              ),
+            ),
+          ),
+      },
       settings: widget.settings,
     );
   }
+}
+
+enum _PuzzleGlyph() {
+  good,
+  fail,
+  mate,
+  stalemate,
 }

@@ -16,15 +16,15 @@ import 'example_data.dart';
 
 void main() {
   for (final (name, pgn, pov, uci, expected) in [
-    ('checkmate', 'f3 e5 g4', Side.black, 'd8h4', {Square.h4: '✓', Square.e1: '#'}),
+    ('checkmate', 'f3 e5 g4', Side.black, 'd8h4', {Square.h4: 'good', Square.e1: 'mate'}),
     (
       'stalemate',
       'e3 a5 Qh5 Ra6 Qxa5 h5 Qxc7 Rah6 h4 f6 Qxd7+ Kf7 Qxb7 Qd3 Qxb8 Qh7 Qxc8 Kg6',
       Side.white,
       'c8e6',
-      {Square.e6: '✓', Square.e1: '🔒', Square.g6: '🔒'},
+      {Square.e6: 'good', Square.e1: 'stalemate', Square.g6: 'stalemate'},
     ),
-    ('castling', 'e4 e5 Nf3 Nf6 Be2 Be7', Side.white, 'e1h1', {Square.g1: '✓'}),
+    ('castling', 'e4 e5 Nf3 Nf6 Be2 Be7', Side.white, 'e1h1', {Square.g1: 'good'}),
   ]) {
     testWidgets('Board annotations follow $name through replay', (tester) async {
       final context = PuzzleContext(
@@ -53,20 +53,35 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pump(const Duration(seconds: 1));
       final board = find.byType(Chessboard);
-      Map<Square, String> symbols() =>
-          tester.widget<Chessboard>(board).annotations.map((sq, a) => MapEntry(sq, a.symbol));
-      expect(symbols(), isEmpty);
+      void expectGlyphs(Map<Square, String> glyphs) {
+        final boardRect = tester.getRect(board);
+        final squareSize = boardRect.width / 8;
+        expect(
+          tester.widget<Chessboard>(board).shapes.whereType<CustomShape>(),
+          hasLength(glyphs.length),
+        );
+        for (final MapEntry(:key, :value) in glyphs.entries) {
+          final images = find.image(AssetImage('assets/images/puzzle/$value.webp'));
+          final squareCenter = squareOffset(key, boardRect, orientation: pov);
+          expect(
+            [for (var i = 0; i < images.evaluate().length; i++) tester.getCenter(images.at(i))],
+            contains(offsetMoreOrLessEquals(squareCenter + const Offset(0.41, -0.42) * squareSize)),
+          );
+        }
+      }
+
+      expectGlyphs({});
       await playMove(tester, uci.substring(0, 2), uci.substring(2), orientation: pov);
-      expect(symbols(), expected);
+      expectGlyphs(expected);
 
       final controller = ProviderScope.containerOf(tester.element(board))
           .read(puzzleControllerProvider(context).notifier);
       controller.userPrevious();
       await tester.pump();
-      expect(symbols(), isEmpty);
+      expectGlyphs({});
       controller.userNext();
       await tester.pump();
-      expect(symbols(), expected);
+      expectGlyphs(expected);
     });
   }
 }
