@@ -157,7 +157,9 @@ class _BodyState() extends ConsumerState<_Body> {
       }
 
       final savedGames = await ref.read(offlineComputerGameStorageProvider).fetchGames();
-      if (savedGames.isNotEmpty && savedGames.last.game.steps.length > 1 && !savedGames.last.game.finished) {
+      if (savedGames.isNotEmpty &&
+          savedGames.last.game.steps.length > 1 &&
+          !savedGames.last.game.finished) {
         ref.read(offlineComputerGameControllerProvider.notifier).loadGame(savedGames.last);
       } else {
         if (!mounted) return;
