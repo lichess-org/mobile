@@ -173,8 +173,6 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
         for (final glyph in ref.watch(ctrlProvider.select(_glyphs)).entries)
           CustomShape(
             orig: glyph.key,
-            // The web badge is 40% of a square, centered at (91%, 8%). The asset also includes
-            // space for its drop shadow, so its full image occupies half a square.
             scale: 0.5,
             child: FractionalTranslation(
               translation: const Offset(0.82, -0.84),

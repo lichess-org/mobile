@@ -468,8 +468,6 @@ sealed class const PuzzleState._() with _$PuzzleState {
     Move? lastMove,
     PuzzleResult? result,
     PuzzleFeedback? feedback,
-
-    /// The line accepted so far, or the full line after revealing the solution.
     @Default(UciPath.empty) UciPath solutionPath,
     UciPath? failedPath,
     required bool hintShown,
@@ -482,7 +480,6 @@ sealed class const PuzzleState._() with _$PuzzleState {
 
   Position get currentPosition => node.position;
 
-  /// The grade of the move on the board, including when replaying a played or revealed solution.
   PuzzleFeedback? get currentMoveFeedback {
     if (currentPath == failedPath) return .bad;
     if (currentPath.size > initialPath.size &&
