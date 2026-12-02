@@ -122,7 +122,7 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
       final isGoodMove = state.puzzle.testSolution(movesToTest);
 
       if (isGoodMove) {
-        state = state.copyWith(feedback: PuzzleFeedback.good);
+        state = state.copyWith(feedback: .good, solutionPath: state.currentPath);
 
         final nextUci = state.puzzle.puzzle.solution.getOrNull(movesToTest.length);
         // checkmate is always a win
@@ -143,12 +143,13 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
           _completePuzzle();
         }
       } else {
-        state = state.copyWith(feedback: PuzzleFeedback.bad);
+        state = state.copyWith(feedback: .bad, failedPath: state.currentPath);
         _onFailOrWin(PuzzleResult.lose);
         if (initialContext.isPuzzleStreak != true) {
           final wrongPath = state.currentPath;
           await Future<void>.delayed(const Duration(milliseconds: 500));
           _gameTree.deleteAt(wrongPath);
+          state = state.copyWith(failedPath: null);
           _setPath(wrongPath.penultimate);
         }
       }
@@ -262,7 +263,7 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
   }
 
   Future<void> _completePuzzle() async {
-    state = state.copyWith(mode: PuzzleMode.view);
+    state = state.copyWith(mode: .view, feedback: .win);
     await _onFailOrWin(state.result ?? PuzzleResult.win);
   }
 
@@ -430,7 +431,8 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
         );
       },
     );
-    _gameTree.addNodesAt(state.initialPath, newNodes, prepend: true);
+    final solutionPath = _gameTree.addNodesAt(state.initialPath, newNodes, prepend: true);
+    if (solutionPath != null) state = state.copyWith(solutionPath: solutionPath);
   }
 }
 
@@ -448,6 +450,7 @@ enum PuzzleResult() {
 enum PuzzleFeedback() {
   good,
   bad,
+  win,
 }
 
 @freezed
@@ -465,6 +468,10 @@ sealed class const PuzzleState._() with _$PuzzleState {
     Move? lastMove,
     PuzzleResult? result,
     PuzzleFeedback? feedback,
+
+    /// The line accepted so far, or the full line after revealing the solution.
+    @Default(UciPath.empty) UciPath solutionPath,
+    UciPath? failedPath,
     required bool hintShown,
     Square? hintSquare,
     required bool resultSent,
@@ -474,6 +481,17 @@ sealed class const PuzzleState._() with _$PuzzleState {
   }) = _PuzzleState;
 
   Position get currentPosition => node.position;
+
+  /// The grade of the move on the board, including when replaying a played or revealed solution.
+  PuzzleFeedback? get currentMoveFeedback {
+    if (currentPath == failedPath) return .bad;
+    if (currentPath.size > initialPath.size &&
+        currentPosition.turn != pov &&
+        solutionPath.contains(currentPath)) {
+      return currentPath == solutionPath && feedback == .win ? .win : .good;
+    }
+    return null;
+  }
 
   String get fen => node.position.fen;
 

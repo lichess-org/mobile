@@ -592,6 +592,11 @@ void main() {
       await playMove(tester, 'g4', 'f4', orientation: orientation);
       expect(find.text("That's not the move!"), findsOneWidget);
 
+      expect(
+        tester.widget<Chessboard>(find.byType(Chessboard)).annotations[Square.f4]?.symbol,
+        '✗',
+      );
+
       // premove before the wrong move is taken back
       await playMove(tester, 'f4', 'f1', orientation: orientation);
       expect(boardHasPremove(tester, const NormalMove(from: Square.f4, to: Square.f1)), isTrue);
@@ -604,6 +609,7 @@ void main() {
       expect(boardHasPiece(tester, Square.g4, Piece.blackRook), isTrue);
       expect(boardHasPiece(tester, Square.f1, Piece.blackRook), isFalse);
       expect(tester.widget<Chessboard>(find.byType(Chessboard)).controller.premove, isNull);
+      expect(tester.widget<Chessboard>(find.byType(Chessboard)).annotations, isEmpty);
 
       // called once to save solution and once after fetching a new puzzle
       verify(saveDBReq).called(2);
@@ -790,6 +796,10 @@ void main() {
       expect(boardHasPiece(tester, Square.h4, Piece.blackRook), isTrue);
       expect(boardHasPiece(tester, Square.h8, Piece.whiteQueen), isTrue);
       expect(find.text('Puzzle complete!'), findsOneWidget);
+      expect(
+        tester.widget<Chessboard>(find.byType(Chessboard)).annotations[Square.h4]?.symbol,
+        '✓',
+      );
 
       final nextMoveBtnEnabled = find.byWidgetPredicate(
         (widget) =>
@@ -801,6 +811,8 @@ void main() {
 
       // advance to next move of solution
       await tester.tap(nextMoveBtnEnabled);
+      await tester.pump();
+      expect(tester.widget<Chessboard>(find.byType(Chessboard)).annotations, isEmpty);
 
       expect(find.byIcon(CupertinoIcons.play_arrow_solid), findsOneWidget);
 

@@ -1,10 +1,12 @@
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_controller.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
 import 'package:lichess_mobile/src/service/puzzle_service.dart';
+import 'package:lichess_mobile/src/styles/lichess_colors.dart';
 import 'package:lichess_mobile/src/widgets/board.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -95,6 +97,33 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
     );
   }
 
+  IMap<Square, Annotation> _annotations(PuzzleState state) {
+    final feedback = state.currentMoveFeedback;
+    final position = state.currentPosition;
+    final outcome = state.feedback == .win ? position.outcome : null;
+    if (feedback == null && outcome == null) return const IMapConst({});
+
+    final move = state.node.sanMove;
+    final destination = move.isCastles
+        ? position.board.kingOf(position.turn.opposite)!
+        : move.move.to;
+    return IMap({
+      if (feedback != null)
+        destination: switch (feedback) {
+          .good || .win => const Annotation(symbol: '✓', color: LichessColors.green),
+          .bad => const Annotation(symbol: '✗', color: LichessColors.blunder),
+        },
+      if (outcome case Outcome(winner: final winner?))
+        position.board.kingOf(winner.opposite)!: const Annotation(
+          symbol: '#',
+          color: LichessColors.blunder,
+        ),
+      if (outcome case Outcome(winner: null))
+        for (final side in Side.values)
+          position.board.kingOf(side)!: const Annotation(symbol: '🔒', color: LichessColors.cyan),
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final ctrlProvider = puzzleControllerProvider(widget.initialPuzzleContext);
@@ -144,6 +173,7 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
       },
       orientation: widget.orientation,
       shapes: widget.shapes,
+      annotations: ref.watch(ctrlProvider.select(_annotations)).unlockView,
       settings: widget.settings,
     );
   }
