@@ -26,6 +26,23 @@ const _transportUnavailableCodes = {
   -1020, // NSURLErrorDataNotAllowed
 };
 
+/// The `NSURLErrorDomain` codes, besides [_transportUnavailableCodes], that mean the host could not
+/// be reached: the TLS handshake failed, or the connection was cut before an answer to the upgrade
+/// request could be read. They are what a middlebox blocking the host looks like, as a
+/// `TlsException` or an `HttpException` are with `dart:io`.
+///
+/// Not `NSURLErrorBadServerResponse` (-1011), which is how an upgrade the host refused ends.
+const _hostUnreachableCodes = {
+  -1017, // NSURLErrorCannotParseResponse
+  -1200, // NSURLErrorSecureConnectionFailed
+  -1201, // NSURLErrorServerCertificateHasBadDate
+  -1202, // NSURLErrorServerCertificateUntrusted
+  -1203, // NSURLErrorServerCertificateHasUnknownRoot
+  -1204, // NSURLErrorServerCertificateNotYetValid
+  -1205, // NSURLErrorClientCertificateRejected
+  -1206, // NSURLErrorClientCertificateRequired
+};
+
 /// A WebSocket connection that failed, with the `NSError` that `NSURLSession` gave for it.
 class CupertinoWebSocketException(super.message, objc.NSError error) extends WebSocketException {
   final String domain = error.domain.toDartString();
@@ -35,6 +52,12 @@ class CupertinoWebSocketException(super.message, objc.NSError error) extends Web
   /// Whether the connection could not even be attempted, as on a device with no network.
   bool get isTransportUnavailable =>
       domain == 'NSURLErrorDomain' && _transportUnavailableCodes.contains(code);
+
+  /// Whether the host could not be reached: what a host that is down, or blocked on the user's
+  /// network, looks like.
+  bool get isHostFailure =>
+      isTransportUnavailable ||
+      (domain == 'NSURLErrorDomain' && _hostUnreachableCodes.contains(code));
 
   @override
   String toString() => 'CupertinoWebSocketException: $message [$domain $code: $description]';

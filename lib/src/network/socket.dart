@@ -587,9 +587,9 @@ class SocketClient(
 
     _averageLag.value = Duration.zero;
     _startFailing();
-    // dart:io doesn't let a broken connection end on an error: it closes it, with
-    // [WebSocketStatus.protocolError] when the socket failed, and [WebSocketStatus.abnormalClosure]
-    // when it went away without a close frame. Any other code comes from a close frame the host
+    // Neither dart:io nor [CupertinoWebSocket] lets a broken connection end on an error: they close
+    // it, with [WebSocketStatus.protocolError] when the socket failed, and
+    // [WebSocketStatus.abnormalClosure] when it went away without a close frame. Any other code comes from a close frame the host
     // sent, which says that it is up. So does an [error], which can only come from decoding a frame
     // the host sent.
     final isBroken =
@@ -1170,9 +1170,11 @@ const _useCupertinoWebSocket = bool.fromEnvironment('CUPERTINO_WEBSOCKET', defau
 ///
 /// An [HttpException] is a connection closed before the host answered the upgrade request, which
 /// is how a middlebox blocking the host may cut it. Unlike a [WebSocketException], for an upgrade
-/// the host refused.
-bool isSocketHostFailure(Object error) =>
-    _isTransportUnavailable(error) || error is TlsException || error is HttpException;
+/// the host refused. On iOS, [CupertinoWebSocketException.isHostFailure] makes the same split.
+bool isSocketHostFailure(Object error) => switch (error) {
+  CupertinoWebSocketException(:final isHostFailure) => isHostFailure,
+  _ => _isTransportUnavailable(error) || error is TlsException || error is HttpException,
+};
 
 /// A factory to create a [WebSocketChannel].
 ///
