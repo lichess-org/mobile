@@ -30,6 +30,7 @@ import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/utils/screen.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_screen.dart';
 import 'package:lichess_mobile/src/view/game/status_l10n.dart';
+import 'package:lichess_mobile/src/view/offline_computer/offline_computer_recent_games_screen.dart';
 import 'package:lichess_mobile/src/view/offline_computer/opponent_settings.dart';
 import 'package:lichess_mobile/src/widgets/adaptive_action_sheet.dart';
 import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
@@ -102,6 +103,21 @@ class const OfflineComputerGameScreen({
       appBar: PlatformAppBar(
         title: AppBarTitleText(title),
         actions: [
+          Consumer(
+            builder: (context, ref, child) {
+              return SemanticIconButton(
+                onPressed: () async {
+                  if (ref.read(offlineComputerGameControllerProvider).game.steps.length > 1) {
+                    await ref.read(offlineComputerGameSaverProvider)();
+                  }
+                  if (!context.mounted) return;
+                  Navigator.of(context).push(OfflineComputerRecentGamesScreen.buildRoute());
+                },
+                semanticsLabel: context.l10n.recentGames,
+                icon: const Icon(Icons.history),
+              );
+            },
+          ),
           SemanticIconButton(
             icon: const Icon(Icons.settings),
             semanticsLabel: context.l10n.settingsSettings,
@@ -140,9 +156,9 @@ class _BodyState() extends ConsumerState<_Body> {
         return;
       }
 
-      final savedGame = await ref.read(offlineComputerGameStorageProvider).fetchGame();
-      if (savedGame != null && savedGame.game.steps.length > 1) {
-        ref.read(offlineComputerGameControllerProvider.notifier).loadGame(savedGame);
+      final savedGames = await ref.read(offlineComputerGameStorageProvider).fetchGames();
+      if (savedGames.isNotEmpty && savedGames.last.game.steps.length > 1 && !savedGames.last.game.finished) {
+        ref.read(offlineComputerGameControllerProvider.notifier).loadGame(savedGames.last);
       } else {
         if (!mounted) return;
         _showNewGameDialog(initialVariant: widget.initialVariant);
@@ -151,20 +167,7 @@ class _BodyState() extends ConsumerState<_Body> {
   }
 
   Future<void> _saveGameState() async {
-    if (!mounted) return;
-    ref.read(offlineComputerGameControllerProvider.notifier).suspendClock();
-    final state = ref.read(offlineComputerGameControllerProvider);
-    final clock = ref.read(offlineComputerClockProvider);
-    await ref
-        .read(offlineComputerGameStorageProvider)
-        .save(
-          SavedOfflineComputerGame(
-            game: state.game,
-            timeIncrement: clock.timeIncrement,
-            whiteTimeLeft: clock.whiteTimeLeft,
-            blackTimeLeft: clock.blackTimeLeft,
-          ),
-        );
+    await ref.read(offlineComputerGameSaverProvider)();
   }
 
   @override
@@ -173,7 +176,10 @@ class _BodyState() extends ConsumerState<_Body> {
     final boardColorScheme = ref.watch(boardPreferencesProvider).boardTheme.colors;
 
     ref.listen(offlineComputerGameControllerProvider, (previous, newGameState) {
-      if (previous?.finished == false && newGameState.finished) {
+      if (previous?.finished == false &&
+          newGameState.finished &&
+          previous?.game.id == newGameState.game.id) {
+        _saveGameState();
         Timer(const Duration(milliseconds: 500), () {
           if (context.mounted) {
             showAdaptiveDialog<void>(
@@ -443,6 +449,28 @@ class const _BottomBar({required final VoidCallback onNewGame}) extends Consumer
         gameState.turn == gameState.game.playerSide;
   }
 }
+
+final offlineComputerGameSaverProvider = Provider((ref) {
+  return () async {
+    ref.read(offlineComputerGameControllerProvider.notifier).suspendClock();
+
+    final state = ref.read(offlineComputerGameControllerProvider);
+    final clock = ref.read(offlineComputerClockProvider);
+
+    await ref
+        .read(offlineComputerGameStorageProvider)
+        .save(
+          SavedOfflineComputerGame(
+            game: state.game,
+            timeIncrement: clock.timeIncrement,
+            whiteTimeLeft: clock.whiteTimeLeft,
+            blackTimeLeft: clock.blackTimeLeft,
+          ),
+        );
+
+    ref.invalidate(offlineComputerRecentGamesProvider);
+  };
+});
 
 final _isBoardFlippedProvider = NotifierProvider.autoDispose<IsBoardFlippedNotifier, bool>(
   IsBoardFlippedNotifier.new,

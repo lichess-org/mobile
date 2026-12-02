@@ -31,7 +31,12 @@ final offlineComputerGameStorageProvider = Provider<OfflineComputerGameStorage>(
   return OfflineComputerGameStorage(ref);
 }, name: 'OfflineComputerGameStorageProvider');
 
-const kOfflineComputerGameFileName = 'offline_computer_game.json';
+const kOfflineComputerGameFileName = 'offline_computer_games.json';
+const int maxSavedGames = 10;
+
+final offlineComputerRecentGamesProvider = FutureProvider<List<SavedOfflineComputerGame>>((ref) {
+  return ref.watch(offlineComputerGameStorageProvider).fetchGames();
+});
 
 class const OfflineComputerGameStorage(final Ref ref) {
   Future<File> _getFile() async {
@@ -39,34 +44,50 @@ class const OfflineComputerGameStorage(final Ref ref) {
     return File('${dir.path}/$kOfflineComputerGameFileName');
   }
 
-  /// Loads an offline computer game from storage. Returns null if there's no saved game or if an error occurs.
-  Future<SavedOfflineComputerGame?> fetchGame() async {
+  /// Loads the offline computer games from storage.
+  /// Returns an empty list if there are no saved games or if an error occurs.
+  Future<List<SavedOfflineComputerGame>> fetchGames() async {
     try {
       final file = await _getFile();
       if (!await file.exists()) {
-        return null;
+        return [];
       }
 
       final contents = await file.readAsString();
       final json = jsonDecode(contents);
 
-      if (json is! Map<String, dynamic>) {
-        throw const FormatException('Cannot fetch game: expected an object');
+      if (json is! List) {
+        throw const FormatException('Cannot fetch games: expected a list');
       }
 
-      return SavedOfflineComputerGame.fromJson(json);
+      return json.map((e) => SavedOfflineComputerGame.fromJson(e as Map<String, dynamic>)).toList();
     } catch (e, st) {
-      _logger.warning('Failed to fetch game:', e, st);
-      return null;
+      _logger.warning('Failed to fetch games:', e, st);
+      return [];
     }
   }
 
-  /// Persist the offline computer game to storage. Use [fetchGame] to retrieve it later.
+  /// Persist the offline computer game to storage. Use [fetchGames] to retrieve it later.
   Future<void> save(SavedOfflineComputerGame savedGame) async {
     try {
       final file = await _getFile();
       _logger.info('Saving game to ${file.path}');
-      await file.writeAsString(jsonEncode(savedGame.toJson()));
+
+      final games = await fetchGames();
+
+      final existingIndex = games.indexWhere((game) => game.game.id == savedGame.game.id);
+
+      if (existingIndex != -1) {
+        games[existingIndex] = savedGame;
+      } else {
+        games.add(savedGame);
+      }
+
+      if (games.length > maxSavedGames) {
+        games.removeRange(0, games.length - maxSavedGames);
+      }
+
+      await file.writeAsString(jsonEncode(games.map((e) => e.toJson()).toList()));
     } catch (e, st) {
       _logger.warning('Failed to save game:', e, st);
     }
