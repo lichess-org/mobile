@@ -173,6 +173,38 @@ void main() {
     expect(find.text('Title'), findsOneWidget);
   }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
 
+  group('iOS side insets', () {
+    const strip = EdgeInsets.only(right: 84, bottom: 34);
+
+    Widget withStrip(Widget child) => Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(padding: strip, viewPadding: strip),
+        child: child,
+      ),
+    );
+
+    testWidgets('keep a list clear of the vertical bar strip', (tester) async {
+      await tester.pumpWidget(
+        await makeTestProviderScopeApp(tester, home: withStrip(makeScreen())),
+      );
+      await tester.pumpAndSettle();
+      final screenWidth = tester.getSize(find.byType(PlatformScaffold)).width;
+      expect(tester.getRect(find.byType(ListView)).right, screenWidth - strip.right);
+    }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
+
+    testWidgets('keep a tab root list clear of the vertical bar strip', (tester) async {
+      await tester.pumpWidget(
+        await makeTestProviderScopeApp(
+          tester,
+          home: withStrip(MainTabScaffoldProperties(extendBody: true, child: makeScreen())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final screenWidth = tester.getSize(find.byType(PlatformScaffold)).width;
+      expect(tester.getRect(find.byType(ListView)).right, screenWidth - strip.right);
+    }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
+  });
+
   group('iOS app bar title style', () {
     double titleFontSize(WidgetTester tester) =>
         DefaultTextStyle.of(tester.element(find.text('Title'))).style.fontSize!;

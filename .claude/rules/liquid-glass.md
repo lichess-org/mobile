@@ -66,6 +66,9 @@ dropped, so keep it cheap:
   add it: `padding: Styles.bodyPadding.add(MediaQuery.paddingOf(context))`.
 - Never wrap a scrolling body in a `SafeArea` (it clips the content at the bar). `SafeArea` is
   fine for non-scrolling layouts.
+- `PlatformScaffold` keeps a scrolling body clear of the side insets (iPhone Duo's vertical bar
+  strip), which a vertical scroll view does not apply. A body laid out below a sticky app bar
+  (`extendBodyBehindAppBar: false`) applies them itself, with a `SafeArea`.
 - Screens that don't scroll (board screens) pass `extendBodyBehindAppBar: false` to
   `PlatformScaffold`, with a glass `BottomBar` below the content.
 - A list with pinned slivers (sticky headers) also uses `extendBodyBehindAppBar: false`, with the

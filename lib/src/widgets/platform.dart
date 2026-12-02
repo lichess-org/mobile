@@ -414,6 +414,10 @@ class const PlatformScaffold({
               );
             }
             final appBarBottom = mediaQuery.padding.top + appBarHeight;
+            // A vertical scroll view applies only the top and bottom padding. The side insets
+            // (iPhone Duo's vertical bar strip) are kept clear here: natively the content ends at
+            // the strip, whose bars would cover it.
+            final content = SafeArea(top: false, bottom: false, child: scaffold);
             final body = MediaQuery(
               data: mediaQuery.copyWith(
                 padding: mediaQuery.padding.copyWith(
@@ -426,7 +430,7 @@ class const PlatformScaffold({
                     ? _ScrollAwayAppBar(
                         // The app bar insets itself with the top padding, without its own height.
                         appBar: MediaQuery(data: mediaQuery, child: appBar!),
-                        child: scaffold,
+                        child: content,
                       )
                     : hasTintedAppBar
                     ? Stack(
@@ -446,11 +450,11 @@ class const PlatformScaffold({
                             child: hasLargeTitle
                                 ? Stack(
                                     children: [
-                                      scaffold,
+                                      content,
                                       _LargeTitle(top: appBarBottom, title: title),
                                     ],
                                   )
-                                : scaffold,
+                                : content,
                           ),
                           if (hasLargeTitle && appBar!.bottom != null)
                             _LargeTitleBottom(
@@ -459,7 +463,7 @@ class const PlatformScaffold({
                             ),
                         ],
                       )
-                    : scaffold,
+                    : content,
               ),
             );
             // Content scrolling under the status bar is blurred, like in iOS apps. A tinted app
