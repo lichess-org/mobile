@@ -61,7 +61,7 @@ void main() {
           hasLength(glyphs.length),
         );
         for (final MapEntry(:key, :value) in glyphs.entries) {
-          final images = find.image(AssetImage('assets/images/puzzle/$value.webp'));
+          final images = find.image(AssetImage('assets/images/board-glyphs/$value.webp'));
           final squareCenter = squareOffset(key, boardRect, orientation: pov);
           expect(
             [for (var i = 0; i < images.evaluate().length; i++) tester.getCenter(images.at(i))],

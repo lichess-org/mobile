@@ -6,8 +6,8 @@ import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_controller.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
 import 'package:lichess_mobile/src/service/puzzle_service.dart';
-import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/widgets/board.dart';
+import 'package:lichess_mobile/src/widgets/board_glyph.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The board of a puzzle screen, driven by the [PuzzleController] of [initialPuzzleContext].
@@ -97,7 +97,7 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
     );
   }
 
-  IMap<Square, _PuzzleGlyph> _glyphs(PuzzleState state) {
+  IMap<Square, BoardGlyph> _glyphs(PuzzleState state) {
     final feedback = state.currentMoveFeedback;
     final position = state.currentPosition;
     final outcome = state.feedback == .win ? position.outcome : null;
@@ -110,13 +110,13 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
     return IMap({
       if (feedback != null)
         destination: switch (feedback) {
-          .good || .win => _PuzzleGlyph.good,
-          .bad => _PuzzleGlyph.fail,
+          .good || .win => BoardGlyph.good,
+          .bad => BoardGlyph.fail,
         },
       if (outcome case Outcome(winner: final winner?))
-        position.board.kingOf(winner.opposite)!: _PuzzleGlyph.mate,
+        position.board.kingOf(winner.opposite)!: BoardGlyph.mate,
       if (outcome case Outcome(winner: null))
-        for (final side in Side.values) position.board.kingOf(side)!: _PuzzleGlyph.stalemate,
+        for (final side in Side.values) position.board.kingOf(side)!: BoardGlyph.stalemate,
     });
   }
 
@@ -171,31 +171,9 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
       shapes: {
         ...widget.shapes,
         for (final glyph in ref.watch(ctrlProvider.select(_glyphs)).entries)
-          CustomShape(
-            orig: glyph.key,
-            scale: 0.5,
-            child: FractionalTranslation(
-              translation: const Offset(0.82, -0.84),
-              child: Image.asset(
-                'assets/images/puzzle/${glyph.value.name}.webp',
-                semanticLabel: switch (glyph.value) {
-                  .good => context.l10n.puzzleBestMove,
-                  .fail => context.l10n.puzzleNotTheMove,
-                  .mate => context.l10n.checkmate,
-                  .stalemate => context.l10n.stalemate,
-                },
-              ),
-            ),
-          ),
+          glyph.value.shape(context, glyph.key),
       },
       settings: widget.settings,
     );
   }
-}
-
-enum _PuzzleGlyph() {
-  good,
-  fail,
-  mate,
-  stalemate,
 }

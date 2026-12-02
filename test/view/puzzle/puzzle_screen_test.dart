@@ -592,7 +592,7 @@ void main() {
       await playMove(tester, 'g4', 'f4', orientation: orientation);
       expect(find.text("That's not the move!"), findsOneWidget);
 
-      expect(find.image(const AssetImage('assets/images/puzzle/fail.webp')), findsOneWidget);
+      expect(find.image(const AssetImage('assets/images/board-glyphs/fail.webp')), findsOneWidget);
 
       // premove before the wrong move is taken back
       await playMove(tester, 'f4', 'f1', orientation: orientation);
@@ -606,7 +606,7 @@ void main() {
       expect(boardHasPiece(tester, Square.g4, Piece.blackRook), isTrue);
       expect(boardHasPiece(tester, Square.f1, Piece.blackRook), isFalse);
       expect(tester.widget<Chessboard>(find.byType(Chessboard)).controller.premove, isNull);
-      expect(find.image(const AssetImage('assets/images/puzzle/fail.webp')), findsNothing);
+      expect(find.image(const AssetImage('assets/images/board-glyphs/fail.webp')), findsNothing);
 
       // called once to save solution and once after fetching a new puzzle
       verify(saveDBReq).called(2);
@@ -793,7 +793,7 @@ void main() {
       expect(boardHasPiece(tester, Square.h4, Piece.blackRook), isTrue);
       expect(boardHasPiece(tester, Square.h8, Piece.whiteQueen), isTrue);
       expect(find.text('Puzzle complete!'), findsOneWidget);
-      expect(find.image(const AssetImage('assets/images/puzzle/good.webp')), findsOneWidget);
+      expect(find.image(const AssetImage('assets/images/board-glyphs/good.webp')), findsOneWidget);
 
       final nextMoveBtnEnabled = find.byWidgetPredicate(
         (widget) =>
@@ -806,7 +806,7 @@ void main() {
       // advance to next move of solution
       await tester.tap(nextMoveBtnEnabled);
       await tester.pump();
-      expect(find.image(const AssetImage('assets/images/puzzle/good.webp')), findsNothing);
+      expect(find.image(const AssetImage('assets/images/board-glyphs/good.webp')), findsNothing);
 
       expect(find.byIcon(CupertinoIcons.play_arrow_solid), findsOneWidget);
 

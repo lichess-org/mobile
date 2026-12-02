@@ -19,6 +19,7 @@ import 'package:lichess_mobile/src/view/analysis/retro_screen.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_game_screen.dart';
 import 'package:lichess_mobile/src/view/study/study_screen.dart';
 import 'package:lichess_mobile/src/widgets/board.dart';
+import 'package:lichess_mobile/src/widgets/board_glyph.dart';
 import 'package:lichess_mobile/src/widgets/pgn.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,6 +46,8 @@ abstract class AnalysisBoardState<
 
   /// Whether the annotations should be shown on the board.
   bool get showAnnotations;
+
+  bool get showEndgameGlyphs => false;
 
   /// Override this to hide the best move arrow in certain states, even if enabled in [analysisPrefs].
   bool get hideBestMoveArrow => false;
@@ -237,7 +240,18 @@ abstract class AnalysisBoardState<
     final annotation = showAnnotations ? makeAnnotation(currentNode.nags) : null;
     final sanMove = currentNode.sanMove;
 
-    final externalShapes = {..._bestMoveShapes(boardPrefs.pieceSet.assets), ...extraShapes.unlock};
+    final position = analysisState.currentPosition;
+    final externalShapes = {
+      ..._bestMoveShapes(boardPrefs.pieceSet.assets),
+      ...extraShapes.unlock,
+      if (showEndgameGlyphs && position != null)
+        if (position.isCheckmate)
+          BoardGlyph.mate.shape(context, position.board.kingOf(position.turn)!)
+        else if (position.isStalemate && position.outcome?.winner == null)
+          for (final side in Side.values)
+            if (position.board.kingOf(side) case final king?)
+              BoardGlyph.stalemate.shape(context, king),
+    };
     final boardAnnotations = sanMove != null && annotation != null
         ? (sanMove.isCastles && altCastles.containsKey(sanMove.move.uci)
               ? {Move.parse(altCastles[sanMove.move.uci]!)!.to: annotation}
