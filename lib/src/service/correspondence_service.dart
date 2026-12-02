@@ -19,6 +19,7 @@ import 'package:lichess_mobile/src/model/game/playable_game.dart';
 import 'package:lichess_mobile/src/model/notifications/notifications.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
+import 'package:lichess_mobile/src/network/socket_host.dart';
 import 'package:lichess_mobile/src/service/notification_service.dart';
 import 'package:lichess_mobile/src/tab_navigation.dart' show currentNavigatorKeyProvider;
 import 'package:lichess_mobile/src/view/game/game_screen.dart';
@@ -141,18 +142,28 @@ class CorrespondenceService(final Logger _log, {required final Ref ref}) {
 
     int movesPlayed = 0;
 
+    final resolver = ref.read(socketHostResolverProvider);
+
     for (final gameToSync in games) {
       if (gameToSync.registeredMoveAtPgn == null) {
         continue;
       }
-      final uri = lichessWSUri('/play/${gameToSync.fullId}/v6');
+      // Resolved for each game, so that a failure moves the next ones to another host. The games
+      // share one request for the socket domains, and the wait for it is capped.
+      final host = await resolver.resolve();
+      final uri = lichessWSUri('/play/${gameToSync.fullId}/v6', host: host);
       WebSocket? socket;
       StreamSubscription<SocketEvent>? streamSubscription;
       try {
-        socket = await WebSocket.connect(
-          uri.toString(),
-          headers: wsHeaders,
-        ).timeout(const Duration(seconds: 5));
+        try {
+          socket = await WebSocket.connect(
+            uri.toString(),
+            headers: wsHeaders,
+          ).timeout(const Duration(seconds: 5));
+        } catch (e) {
+          if (isSocketHostFailure(e)) unawaited(resolver.reportFailure(host));
+          rethrow;
+        }
 
         final eventStream = socket
             .where((e) => e != '0')
