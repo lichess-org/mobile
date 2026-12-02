@@ -183,4 +183,47 @@ void main() {
       );
     }
   }, variant: kPlatformVariant);
+
+  testWidgets(
+    'Landscape engine gauge is as tall as the board when the board is sized from the width',
+    (WidgetTester tester) async {
+      // Less than 250 wide beside a board as tall as the screen: the board is sized from the width,
+      // and is shorter than the screen.
+      const surface = Size(860, 700);
+      const gaugeKey = Key('gauge');
+      final app = await makeTestProviderScope(
+        tester,
+        child: MaterialApp(
+          home: DefaultTabController(
+            length: 1,
+            child: AnalysisLayout(
+              pov: Side.white,
+              sideToMove: Side.white,
+              boardBuilder: (context, boardSize, boardRadius) {
+                return StaticChessboard(
+                  size: boardSize,
+                  fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR',
+                  orientation: Side.white,
+                );
+              },
+              // Takes all the height it is given, like the engine gauge.
+              engineGaugeBuilder: (context) =>
+                  const SizedBox(key: gaugeKey, width: 20, height: double.infinity),
+              bottomBar: const SizedBox(height: kBottomBarHeight),
+              children: const [Center(child: Text('Analysis tab'))],
+            ),
+          ),
+        ),
+        surfaceSize: surface,
+      );
+      await tester.pumpWidget(app);
+
+      final board = tester.getRect(find.byType(StaticChessboard));
+      final gauge = tester.getRect(find.byKey(gaugeKey));
+      expect(board.height, lessThan(surface.height - kBottomBarHeight - 32.0));
+      expect(gauge.top, board.top);
+      expect(gauge.bottom, board.bottom);
+    },
+    variant: kPlatformVariant,
+  );
 }

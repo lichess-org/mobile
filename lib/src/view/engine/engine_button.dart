@@ -116,18 +116,21 @@ class const EngineButton({
               semanticsLabel: context.l10n.toggleLocalEvaluation,
               onTap: onTap,
               onLongPress: showPopover,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 6.0,
-                children: [
-                  chip,
-                  // The net size goes on its own line, to keep the capsule narrow.
-                  Text(
-                    engineLabel.replaceFirst(' $lightNetSizeMB', '\n$lightNetSizeMB'),
-                    style: engineLabelStyle.copyWith(height: 1.1),
-                  ),
-                ],
-              ),
+              // The vertical bar strip only has room for the chip.
+              child: BottomBar.isVertical(context)
+                  ? chip
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 6.0,
+                      children: [
+                        chip,
+                        // The net size goes on its own line, to keep the capsule narrow.
+                        Text(
+                          engineLabel.replaceFirst(' $lightNetSizeMB', '\n$lightNetSizeMB'),
+                          style: engineLabelStyle.copyWith(height: 1.1),
+                        ),
+                      ],
+                    ),
             )
           : Stack(
               clipBehavior: Clip.none,

@@ -231,10 +231,16 @@ class const AnalysisLayout({
                   ),
                   if (engineGaugeBuilder != null) ...[
                     const SizedBox(width: 4.0),
-                    Container(
-                      clipBehavior: Clip.hardEdge,
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(4.0)),
-                      child: engineGaugeBuilder!(context),
+                    // As tall as the board column, which is shorter than the screen when the board
+                    // is sized from the width.
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: Container(
+                        height: boardSize + headerAndFooterHeight,
+                        clipBehavior: Clip.hardEdge,
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(4.0)),
+                        child: engineGaugeBuilder!(context),
+                      ),
                     ),
                   ],
                   const SizedBox(width: 16.0),
