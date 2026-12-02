@@ -37,6 +37,14 @@ abstract class CommonAnalysisState() {
   ISet<Square>? get explosionSquares;
 
   bool get engineInThreatMode;
+
+  /// The root of the position tree, used to walk to the current node and its
+  /// parent (e.g. to judge the last move). Null when there is no tree, such
+  /// as a study chapter with an illegal starting position.
+  ViewRoot? get analysisRoot;
+
+  /// The path of the current node inside [analysisRoot].
+  UciPath get currentPath;
 }
 
 /// Mixin that computes [CommonAnalysisState.explosionSquares] for states that

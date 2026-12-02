@@ -15,6 +15,7 @@ import 'package:lichess_mobile/src/model/engine/position_evaluator.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
 import 'package:lichess_mobile/src/styles/lichess_colors.dart';
 import 'package:lichess_mobile/src/view/analysis/game_analysis_board.dart';
+import 'package:lichess_mobile/src/view/analysis/move_quality_badge.dart';
 import 'package:lichess_mobile/src/view/analysis/retro_screen.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_game_screen.dart';
 import 'package:lichess_mobile/src/view/study/study_screen.dart';
@@ -244,44 +245,65 @@ abstract class AnalysisBoardState<
               : {sanMove.move.to: annotation})
         : const <Square, Annotation>{};
 
+    final qualityBadge = showAnnotations && analysisState.analysisRoot != null
+        ? MoveQualityBadgeForPosition(
+            root: analysisState.analysisRoot!,
+            currentPath: analysisState.currentPath,
+            variant: analysisState.variant,
+          )
+        : null;
+
     // The controller is normally created in initState. If it is somehow absent,
     // fall back to a non-interactive board rather than crashing.
     final ctrl = _controller;
     if (ctrl == null) {
-      return StaticChessboard(
-        size: widget.boardSize,
-        orientation: analysisState.pov,
-        fen: fen,
-        lastMove: analysisState.lastMove,
-        shapes: externalShapes,
-        settings: StaticChessboardSettings.fromBoardSettings(
-          boardPrefs
+      return Stack(
+        children: [
+          StaticChessboard(
+            size: widget.boardSize,
+            orientation: analysisState.pov,
+            fen: fen,
+            lastMove: analysisState.lastMove,
+            shapes: externalShapes,
+            settings: StaticChessboardSettings.fromBoardSettings(
+              boardPrefs
+                  .toBoardSettings(
+                    analysisState.variant,
+                    appBrightness: Theme.of(context).brightness,
+                  )
+                  .copyWith(
+                    borderRadius: widget.boardRadius,
+                    boxShadow: widget.boardRadius != null ? boardShadows : const <BoxShadow>[],
+                  ),
+            ),
+          ),
+          if (qualityBadge != null) Positioned(top: 8.0, right: 8.0, child: qualityBadge),
+        ],
+      );
+    }
+
+    return Stack(
+      children: [
+        BoardWidget(
+          size: widget.boardSize,
+          orientation: analysisState.pov,
+          controller: ctrl,
+          onMove: (move, {viaDragAndDrop}) => onUserMove(move),
+          shapes: externalShapes,
+          settings: boardPrefs
               .toBoardSettings(analysisState.variant, appBrightness: Theme.of(context).brightness)
               .copyWith(
                 borderRadius: widget.boardRadius,
                 boxShadow: widget.boardRadius != null ? boardShadows : const <BoxShadow>[],
+                drawShape: DrawShapeOptions(
+                  enable: boardPrefs.enableShapeDrawings,
+                  newShapeColor: boardPrefs.shapeColor.color,
+                ),
               ),
+          annotations: boardAnnotations,
         ),
-      );
-    }
-
-    return BoardWidget(
-      size: widget.boardSize,
-      orientation: analysisState.pov,
-      controller: ctrl,
-      onMove: (move, {viaDragAndDrop}) => onUserMove(move),
-      shapes: externalShapes,
-      settings: boardPrefs
-          .toBoardSettings(analysisState.variant, appBrightness: Theme.of(context).brightness)
-          .copyWith(
-            borderRadius: widget.boardRadius,
-            boxShadow: widget.boardRadius != null ? boardShadows : const <BoxShadow>[],
-            drawShape: DrawShapeOptions(
-              enable: boardPrefs.enableShapeDrawings,
-              newShapeColor: boardPrefs.shapeColor.color,
-            ),
-          ),
-      annotations: boardAnnotations,
+        if (qualityBadge != null) Positioned(top: 8.0, right: 8.0, child: qualityBadge),
+      ],
     );
   }
 }
