@@ -589,9 +589,9 @@ class SocketClient(
     _startFailing();
     // Neither dart:io nor [CupertinoWebSocket] lets a broken connection end on an error: they close
     // it, with [WebSocketStatus.protocolError] when the socket failed, and
-    // [WebSocketStatus.abnormalClosure] when it went away without a close frame. Any other code comes from a close frame the host
-    // sent, which says that it is up. So does an [error], which can only come from decoding a frame
-    // the host sent.
+    // [WebSocketStatus.abnormalClosure] when it went away without a close frame. Any other code
+    // comes from a close frame the host sent, which says that it is up. So does an [error], which
+    // can only come from decoding a frame the host sent.
     final isBroken =
         closeCode == WebSocketStatus.protocolError || closeCode == WebSocketStatus.abnormalClosure;
     if (_pongCount == 0 && isBroken) _reportHostFailure();
@@ -1152,18 +1152,14 @@ final webSocketChannelFactoryProvider = Provider<WebSocketChannelFactory>((Ref r
 
 /// Whether [error] is the network simply not being there.
 ///
-/// These are the two [WebSocketChannelFactory.create] documents, and the only two that say nothing
-/// beyond that. Anything else means the server answered.
+/// These are the exceptions [WebSocketChannelFactory.create] documents that say nothing beyond
+/// that, along with the [CupertinoWebSocketException]s that mean the same. Anything else means the
+/// server answered.
 bool _isTransportUnavailable(Object error) => switch (error) {
   SocketException() || TimeoutException() => true,
   CupertinoWebSocketException(:final isTransportUnavailable) => isTransportUnavailable,
   _ => false,
 };
-
-/// Whether to open the WebSocket connections with `NSURLSession` on iOS rather than with `dart:io`.
-///
-/// On by default; `--dart-define=CUPERTINO_WEBSOCKET=false` turns it off, to compare the two.
-const _useCupertinoWebSocket = bool.fromEnvironment('CUPERTINO_WEBSOCKET', defaultValue: true);
 
 /// Whether [error], thrown while connecting, says that the host could not be reached: what a host
 /// that is down, or blocked on the user's network, looks like.
@@ -1175,6 +1171,11 @@ bool isSocketHostFailure(Object error) => switch (error) {
   CupertinoWebSocketException(:final isHostFailure) => isHostFailure,
   _ => _isTransportUnavailable(error) || error is TlsException || error is HttpException,
 };
+
+/// Whether to open the WebSocket connections with `NSURLSession` on iOS rather than with `dart:io`.
+///
+/// On by default; `--dart-define=CUPERTINO_WEBSOCKET=false` turns it off, to compare the two.
+const _useCupertinoWebSocket = bool.fromEnvironment('CUPERTINO_WEBSOCKET', defaultValue: true);
 
 /// A factory to create a [WebSocketChannel].
 ///

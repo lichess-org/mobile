@@ -26,6 +26,17 @@ const _transportUnavailableCodes = {
   -1020, // NSURLErrorDataNotAllowed
 };
 
+/// The `NSPOSIXErrorDomain` codes that mean the same as [_transportUnavailableCodes], in case
+/// `NSURLSession` reports a connection that failed with the error of the socket underneath.
+const _posixTransportUnavailableCodes = {
+  50, // ENETDOWN
+  51, // ENETUNREACH
+  54, // ECONNRESET
+  60, // ETIMEDOUT
+  61, // ECONNREFUSED
+  65, // EHOSTUNREACH
+};
+
 /// The `NSURLErrorDomain` codes, besides [_transportUnavailableCodes], that mean the host could not
 /// be reached: the TLS handshake failed, or the connection was cut before an answer to the upgrade
 /// request could be read. They are what a middlebox blocking the host looks like, as a
@@ -50,8 +61,11 @@ class CupertinoWebSocketException(super.message, objc.NSError error) extends Web
   final String description = error.localizedDescription.toDartString();
 
   /// Whether the connection could not even be attempted, as on a device with no network.
-  bool get isTransportUnavailable =>
-      domain == 'NSURLErrorDomain' && _transportUnavailableCodes.contains(code);
+  bool get isTransportUnavailable => switch (domain) {
+    'NSURLErrorDomain' => _transportUnavailableCodes.contains(code),
+    'NSPOSIXErrorDomain' => _posixTransportUnavailableCodes.contains(code),
+    _ => false,
+  };
 
   /// Whether the host could not be reached: what a host that is down, or blocked on the user's
   /// network, looks like.
@@ -63,8 +77,9 @@ class CupertinoWebSocketException(super.message, objc.NSError error) extends Web
   String toString() => 'CupertinoWebSocketException: $message [$domain $code: $description]';
 }
 
-/// A [WebSocket] implemented with the
-/// [NSURLSessionWebSocketTask API](https://developer.apple.com/documentation/foundation/nsurlsessionwebsockettask).
+/// A [WebSocket] implemented with the [NSURLSessionWebSocketTask API][api].
+///
+/// [api]: https://developer.apple.com/documentation/foundation/nsurlsessionwebsockettask
 ///
 /// Unlike `dart:io`, which opens BSD sockets, this goes through the system networking stack, so the
 /// connection honours the system proxy settings, VPN On Demand rules, and Wi-Fi Assist.
@@ -86,6 +101,12 @@ class CupertinoWebSocket._(final URLSessionWebSocketTask _task, final String _pr
   /// Dart side timeout and `SocketClient` detects dead connections with its pings, so this is only
   /// a backstop.
   static const _idleTimeout = Duration(days: 1);
+
+  /// How long [close] waits for the peer to answer its close frame before it drops the connection.
+  ///
+  /// The peer of a connection closed because it stopped answering pings will not answer the close
+  /// frame either, and the task would otherwise stay open until [_idleTimeout].
+  static const _closeTimeout = Duration(seconds: 5);
 
   static final URLSession _session = objc.autoReleasePool(
     () => URLSession.sessionWithConfiguration(
@@ -136,20 +157,20 @@ class CupertinoWebSocket._(final URLSessionWebSocketTask _task, final String _pr
             readyCompleter.complete(openSocket);
           },
           onWebSocketTaskClosed: (session, task, closeCode, reason) {
-            webSocket?._connectionClosed(closeCode, reason);
+            webSocket?._serverClosed(closeCode, reason);
           },
           onComplete: (session, task, error) {
             timeoutTimer?.cancel();
             if (!readyCompleter.isCompleted) {
               readyCompleter.completeError(
                 error == null
-                    ? StateError('expected an error or "onWebSocketTaskOpened" to be called first')
+                    ? WebSocketException('connection ended before it was opened')
                     : CupertinoWebSocketException('connection failed', error),
               );
             } else {
               // Either the peer sent a close frame or we closed the socket, and then this is a
               // no-op, or the network failed and this tells the listener.
-              webSocket?._connectionClosed(1006, 'abnormal close'.codeUnits.toNSData());
+              webSocket?._connectionClosed(1006, 'abnormal close');
             }
           },
         )
@@ -189,8 +210,15 @@ class CupertinoWebSocket._(final URLSessionWebSocketTask _task, final String _pr
 
   /// Closes the WebSocket connection due to an error and sends the [CloseReceived] event.
   void _closeConnectionWithError(Object e) {
+    // The pending receive fails when [close] cancels the task: the close handshake it started is
+    // left to finish, or to [_closeTimeout].
+    if (_events.isClosed) return;
     if (e is! objc.NSError) {
-      throw StateError('unexpected error: $e');
+      // Not something `NSURLSession` gives: close the connection all the same, rather than throw
+      // from a callback nobody awaits, which would leave it open with nobody told.
+      _task.cancel();
+      _connectionClosed(1006, 'unexpected error: $e');
+      return;
     }
     final domain = e.domain.toDartString();
     if (domain == 'NSPOSIXErrorDomain' && e.code == 57) {
@@ -200,22 +228,24 @@ class CupertinoWebSocket._(final URLSessionWebSocketTask _task, final String _pr
     }
     final code = domain == 'NSPOSIXErrorDomain' && e.code == 100 ? 1002 : 1006;
     _task.cancel();
-    _connectionClosed(code, e.localizedDescription.toDartString().codeUnits.toNSData());
+    _connectionClosed(code, e.localizedDescription.toDartString());
   }
 
-  void _connectionClosed(int? closeCode, objc.NSData? reason) {
-    if (_events.isClosed) return;
-    var code = closeCode;
-    var closeReason = '';
-    if (reason != null) {
-      try {
-        closeReason = utf8.decode(reason.toList());
-      } on FormatException {
-        code = 1006;
-      }
+  /// Handles a close frame from the peer, whose [reason] is UTF-8 bytes: a frame whose reason is
+  /// not valid UTF-8 is a protocol violation, reported as an abnormal closure.
+  void _serverClosed(int? closeCode, objc.NSData? reason) {
+    if (reason == null) return _connectionClosed(closeCode, '');
+    try {
+      _connectionClosed(closeCode, utf8.decode(reason.toList()));
+    } on FormatException {
+      _connectionClosed(1006, '');
     }
+  }
+
+  void _connectionClosed(int? closeCode, String reason) {
+    if (_events.isClosed) return;
     _events
-      ..add(CloseReceived(code, closeReason))
+      ..add(CloseReceived(closeCode, reason))
       ..close();
   }
 
@@ -248,6 +278,8 @@ class CupertinoWebSocket._(final URLSessionWebSocketTask _task, final String _pr
 
     unawaited(_events.close());
     _task.cancelWithCloseCode(code ?? 1000, reasonBytes.toNSData());
+    // A no-op once the peer has answered and the task has completed.
+    Timer(_closeTimeout, _task.cancel);
   }
 
   @override
