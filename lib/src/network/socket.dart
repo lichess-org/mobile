@@ -16,10 +16,12 @@ import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/common/socket.dart';
 import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
+import 'package:lichess_mobile/src/network/cupertino_web_socket.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/network/socket_host.dart';
 import 'package:logging/logging.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:web_socket_channel/adapter_web_socket_channel.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -266,10 +268,10 @@ class SocketClient(
 
     final authUser = getSession();
 
-    final Map<String, String> headers = authUser != null
-        ? {'Authorization': 'Bearer ${signBearerToken(authUser.token)}'}
-        : {};
-    WebSocket.userAgent = makeUserAgent(packageInfo, deviceInfo, sri, authUser?.user);
+    final headers = {
+      'User-Agent': makeUserAgent(packageInfo, deviceInfo, sri, authUser?.user),
+      if (authUser != null) 'Authorization': 'Bearer ${signBearerToken(authUser.token)}',
+    };
 
     nbConnectionAttempts++;
 
@@ -585,11 +587,11 @@ class SocketClient(
 
     _averageLag.value = Duration.zero;
     _startFailing();
-    // dart:io doesn't let a broken connection end on an error: it closes it, with
-    // [WebSocketStatus.protocolError] when the socket failed, and [WebSocketStatus.abnormalClosure]
-    // when it went away without a close frame. Any other code comes from a close frame the host
-    // sent, which says that it is up. So does an [error], which can only come from decoding a frame
-    // the host sent.
+    // Neither dart:io nor [CupertinoWebSocket] lets a broken connection end on an error: they close
+    // it, with [WebSocketStatus.protocolError] when the socket failed, and
+    // [WebSocketStatus.abnormalClosure] when it went away without a close frame. Any other code
+    // comes from a close frame the host sent, which says that it is up. So does an [error], which
+    // can only come from decoding a frame the host sent.
     final isBroken =
         closeCode == WebSocketStatus.protocolError || closeCode == WebSocketStatus.abnormalClosure;
     if (_pongCount == 0 && isBroken) _reportHostFailure();
@@ -1150,18 +1152,30 @@ final webSocketChannelFactoryProvider = Provider<WebSocketChannelFactory>((Ref r
 
 /// Whether [error] is the network simply not being there.
 ///
-/// These are the two [WebSocketChannelFactory.create] documents, and the only two that say nothing
-/// beyond that. Anything else means the server answered.
-bool _isTransportUnavailable(Object error) => error is SocketException || error is TimeoutException;
+/// These are the exceptions [WebSocketChannelFactory.create] documents that say nothing beyond
+/// that, along with the [CupertinoWebSocketException]s that mean the same. Anything else means the
+/// server answered.
+bool _isTransportUnavailable(Object error) => switch (error) {
+  SocketException() || TimeoutException() => true,
+  CupertinoWebSocketException(:final isTransportUnavailable) => isTransportUnavailable,
+  _ => false,
+};
 
 /// Whether [error], thrown while connecting, says that the host could not be reached: what a host
 /// that is down, or blocked on the user's network, looks like.
 ///
 /// An [HttpException] is a connection closed before the host answered the upgrade request, which
 /// is how a middlebox blocking the host may cut it. Unlike a [WebSocketException], for an upgrade
-/// the host refused.
-bool isSocketHostFailure(Object error) =>
-    _isTransportUnavailable(error) || error is TlsException || error is HttpException;
+/// the host refused. On iOS, [CupertinoWebSocketException.isHostFailure] makes the same split.
+bool isSocketHostFailure(Object error) => switch (error) {
+  CupertinoWebSocketException(:final isHostFailure) => isHostFailure,
+  _ => _isTransportUnavailable(error) || error is TlsException || error is HttpException,
+};
+
+/// Whether to open the WebSocket connections with `NSURLSession` on iOS rather than with `dart:io`.
+///
+/// On by default; `--dart-define=CUPERTINO_WEBSOCKET=false` turns it off, to compare the two.
+const _useCupertinoWebSocket = bool.fromEnvironment('CUPERTINO_WEBSOCKET', defaultValue: true);
 
 /// A factory to create a [WebSocketChannel].
 ///
@@ -1169,14 +1183,32 @@ bool isSocketHostFailure(Object error) =>
 class const WebSocketChannelFactory() {
   /// Creates a [WebSocketChannel] from the given [url].
   ///
+  /// On iOS the connection goes through `NSURLSession` (see [CupertinoWebSocket]), so that it
+  /// follows the system proxy and VPN settings; elsewhere it is a `dart:io` [WebSocket].
+  ///
   /// Throws a [TimeoutException] if the connection takes too long.
-  /// Throws a [SocketException] if the connection fails.
+  /// Throws a [SocketException] (`dart:io`) or a [CupertinoWebSocketException] (iOS) if the
+  /// connection fails.
   Future<WebSocketChannel> create(
     String url, {
-    Map<String, dynamic>? headers,
+    Map<String, String> headers = const {},
     Duration timeout = const Duration(seconds: 10),
   }) async {
-    final socket = await WebSocket.connect(url, headers: headers).timeout(timeout);
+    if (_useCupertinoWebSocket && Platform.isIOS) {
+      final socket = await CupertinoWebSocket.connect(
+        Uri.parse(url),
+        headers: headers,
+        timeout: timeout,
+      );
+      return AdapterWebSocketChannel(socket);
+    }
+
+    // `dart:io` adds a `User-Agent` header to its own rather than replacing it.
+    final ioHeaders = Map.of(headers);
+    if (ioHeaders.remove('User-Agent') case final userAgent?) {
+      WebSocket.userAgent = userAgent;
+    }
+    final socket = await WebSocket.connect(url, headers: ioHeaders).timeout(timeout);
 
     return IOWebSocketChannel(socket);
   }
