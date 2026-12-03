@@ -74,7 +74,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mobileClearButton => '지우기';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => '수 지우기';
 
   @override
   String get mobileCodeExpiresMessage => '코드는 5분 뒤 만료되고 한 번만 사용할 수 있습니다.';
@@ -1002,6 +1002,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get broadcastDownloadAllRounds => '모든 라운드 다운로드받기';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'URL로 이 방송 공유';
+
+  @override
+  String get broadcastDownloadPgn => 'PGN 다운로드';
+
+  @override
   String get broadcastResetRound => '라운드 초기화';
 
   @override
@@ -1263,7 +1269,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get broadcastMentionPositionInChat => 'Mention this position in chat';
+  String get broadcastMentionPositionInChat => '채팅에 이 포지션 언급하기';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -5141,9 +5147,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lichessUpdates => 'Lichess 피드';
 
   @override
-  String get allUpdates => '모든 업데이트';
-
-  @override
   String get contribute => '기여하기';
 
   @override
@@ -5596,6 +5599,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pieceSet => '기물 세트';
+
+  @override
+  String get showLess => '간단히';
+
+  @override
+  String get showMore => '더보기';
 
   @override
   String get embedInYourWebsite => '웹사이트에 공유하기';
@@ -6922,9 +6931,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get studyContributor => '기여자';
-
-  @override
-  String get studyKick => '강제 퇴장';
 
   @override
   String get studyRemove => '삭제';

@@ -74,7 +74,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get mobileClearButton => 'Tyhjennä';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Tyhjennä siirrot';
 
   @override
   String get mobileCodeExpiresMessage => 'Koodi vanhenee 5 minuutissa ja on kertakäyttöinen.';
@@ -1020,6 +1020,12 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Lataa kaikki kierrokset';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Jaa tämän lähetyksen URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Lataa PGN';
 
   @override
   String get broadcastResetRound => 'Nollaa tämä kierros';
@@ -5169,9 +5175,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get lichessUpdates => 'Lichess-syöte';
 
   @override
-  String get allUpdates => 'Kaikki päivitykset';
-
-  @override
   String get contribute => 'Osallistu';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get pieceSet => 'Nappuloiden tyyli';
+
+  @override
+  String get showLess => 'Näytä vähemmän';
+
+  @override
+  String get showMore => 'Näytä lisää';
 
   @override
   String get embedInYourWebsite => 'Upota sivustollesi';
@@ -6993,9 +7002,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get studyContributor => 'Osallistuja';
-
-  @override
-  String get studyKick => 'Poista';
 
   @override
   String get studyRemove => 'Poista';

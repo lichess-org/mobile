@@ -1022,6 +1022,12 @@ class AppLocalizationsEu extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Deskargatu txanda guztiak';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Berrezarri txanda hau';
 
   @override
@@ -5169,9 +5175,6 @@ class AppLocalizationsEu extends AppLocalizations {
   String get lichessUpdates => 'Lichess jarioa';
 
   @override
-  String get allUpdates => 'Eguneraketa guztiak';
-
-  @override
   String get contribute => 'Lichessi lagundu';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsEu extends AppLocalizations {
 
   @override
   String get pieceSet => 'Pieza formatua';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Zure webgunean txertatu';
@@ -6993,9 +7002,6 @@ class AppLocalizationsEu extends AppLocalizations {
 
   @override
   String get studyContributor => 'Laguntzailea';
-
-  @override
-  String get studyKick => 'Kanporatu';
 
   @override
   String get studyRemove => 'Kendu';

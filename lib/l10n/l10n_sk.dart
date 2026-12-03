@@ -1062,6 +1062,12 @@ class AppLocalizationsSk extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Stiahnuť všetky kolá';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Resetovať toto kolo';
 
   @override
@@ -5225,9 +5231,6 @@ class AppLocalizationsSk extends AppLocalizations {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'All updates';
-
-  @override
   String get contribute => 'Prispieť';
 
   @override
@@ -5680,6 +5683,12 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get pieceSet => 'Vzhľad figúr';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Vložiť na web';
@@ -7135,9 +7144,6 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get studyContributor => 'Prispievateľ';
-
-  @override
-  String get studyKick => 'Vyhodiť';
 
   @override
   String get studyRemove => 'Remove';

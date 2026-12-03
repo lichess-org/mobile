@@ -74,7 +74,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mobileClearButton => 'Xóa';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Xóa hết nước đi';
 
   @override
   String get mobileCodeExpiresMessage => 'Mã sẽ hết hạn sau 5 phút và chỉ có thể được sử dụng một lần.';
@@ -1000,6 +1000,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Tải về tất cả ván đấu';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Chia sẻ phát sóng này qua URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Tải xuống PGN';
 
   @override
   String get broadcastResetRound => 'Đặt lại vòng này';
@@ -4569,7 +4575,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get resume => 'Tiếp tục';
 
   @override
-  String get stop => 'Stop';
+  String get stop => 'Dừng';
 
   @override
   String get youArePlaying => 'Bạn đã vào ván!';
@@ -5141,9 +5147,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get lichessUpdates => 'Bản tin Lichess';
 
   @override
-  String get allUpdates => 'Tất cả tin cập nhật';
-
-  @override
   String get contribute => 'Đóng góp';
 
   @override
@@ -5596,6 +5599,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pieceSet => 'Bộ cờ';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Nhúng vào trang web của bạn';
@@ -6922,9 +6931,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get studyContributor => 'Người đóng góp';
-
-  @override
-  String get studyKick => 'Đuổi';
 
   @override
   String get studyRemove => 'Loại bỏ';

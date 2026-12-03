@@ -1846,6 +1846,18 @@ abstract class AppLocalizations {
   /// **'Download all rounds'**
   String get broadcastDownloadAllRounds;
 
+  /// No description provided for @broadcastShareThisBroadcastByUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this broadcast by URL'**
+  String get broadcastShareThisBroadcastByUrl;
+
+  /// No description provided for @broadcastDownloadPgn.
+  ///
+  /// In en, this message translates to:
+  /// **'Download PGN'**
+  String get broadcastDownloadPgn;
+
   /// No description provided for @broadcastResetRound.
   ///
   /// In en, this message translates to:
@@ -9628,12 +9640,6 @@ abstract class AppLocalizations {
   /// **'Lichess feed'**
   String get lichessUpdates;
 
-  /// No description provided for @allUpdates.
-  ///
-  /// In en, this message translates to:
-  /// **'All updates'**
-  String get allUpdates;
-
   /// No description provided for @contribute.
   ///
   /// In en, this message translates to:
@@ -10473,6 +10479,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Piece set'**
   String get pieceSet;
+
+  /// No description provided for @showLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get showLess;
+
+  /// No description provided for @showMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get showMore;
 
   /// No description provided for @embedInYourWebsite.
   ///
@@ -12387,12 +12405,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contributor'**
   String get studyContributor;
-
-  /// No description provided for @studyKick.
-  ///
-  /// In en, this message translates to:
-  /// **'Kick'**
-  String get studyKick;
 
   /// No description provided for @studyRemove.
   ///

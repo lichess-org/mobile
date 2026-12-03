@@ -1022,6 +1022,12 @@ class AppLocalizationsAz extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Download all rounds';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Bu turu sıfırla';
 
   @override
@@ -5167,9 +5173,6 @@ class AppLocalizationsAz extends AppLocalizations {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'All updates';
-
-  @override
   String get contribute => 'Töhfə ver';
 
   @override
@@ -5622,6 +5625,12 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get pieceSet => 'Fiqur seti';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Saytınıza yerləşdirin';
@@ -6991,9 +7000,6 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get studyContributor => 'Töhfə verən';
-
-  @override
-  String get studyKick => 'Qov';
 
   @override
   String get studyRemove => 'Remove';
