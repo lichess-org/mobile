@@ -60,6 +60,24 @@ class const CoachListTile({
     final userInfo = ref.watch(userProvider(coach.user.id)).value?.profile;
     final hourlyRate = coach.hourlyRate?.trim();
     final countryName = userInfo?.country != null ? countries[userInfo!.country] : null;
+    final detailLabels = [
+      if (userInfo case final info? when info.location != null || info.country != null)
+        context.l10n.coachLocation,
+      if (coach.languages.isNotEmpty) context.l10n.coachLanguages,
+      if (hourlyRate != null && hourlyRate.isNotEmpty) context.l10n.coachHourlyRate,
+    ];
+    final labelStyle = DefaultTextStyle.of(context).style
+        .merge(const TextStyle(fontWeight: FontWeight.w500));
+    final labelWidth = detailLabels.fold(0.0, (maxWidth, label) {
+      final painter = TextPainter(
+        text: TextSpan(text: '$label: ', style: labelStyle),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width > maxWidth ? width : maxWidth;
+    });
 
     return SizedBox(
       height: 121.0,
@@ -90,6 +108,7 @@ class const CoachListTile({
                             when info.location != null || info.country != null)
                           _DetailRow(
                             label: context.l10n.coachLocation,
+                            labelWidth: labelWidth,
                             child: Row(
                               children: [
                                 if (info.location?.trim() case final location?
@@ -114,6 +133,7 @@ class const CoachListTile({
                         if (coach.languages.isNotEmpty)
                           _DetailRow(
                             label: context.l10n.coachLanguages,
+                            labelWidth: labelWidth,
                             child: Text(
                               coach.languages.map(languageName).join(', '),
                               maxLines: 1,
@@ -123,6 +143,7 @@ class const CoachListTile({
                         if (hourlyRate != null && hourlyRate.isNotEmpty)
                           _DetailRow(
                             label: context.l10n.coachHourlyRate,
+                            labelWidth: labelWidth,
                             child: Text(hourlyRate, maxLines: 1, overflow: .ellipsis),
                           ),
                       ],
@@ -140,14 +161,20 @@ class const CoachListTile({
   }
 }
 
-class const _DetailRow({required final String label, required final Widget child})
-    extends StatelessWidget {
+class const _DetailRow({
+  required final String label,
+  required final double labelWidth,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: .center,
       children: [
-        Text('$label: ', style: const TextStyle(fontWeight: FontWeight.w500)),
+        SizedBox(
+          width: labelWidth,
+          child: Text('$label: ', style: const TextStyle(fontWeight: FontWeight.w500)),
+        ),
         Expanded(
           child: DefaultTextStyle.merge(
             style: TextStyle(color: textShade(context, Styles.subtitleOpacity)),

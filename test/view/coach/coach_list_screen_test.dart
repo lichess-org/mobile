@@ -459,6 +459,9 @@ void main() {
       expect(find.textContaining('FIDE:'), findsNothing);
       expect(find.text('Rating: '), findsNothing);
       expect(find.descendant(of: tile, matching: find.text('25 EUR')), findsOneWidget);
+      final languageValueLeft = tester.getTopLeft(languageText).dx;
+      expect(tester.getTopLeft(find.text('Bruxelles')).dx, closeTo(languageValueLeft, 0.1));
+      expect(tester.getTopLeft(find.text('25 EUR')).dx, closeTo(languageValueLeft, 0.1));
 
       final locationTop = tester
           .getTopLeft(find.descendant(of: tile, matching: find.text('Location: ')))
