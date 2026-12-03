@@ -77,7 +77,7 @@ class _CoachListScreenState() extends ConsumerState<CoachListScreen> {
       ...?page?.countries,
     ];
 
-    await showModalBottomSheet<void>(
+    await showAdaptiveBottomSheet<void>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
