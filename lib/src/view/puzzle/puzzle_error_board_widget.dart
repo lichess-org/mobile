@@ -80,7 +80,10 @@ class const PuzzleErrorBoardWidget({final String? errorMessage}) extends Consume
                               (kTabletBoardTableSidePadding * 2);
                     return Padding(
                       padding: const EdgeInsets.all(kTabletBoardTableSidePadding),
-                      child: Row(mainAxisSize: MainAxisSize.max, children: [board(boardSize)]),
+                      child: Row(
+                        textDirection: boardPreferences.landscapeBoardPosition.textDirection,
+                        children: [board(boardSize)],
+                      ),
                     );
                   } else {
                     final defaultBoardSize = constraints.biggest.shortestSide;
