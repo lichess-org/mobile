@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/coach/coach.dart';
 import 'package:lichess_mobile/src/model/user/user_repository_providers.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
+import 'package:lichess_mobile/src/utils/l10n.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/lichess_assets.dart';
 import 'package:lichess_mobile/src/view/coach/coach_picture.dart';
@@ -29,7 +30,7 @@ class const CoachListTile({
       final hourlyRate = coach.hourlyRate?.trim();
       final details = [
         if (headline != null && headline.isNotEmpty) headline,
-        if (coach.languages.isNotEmpty) coach.languages.join(', '),
+        if (coach.languages.isNotEmpty) coach.languages.map(languageName).join(', '),
       ].join(' • ');
 
       return ListTile(
@@ -114,7 +115,7 @@ class const CoachListTile({
                           _DetailRow(
                             label: context.l10n.coachLanguages,
                             child: Text(
-                              coach.languages.join(', '),
+                              coach.languages.map(languageName).join(', '),
                               maxLines: 1,
                               overflow: .ellipsis,
                             ),
@@ -147,7 +148,12 @@ class const _DetailRow({required final String label, required final Widget child
       crossAxisAlignment: .center,
       children: [
         Text('$label: ', style: const TextStyle(fontWeight: FontWeight.w500)),
-        Expanded(child: child),
+        Expanded(
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: textShade(context, Styles.subtitleOpacity)),
+            child: child,
+          ),
+        ),
       ],
     );
   }

@@ -13,7 +13,6 @@ import 'package:lichess_mobile/src/utils/l10n.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/view/auth/sign_in_options.dart';
-import 'package:lichess_mobile/src/view/coach/coach_list_screen.dart';
 import 'package:lichess_mobile/src/view/coach/coach_picture.dart';
 import 'package:lichess_mobile/src/view/message/conversation_screen.dart';
 import 'package:lichess_mobile/src/view/study/study_screen.dart';
@@ -85,7 +84,7 @@ class const _Body({required final CoachProfile profile}) extends ConsumerWidget 
           padding: Styles.horizontalBodyPadding.add(Styles.sectionBottomPadding),
           child: Column(
             children: [
-              CoachPicture(url: profile.picture, size: 96.0),
+              CoachPicture(url: profile.picture, size: 105.0),
               if (headline != null && headline.isNotEmpty) ...[
                 const SizedBox(height: 8.0),
                 Text(

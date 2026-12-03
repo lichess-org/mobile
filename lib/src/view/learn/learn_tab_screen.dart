@@ -239,7 +239,8 @@ class const _Body() extends ConsumerWidget {
                   hasLeading: true,
                   margin: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 16.0),
                   children: [
-                    for (final coach in value.coaches.take(5)) CoachListTile(coach: coach),
+                    for (final coach in value.coaches.take(5))
+                      CoachListTile(coach: coach, detailed: true),
                   ],
                 ),
                 AsyncError() => ListSection(

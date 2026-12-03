@@ -237,14 +237,3 @@ class const _CoachErrorView({required final VoidCallback onRetry}) extends State
     );
   }
 }
-
-Locale _localeFromLanguageCode(String code) {
-  final parts = code.split(RegExp('[-_]'));
-  return parts.length > 1 ? Locale(parts.first, parts[1]) : Locale(parts.first);
-}
-
-String languageName(String code) {
-  final locale = _localeFromLanguageCode(code);
-  final name = localeToLocalizedName(locale);
-  return name == locale.toString() ? localeToLocalizedName(Locale(locale.languageCode)) : name;
-}

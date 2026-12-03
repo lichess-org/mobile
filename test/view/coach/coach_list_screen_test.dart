@@ -442,7 +442,19 @@ void main() {
       final tile = find.byType(CoachListTile).first;
       expect(find.descendant(of: tile, matching: find.text('Bruxelles')), findsOneWidget);
       expect(find.descendant(of: tile, matching: find.text('Greece')), findsOneWidget);
-      expect(find.descendant(of: tile, matching: find.text('el-GR, en-US')), findsOneWidget);
+      final languageText = find.descendant(of: tile, matching: find.text('Ελληνικά, English (US)'));
+      expect(languageText, findsOneWidget);
+      final languageElement = tester.element(languageText);
+      expect(
+        DefaultTextStyle.of(languageElement).style.color,
+        textShade(languageElement, Styles.subtitleOpacity),
+      );
+      final languageLabel = find.descendant(of: tile, matching: find.text('Languages: '));
+      final languageLabelElement = tester.element(languageLabel);
+      expect(
+        DefaultTextStyle.of(languageLabelElement).style.color,
+        ColorScheme.of(languageLabelElement).onSurface,
+      );
       expect(find.descendant(of: tile, matching: find.text('2434')), findsOneWidget);
       expect(find.textContaining('FIDE:'), findsNothing);
       expect(find.text('Rating: '), findsNothing);
@@ -485,7 +497,7 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pumpAndSettle();
 
-      expect(find.text('el-GR, en-US'), findsOneWidget);
+      expect(find.text('Ελληνικά, English (US)'), findsOneWidget);
       expect(find.textContaining(' • '), findsNothing);
     });
 
@@ -794,6 +806,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(OutlinedButton), findsNWidgets(2));
+      expect(tester.getSize(find.byType(CoachPicture).first).width, greaterThanOrEqualTo(105.0));
       expect(find.text('Lichess profile'), findsOneWidget);
       expect(find.text('Send a private message'), findsNothing);
       expect(find.text('Message'), findsOneWidget);
@@ -1151,7 +1164,7 @@ void main() {
       await tester.tap(findByTooltip('Filters'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('English (US)'));
+      await tester.tap(find.widgetWithText(RadioListTile<String>, 'English (US)'));
       await tester.pumpAndSettle();
       await closeFilterSheet(tester);
 
