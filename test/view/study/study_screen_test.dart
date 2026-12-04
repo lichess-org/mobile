@@ -83,6 +83,36 @@ Study makeStudy({
 
 void main() {
   group('Study screen', () {
+    testWidgets('shows stalemate on both kings only in the stalemated variation', (tester) async {
+      final mockRepository = MockStudyRepository();
+      const pgn = '[FEN "7k/5K2/8/6Q1/8/8/8/8 w - - 0 1"]\n\n1. Qh4+ (1. Qg6) *';
+      when(() => mockRepository.getStudy(id: testId))
+          .thenAnswer((_) async => (makeStudy(), null, pgn));
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const StudyScreen(options: (id: testId, initialChapter: null)),
+        overrides: {
+          studyRepositoryProvider: studyRepositoryProvider.overrideWith((ref) => mockRepository),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      final stalemate = find.image(const AssetImage('assets/images/board-glyphs/stalemate.webp'));
+      final variations = find.byType(VariationsBar);
+      expect(stalemate, findsNothing);
+      await tester.tap(find.descendant(of: variations, matching: find.text('Qg6')));
+      await tester.pumpAndSettle();
+      expect(stalemate, findsNWidgets(2));
+      final glyphs = tester
+          .widget<Chessboard>(find.byType(Chessboard))
+          .shapes
+          .whereType<CustomShape>();
+      expect(glyphs.map((shape) => shape.orig), unorderedEquals([Square.f7, Square.h8]));
+      await tester.tap(find.byKey(const ValueKey('goto-previous')));
+      await tester.pumpAndSettle();
+      expect(stalemate, findsNothing);
+    });
+
     testWidgets('Displays PGN moves and comments', (WidgetTester tester) async {
       final mockRepository = MockStudyRepository();
 

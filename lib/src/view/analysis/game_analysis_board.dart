@@ -45,6 +45,9 @@ class _GameAnalysisBoardState()
   AnalysisPrefs get analysisPrefs => ref.watch(analysisPreferencesProvider);
 
   @override
+  bool get showEndgameGlyphs => !analysisState.currentNode.hasChild;
+
+  @override
   bool get showAnnotations =>
       analysisState.isComputerAnalysisAllowed &&
       analysisState.isServerAnalysisEnabled &&

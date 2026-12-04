@@ -542,6 +542,9 @@ class _StudyAnalysisBoardState()
   bool get showAnnotations => analysisPrefs.showAnnotations;
 
   @override
+  bool get showEndgameGlyphs => analysisState.currentNode.children.isEmpty;
+
+  @override
   void onUserMove(Move move) {
     ref.read(studyControllerProvider(widget.options).notifier).onUserMove(move);
   }
