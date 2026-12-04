@@ -11,7 +11,7 @@ import 'package:lichess_mobile/src/widgets/background.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart'
     show BlurredBarBackground, ios27GlassSettings, useLiquidGlass, usePinnedNavBar;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show GlassNavigationShell, GlassScaffold, GlassTab, GlassTabBar;
+    show GlassNavigationShell, GlassScaffold, GlassTab, GlassTabBar, GlassVerticalBar;
 import 'package:material_ui/material_ui.dart';
 
 /// Main scaffold that provides the bottom navigation bar and tab switching view.
@@ -139,7 +139,11 @@ class const MainTabScaffold({super.key}) extends ConsumerWidget {
           // as their bottom padding ([TabRoutePage]), and the tab screens' [PlatformScaffold]
           // extend their body into it.
           body: _TabBarLayout(
-            height: tabBar.preferredSize.height,
+            // In iPhone Duo's vertical bar strip, the tab bar leaves the bottom of the screen to the
+            // content.
+            height: glass && GlassVerticalBar.maybeOf(context) != null
+                ? MediaQuery.paddingOf(context).bottom
+                : tabBar.preferredSize.height,
             extendBody: true,
             // GlassScaffold installs a CupertinoTheme that sets the icon color to its primary
             // color: restore the app icon theme.
