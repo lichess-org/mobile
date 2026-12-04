@@ -4,7 +4,14 @@ import 'package:flutter/rendering.dart';
 import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show GlassButton, GlassScrollEdgeEffect, LiquidRoundedRectangle;
+    show
+        GlassButton,
+        GlassScrollEdgeEffect,
+        GlassVerticalBar,
+        GlassVerticalBarData,
+        GlassVerticalBarEdge,
+        GlassVerticalBarMetrics,
+        LiquidRoundedRectangle;
 import 'package:material_ui/material_ui.dart';
 
 /// A bottom bar that can be used in a [Scaffold.bottomNavigationBar].
@@ -44,15 +51,31 @@ class BottomBar extends StatelessWidget {
   /// draws itself as a [BottomBarGlassButton] there.
   static bool isGlass(BuildContext context) => _GlassBottomBarScope.isIn(context);
 
-  /// The height a bar with [cupertinoGlass] covers at the bottom of the screen, safe area included.
+  /// Whether [context] is in a [BottomBar] whose liquid glass buttons are stacked in iPhone Duo's
+  /// vertical bar strip, where a button is only as wide as an icon.
+  static bool isVertical(BuildContext context) => _VerticalGlassBottomBarScope.isIn(context);
+
+  /// Whether a bar with [cupertinoGlass] at [context] has its buttons in iPhone Duo's vertical bar
+  /// strip rather than at the bottom of the screen.
+  static bool isInVerticalBarStrip(BuildContext context) =>
+      useLiquidGlass(context) && _verticalBarOf(context) != null;
+
+  /// The height a bar with [cupertinoGlass] covers at the bottom of the screen, safe area included:
+  /// none when its buttons are in iPhone Duo's vertical bar strip.
   static double heightOf(BuildContext context) => useLiquidGlass(context)
-      ? _kGlassBarTopPadding + _kGlassCapsuleHeight + _glassBarBottomPadding(context)
+      ? _verticalBarOf(context) != null
+            ? 0.0
+            : _kGlassBarTopPadding + _kGlassCapsuleHeight + _glassBarBottomPadding(context)
       : kBottomBarHeight + MediaQuery.paddingOf(context).bottom;
 
   @override
   Widget build(BuildContext context) {
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
     final glass = cupertinoGlass && useLiquidGlass(context);
+    // On iPhone Duo the toolbar items leave the bottom edge for the vertical bar strip, like a
+    // native toolbar's.
+    final strip = glass ? _verticalBarOf(context) : null;
+    if (strip != null) return _VerticalGlassBottomBar(strip: strip, children: children);
     // Without glass, the buttons of a group are laid out like the other buttons.
     final ungrouped = glass
         ? children
@@ -138,7 +161,7 @@ class const BottomBarScrollEdgeEffect({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    if (!enabled || !useLiquidGlass(context)) return child;
+    if (!enabled || !useLiquidGlass(context) || _verticalBarOf(context) != null) return child;
 
     final edgeHeight = barHeight + _kBottomEdgeFadeAboveBar;
     final tintOpacity = Theme.of(context).brightness == Brightness.light
@@ -194,6 +217,86 @@ class const BottomBarScrollEdgeEffect({
 
 /// Hermite interpolation of [t], from 0 to 1: eases in and out, with no visible edge at either end.
 double _smoothstep(double t) => t * t * (3 - 2 * t);
+
+/// iPhone Duo's vertical bar strip, where the package moves its bars, or null where bars are
+/// horizontal.
+GlassVerticalBarData? _verticalBarOf(BuildContext context) => GlassVerticalBar.maybeOf(context);
+
+/// The liquid glass buttons of a [BottomBar] in iPhone Duo's vertical bar strip.
+///
+/// Like a native toolbar there, they leave the bottom edge and stack at the bottom of the strip,
+/// first item on top, [GlassVerticalBarData.bottom] above the screen edge. The bar takes no room
+/// where it is placed: board screens lay it out below their content, and the content gets that
+/// height back. The buttons are drawn above the route, against the screen, through an
+/// [OverlayPortal], so that every board screen keeps its layout code.
+class const _VerticalGlassBottomBar({
+  required final GlassVerticalBarData strip,
+  required final List<Widget> children,
+}) extends StatefulWidget {
+  @override
+  State<_VerticalGlassBottomBar> createState() => _VerticalGlassBottomBarState();
+}
+
+class _VerticalGlassBottomBarState() extends State<_VerticalGlassBottomBar> {
+  final _portal = OverlayPortalController();
+
+  @override
+  void initState() {
+    super.initState();
+    _portal.show();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strip = widget.strip;
+    // The controls sit [GlassVerticalBarMetrics.inset] from the strip's inner edge, not centred.
+    final outerInset =
+        strip.width - GlassVerticalBarMetrics.inset - GlassVerticalBarMetrics.controlExtent;
+    final trailing = strip.edge == GlassVerticalBarEdge.trailing;
+    return OverlayPortal(
+      controller: _portal,
+      overlayChildBuilder: (context) => Align(
+        alignment: trailing ? AlignmentDirectional.bottomEnd : AlignmentDirectional.bottomStart,
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(
+            bottom: strip.bottom,
+            start: trailing ? 0.0 : outerInset,
+            end: trailing ? outerInset : 0.0,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.4,
+              child: _GlassBottomBarScope(
+                child: _VerticalGlassBottomBarScope(
+                  child: SizedBox(
+                    width: GlassVerticalBarMetrics.controlExtent,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: GlassVerticalBarMetrics.spacing,
+                      children: widget.children,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      child: const SizedBox.shrink(),
+    );
+  }
+}
+
+/// Marks the buttons of a [BottomBar] in iPhone Duo's vertical bar strip.
+class const _VerticalGlassBottomBarScope({required super.child}) extends InheritedWidget {
+  static bool isIn(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_VerticalGlassBottomBarScope>() != null;
+
+  @override
+  bool updateShouldNotify(_VerticalGlassBottomBarScope oldWidget) => false;
+}
 
 /// The buttons of a [BottomBar] with liquid glass buttons, evenly spaced and as wide as their
 /// content, inside [padding]. When they don't fit, the widest ones shrink first, to the same width:
@@ -344,6 +447,19 @@ class const BottomBarGroup({
       return Row(mainAxisSize: MainAxisSize.min, children: children);
     }
 
+    // In the vertical bar strip a group is a vertical capsule, an item tall per button.
+    if (BottomBar.isVertical(context)) {
+      return _GlassBottomBarCapsule(
+        onTap: () {},
+        group: true,
+        height: GlassVerticalBarMetrics.itemExtent * children.length,
+        child: _GlassBottomBarGroupScope(
+          navigation: navigation,
+          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+        ),
+      );
+    }
+
     return _GlassBottomBarCapsule(
       onTap: () {},
       group: true,
@@ -460,49 +576,58 @@ class const _GlassBottomBarCapsule({
   /// Whether the capsule holds the buttons of a [BottomBarGroup], which handle the taps.
   final bool group = false,
   final EdgeInsetsGeometry padding = const EdgeInsets.symmetric(horizontal: 16.0),
+
+  /// The height of the capsule, for a group in the vertical bar strip. Defaults to the height of a
+  /// button.
+  final double height = _kGlassCapsuleHeight,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
+    // In the vertical bar strip every capsule is as wide as the strip's controls, its content
+    // centred in it.
+    final vertical = BottomBar.isVertical(context);
     final foregroundColor = prominent
         ? onProminentGlassColor(context)
         : ColorScheme.of(context).onSurface;
 
-    // As wide as its content, within the width the bar gives it.
-    return IntrinsicWidth(
-      child: Opacity(
-        opacity: enabled ? 1.0 : 0.4,
-        child: GlassButton.custom(
-          onTap: onTap ?? () {},
-          enabled: enabled,
-          settings: prominent
-              ? prominentGlassSettings(context)
-              : ThickBottomBarGlass.isIn(context)
-              ? thickGlassSettings(context)
-              : ios27GlassSettings(context),
-          shape: const LiquidRoundedRectangle(borderRadius: 100),
-          // The bar has no glass layer to share.
-          useOwnLayer: true,
-          width: double.infinity,
-          height: _kGlassCapsuleHeight,
-          // The buttons of a group have their own semantics and focus.
-          excludeFromSemantics: group,
-          canRequestFocus: !group,
-          // A wide group stretches less, like an iOS toolbar group.
-          stretch: group ? 0.15 : 0.5,
-          child: Padding(
-            padding: padding,
-            child: IconTheme.merge(
-              data: IconThemeData(color: foregroundColor, size: _kGlassIconSize),
-              child: DefaultTextStyle.merge(
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: foregroundColor),
-                child: child,
-              ),
+    final capsule = Opacity(
+      opacity: enabled ? 1.0 : 0.4,
+      child: GlassButton.custom(
+        onTap: onTap ?? () {},
+        enabled: enabled,
+        settings: prominent
+            ? prominentGlassSettings(context)
+            : ThickBottomBarGlass.isIn(context)
+            ? thickGlassSettings(context)
+            : ios27GlassSettings(context),
+        shape: const LiquidRoundedRectangle(borderRadius: 100),
+        // The bar has no glass layer to share.
+        useOwnLayer: true,
+        width: double.infinity,
+        height: height,
+        // The buttons of a group have their own semantics and focus.
+        excludeFromSemantics: group,
+        canRequestFocus: !group,
+        // A wide group stretches less, like an iOS toolbar group.
+        stretch: group ? 0.15 : 0.5,
+        child: Padding(
+          padding: vertical ? EdgeInsets.zero : padding,
+          child: IconTheme.merge(
+            data: IconThemeData(color: foregroundColor, size: _kGlassIconSize),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: foregroundColor),
+              child: vertical ? Center(child: child) : child,
             ),
           ),
         ),
       ),
     );
+    // As wide as its content, within the width the bar gives it, or as wide as the controls of the
+    // vertical bar strip.
+    return vertical
+        ? SizedBox(width: GlassVerticalBarMetrics.controlExtent, child: capsule)
+        : IntrinsicWidth(child: capsule);
   }
 }
 
@@ -543,6 +668,10 @@ class const BottomBarButton({
     );
 
     if (_GlassBottomBarScope.isIn(context)) {
+      // In the vertical bar strip a button is its icon, its label only read out, like a native
+      // toolbar item there.
+      final vertical = BottomBar.isVertical(context);
+      final showLabel = this.showLabel && !vertical;
       final content = Row(
         mainAxisSize: MainAxisSize.min,
         // The badge sticks out to the right of the icon.
@@ -570,12 +699,18 @@ class const BottomBarButton({
       // slot as wide as the icon alone, or wider in a navigation group.
       final groupSlot = IconTheme.merge(
         data: IconThemeData(size: slotIconSize),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: badgeLabel == null ? (slotWidth - slotIconSize) / 2 : 12.0,
-          ),
-          child: Center(widthFactor: 1.0, child: badge),
-        ),
+        child: vertical
+            ? SizedBox(
+                width: GlassVerticalBarMetrics.controlExtent,
+                height: GlassVerticalBarMetrics.itemExtent,
+                child: Center(child: badge),
+              )
+            : Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: badgeLabel == null ? (slotWidth - slotIconSize) / 2 : 12.0,
+                ),
+                child: Center(widthFactor: 1.0, child: badge),
+              ),
       );
 
       return Semantics(

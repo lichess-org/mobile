@@ -78,55 +78,60 @@ class const BoardEditorScreen({super.key, final BoardEditorControllerParams? par
           ),
         ],
       ),
-      body: Center(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final aspectRatio = constraints.biggest.aspectRatio;
+      // Clear of a side inset, such as iPhone Duo's vertical bar strip.
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Center(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final aspectRatio = constraints.biggest.aspectRatio;
 
-            final isTablet = isTabletOrLarger(context);
-            // The board and the two piece menus (one square thick each) must fit along the main
-            // axis, so the board can take at most 8/10 of the longest side.
-            final maxBoardSize = math.min(
-              constraints.biggest.shortestSide,
-              constraints.biggest.longestSide * 8 / 10,
-            );
-            final boardSize = isTablet
-                ? maxBoardSize - kTabletBoardTableSidePadding * 2
-                : maxBoardSize;
+              final isTablet = isTabletOrLarger(context);
+              // The board and the two piece menus (one square thick each) must fit along the main
+              // axis, so the board can take at most 8/10 of the longest side.
+              final maxBoardSize = math.min(
+                constraints.biggest.shortestSide,
+                constraints.biggest.longestSide * 8 / 10,
+              );
+              final boardSize = isTablet
+                  ? maxBoardSize - kTabletBoardTableSidePadding * 2
+                  : maxBoardSize;
 
-            final direction = aspectRatio > 1 ? Axis.horizontal : Axis.vertical;
+              final direction = aspectRatio > 1 ? Axis.horizontal : Axis.vertical;
 
-            return Flex(
-              direction: direction,
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              mainAxisSize: MainAxisSize.max,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _PieceMenu(
-                  boardSize,
-                  params: params,
-                  direction: flipAxis(direction),
-                  side: boardEditorState.orientation.opposite,
-                  isTablet: isTablet,
-                ),
-                _BoardEditor(
-                  boardSize,
-                  params: params,
-                  orientation: boardEditorState.orientation,
-                  isTablet: isTablet,
-                  // unlockView is safe because chessground will never modify the pieces
-                  pieces: boardEditorState.pieces.unlockView,
-                ),
-                _PieceMenu(
-                  boardSize,
-                  params: params,
-                  direction: flipAxis(direction),
-                  side: boardEditorState.orientation,
-                  isTablet: isTablet,
-                ),
-              ],
-            );
-          },
+              return Flex(
+                direction: direction,
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                mainAxisSize: MainAxisSize.max,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  _PieceMenu(
+                    boardSize,
+                    params: params,
+                    direction: flipAxis(direction),
+                    side: boardEditorState.orientation.opposite,
+                    isTablet: isTablet,
+                  ),
+                  _BoardEditor(
+                    boardSize,
+                    params: params,
+                    orientation: boardEditorState.orientation,
+                    isTablet: isTablet,
+                    // unlockView is safe because chessground will never modify the pieces
+                    pieces: boardEditorState.pieces.unlockView,
+                  ),
+                  _PieceMenu(
+                    boardSize,
+                    params: params,
+                    direction: flipAxis(direction),
+                    side: boardEditorState.orientation,
+                    isTablet: isTablet,
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
       bottomNavigationBar: _BottomBar(params),

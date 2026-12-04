@@ -1,13 +1,21 @@
 import 'package:lichess_mobile/src/constants.dart';
+import 'package:lichess_mobile/src/widgets/bottom_bar.dart';
 import 'package:lichess_mobile/src/widgets/pockets.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Returns the estimated height of what is left after removing the height of the board from the screen.
-double estimateHeightMinusBoard(MediaQueryData mediaQuery) {
+///
+/// The board is as wide as the screen between its side insets (iPhone Duo's vertical bar strip).
+/// [bottomBarInStrip]: the bottom bar is in that strip, so it takes no height.
+double estimateHeightMinusBoard(MediaQueryData mediaQuery, {bool bottomBarInStrip = false}) {
   final size = mediaQuery.size;
   final viewPadding = mediaQuery.viewPadding;
-  final boardSize = size.width;
-  return size.height - viewPadding.vertical - boardSize - kToolbarHeight - kBottomBarHeight;
+  final boardSize = size.width - viewPadding.horizontal;
+  return size.height -
+      viewPadding.vertical -
+      boardSize -
+      kToolbarHeight -
+      (bottomBarInStrip ? 0.0 : kBottomBarHeight);
 }
 
 /// Returns the estimated height of what is left after removing the height of the board from the screen.
@@ -16,7 +24,10 @@ double estimateHeightMinusBoard(MediaQueryData mediaQuery) {
 double estimateHeightMinusBoardFromContext(BuildContext context) {
   // Use the top-level MediaQuery to ensure we get always the same `viewPadding` regardless of the context.
   final topLevelMediaQuery = MediaQueryData.fromView(View.of(context));
-  return estimateHeightMinusBoard(topLevelMediaQuery);
+  return estimateHeightMinusBoard(
+    topLevelMediaQuery,
+    bottomBarInStrip: BottomBar.isInVerticalBarStrip(context),
+  );
 }
 
 /// Returns true if the device has a short amount of vertical space on board screens.
