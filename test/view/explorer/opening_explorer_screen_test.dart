@@ -326,43 +326,11 @@ const lichessOpeningExplorerResponse = '''
 }
 ''';
 
-const playerOpeningExplorerResponse = '''
-{
-  "white": 1713,
-  "draws": 119,
-  "black": 1459,
-  "moves": [
-    {
-      "uci": "c2c4",
-      "san": "c4",
-      "averageOpponentRating": 1767,
-      "performance": 1796,
-      "white": 1691,
-      "draws": 116,
-      "black": 1432,
-      "game": null
-    }
-  ],
-  "recentGames": [
-    {
-      "uci": "e2e4",
-      "id": "RVb19S9O",
-      "winner": "white",
-      "speed": "bullet",
-      "mode": "rated",
-      "black": {
-        "name": "foo",
-        "rating": 1869
-      },
-      "white": {
-        "name": "baz",
-        "rating": 1912
-      },
-      "year": 2023,
-      "month": "2023-08"
-    }
-  ],
-  "opening": null,
-  "queuePosition": 0
-}
-''';
+const playerOpeningExplorerResponse =
+    '{"white":1713,"draws":119,"black":1459,'
+    '"moves":[{"uci":"c2c4","san":"c4","averageOpponentRating":1767,'
+    '"performance":1796,"white":1691,"draws":116,"black":1432,"game":null}],'
+    '"recentGames":[{"uci":"e2e4","id":"RVb19S9O","winner":"white",'
+    '"speed":"bullet","mode":"rated","black":{"name":"foo","rating":1869},'
+    '"white":{"name":"baz","rating":1912},"year":2023,"month":"2023-08"}],'
+    '"opening":null,"queuePosition":0}\n';
