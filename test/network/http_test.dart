@@ -257,6 +257,29 @@ void main() {
       }
     });
 
+    test('readNdJsonStream handles split lines and multiple lines per chunk', () async {
+      final container = await makeContainer(
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(() => FakeClient());
+          }),
+        },
+      );
+      final client = container.read(lichessClientProvider);
+
+      final splitStream = await client.readNdJsonStream(
+        Uri(path: '/will/return/split/ndjson'),
+        mapper: (json) => json['id'] as String,
+      );
+      expect(await splitStream.toList(), ['a', 'b']);
+
+      final coalescedStream = await client.readNdJsonStream(
+        Uri(path: '/will/return/coalesced/ndjson'),
+        mapper: (json) => json['id'] as String,
+      );
+      expect(await coalescedStream.toList(), ['a', 'b']);
+    });
+
     test('other methods do not throw on status code >= 400', () async {
       final container = await makeContainer(
         overrides: {
@@ -602,6 +625,18 @@ class FakeClient() extends http.BaseClient {
         return http.StreamedResponse(_streamBody('403'), 403);
       case '/will/return/204':
         return http.StreamedResponse(_streamBody('204'), 204);
+      case '/will/return/split/ndjson':
+        final body = utf8.encode('{"id":"a"}\n{"id":"b"}\n');
+        return http.StreamedResponse(
+          Stream<List<int>>.fromIterable([
+            body.sublist(0, 6),
+            body.sublist(6, 12),
+            body.sublist(12),
+          ]),
+          200,
+        );
+      case '/will/return/coalesced/ndjson':
+        return http.StreamedResponse(_streamBody('{"id":"a"}\n{"id":"b"}\n'), 200);
       case '/will/return/301':
         return http.StreamedResponse(_streamBody('301'), 301);
       default:
