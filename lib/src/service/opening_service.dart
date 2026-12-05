@@ -3,6 +3,7 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/db/openings_database.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
+import 'package:lichess_mobile/src/model/explorer/opening_name_key.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
@@ -75,7 +76,7 @@ class OpeningService(final Ref _ref) {
         pgnMoves: row['pgn']! as String,
         uciMoves: row['uci']! as String,
       );
-      final key = _openingKey(opening.name);
+      final key = openingNameKey(opening.name);
       final existing = openingsByKey[key];
       if (existing == null || existing.uciMoves.length >= opening.uciMoves.length) {
         openingsByKey[key] = opening;
@@ -130,10 +131,11 @@ int? _scoreOpening(_OpeningSearchQuery query, FullOpening opening) {
   final pgnLower = opening.pgnMoves.toLowerCase();
   final uciLower = opening.uciMoves.toLowerCase();
   final nameLower = opening.name.toLowerCase();
-  final key = _openingKey(opening.name);
+  final key = openingNameKey(opening.name);
   final keyLength = key.length;
   final openingTokens = <String>{
     ...key
+        .toLowerCase()
         .replaceAll('-', '_')
         .split('_')
         .where((token) => token.isNotEmpty && token != 'opening' && token != 'variation'),
@@ -172,13 +174,6 @@ int? _scoreOpening(_OpeningSearchQuery query, FullOpening opening) {
   final finalScore = score - keyLength;
   return finalScore > 0 ? finalScore : null;
 }
-
-String _openingKey(String name) => unorm
-    .nfd(name)
-    .replaceAll(RegExp('[\u0300-\u036f]'), '')
-    .replaceAll(RegExp(r'\s+'), '_')
-    .replaceAll(RegExp(r'[^\w-]+'), '')
-    .toLowerCase();
 
 int _moveCount(FullOpening opening) =>
     opening.uciMoves.trim().isEmpty ? 0 : opening.uciMoves.trim().split(RegExp(r'\s+')).length;
