@@ -191,17 +191,78 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
         .onUserMove(NormalMove(from: promotion.from, to: promotion.to, promotion: role));
   }
 
-  // [MODE AVEUGLE] AJOUT (promotion) : symbole affiché pour chaque pièce du sélecteur
-  // (contour pour les blancs, plein pour les noirs).
-  String _promotionGlyph(Role role, Side side) {
-    final white = side == Side.white;
-    return switch (role) {
-      Role.queen => white ? '♕' : '♛',
-      Role.rook => white ? '♖' : '♜',
-      Role.bishop => white ? '♗' : '♝',
-      Role.knight => white ? '♘' : '♞',
-      _ => '',
-    };
+  // [MODE AVEUGLE] AJOUT (promotion) : construit le sélecteur de promotion, comme celui du
+  // plateau normal : un fond assombri et une colonne de 4 pièces alignée sur la case d'arrivée.
+  Widget _buildBlindPromotionSelector(
+    BuildContext context,
+    NormalMove promotion,
+    double cell,
+  ) {
+    final state = ref.read(puzzleControllerProvider(widget.initialPuzzleContext));
+    // Le camp qui promeut (celui dont c'est le tour).
+    final side = state.currentPosition.turn;
+    final isWhiteView = widget.orientation == Side.white;
+
+    // Colonne et rangée de la case d'arrivée À L'ÉCRAN (l'orientation compte :
+    // plateau retourné = colonnes et rangées inversées).
+    final file = promotion.to.file;
+    final rank = promotion.to.rank;
+    final col = isWhiteView ? file : 7 - file;
+    final row = isWhiteView ? 7 - rank : rank;
+
+    // Si la case est en haut de l'écran, la colonne descend depuis elle ;
+    // sinon (bord du bas), elle remonte depuis elle.
+    final top = row == 0 ? 0.0 : (8 - 4) * cell;
+
+    // Mêmes images de pièces que le plateau (le jeu de pièces choisi dans les
+    // réglages du plateau).
+    final assets = widget.settings.pieceAssets;
+
+    // Ordre des pièces : la dame doit toujours être la plus proche du bord.
+    final roles = row == 0
+        ? const [Role.queen, Role.knight, Role.rook, Role.bishop]
+        // Bord du bas : on inverse pour que la dame reste près du bord.
+        : const [Role.bishop, Role.rook, Role.knight, Role.queen];
+
+    return Positioned.fill(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        // Toucher en dehors des pièces annule la promotion.
+        onTap: () => setState(() => _blindPromotion = null),
+        child: ColoredBox(
+          color: Colors.black54, // fond assombri
+          child: Stack(
+            children: [
+              Positioned(
+                left: col * cell,
+                top: top,
+                width: cell,
+                child: Column(
+                  children: [
+                    for (final role in roles)
+                      GestureDetector(
+                        // Le joueur a choisi : on envoie le coup complet au contrôleur.
+                        onTap: () => _onBlindPromotionChosen(role),
+                        child: Container(
+                          width: cell,
+                          height: cell,
+                          decoration: const BoxDecoration(
+                            color: Colors.white70, // cercle clair derrière chaque pièce
+                            shape: BoxShape.circle,
+                          ),
+                          child: Image(
+                            image: assets[Piece(color: side, role: role).kind]!,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -310,49 +371,10 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
                 onTapUp: (details) => _onBlindTap(details.localPosition),
               ),
             ),
-          // [MODE AVEUGLE] AJOUT (promotion) : sélecteur de pièce, par-dessus tout le reste.
-          // Le fond assombri capte les touches : toucher à côté des pièces annule la promotion.
+          // [MODE AVEUGLE] MODIFICATION (promotion) : sélecteur de pièce, par-dessus tout le reste.
+          // Il remplace l'ancien bloc (Card + Row + InkWell avec symboles Unicode).
           if (isBlind && _blindPromotion != null)
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _blindPromotion = null),
-                child: ColoredBox(
-                  color: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.5),
-                  child: Center(
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final role in const [
-                              Role.queen,
-                              Role.rook,
-                              Role.bishop,
-                              Role.knight,
-                            ])
-                              InkWell(
-                                onTap: () => _onBlindPromotionChosen(role),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8.0),
-                                  child: Text(
-                                    _promotionGlyph(
-                                      role,
-                                      ref.read(ctrlProvider).currentPosition.turn,
-                                    ),
-                                    style: TextStyle(fontSize: cell * 0.8),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            _buildBlindPromotionSelector(context, _blindPromotion!, cell),
         ],
       ),
     );
