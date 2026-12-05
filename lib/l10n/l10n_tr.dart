@@ -208,6 +208,26 @@ class AppLocalizationsTr extends AppLocalizations {
   String get mobileOpeningExplorerNotAvailableOffline => 'Açılış Kaşifi çevrimdışı kullanılamaz.';
 
   @override
+  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+
+  @override
+  String mobileOpeningNameSearchEco(String param) {
+    return 'ECO: $param';
+  }
+
+  @override
+  String get mobileOpeningNameTree => 'Browse openings';
+
+  @override
+  String get mobileOpeningNameTreeEmpty => 'No openings are available.';
+
+  @override
+  String get mobileOpeningNameTreeExpand => 'Expand';
+
+  @override
+  String get mobileOpeningNameTreeCollapse => 'Collapse';
+
+  @override
   String get mobileOrImportPgnFile => 'Veya bir PGN dosyası aktar';
 
   @override

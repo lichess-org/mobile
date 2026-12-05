@@ -208,6 +208,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mobileOpeningExplorerNotAvailableOffline => 'مستكشف الإفتتحيات غير متاح دون إتصال';
 
   @override
+  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+
+  @override
+  String mobileOpeningNameSearchEco(String param) {
+    return 'ECO: $param';
+  }
+
+  @override
+  String get mobileOpeningNameTree => 'Browse openings';
+
+  @override
+  String get mobileOpeningNameTreeEmpty => 'No openings are available.';
+
+  @override
+  String get mobileOpeningNameTreeExpand => 'Expand';
+
+  @override
+  String get mobileOpeningNameTreeCollapse => 'Collapse';
+
+  @override
   String get mobileOrImportPgnFile => 'أو استيراد ملف PGN';
 
   @override

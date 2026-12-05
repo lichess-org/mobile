@@ -100,6 +100,19 @@
   "mobileNotFollowingAnyUser": "You are not following any users.",
   "mobileOkButton": "OK",
   "mobileOpeningExplorerNotAvailableOffline": "Opening Explorer is not available offline.",
+  "mobileOpeningNameSearchHint": "Search openings by name, ECO, or moves",
+  "mobileOpeningNameSearchEco": "ECO: {param}",
+  "@mobileOpeningNameSearchEco": {
+    "placeholders": {
+      "param": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileOpeningNameTree": "Browse openings",
+  "mobileOpeningNameTreeEmpty": "No openings are available.",
+  "mobileOpeningNameTreeExpand": "Expand",
+  "mobileOpeningNameTreeCollapse": "Collapse",
   "mobileOrImportPgnFile": "Or import a PGN file",
   "mobileOverTheBoard": "Over the board",
   "mobilePasteFromClipboard": "Paste from clipboard",

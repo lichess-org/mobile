@@ -63,6 +63,12 @@
   <string name="notFollowingAnyUser" comment="This is shown in the list that contains user followed by the user. Displayed if the user does not follow any users.">You are not following any users.</string>
   <string name="okButton" comment="This is used in varius confirmations dialogs. Translation should be short." maxLength="10">OK</string>
   <string name="openingExplorerNotAvailableOffline" comment="Shown in the opening explorer when the device is offline.">Opening Explorer is not available offline.</string>
+  <string name="openingNameSearchHint" comment="Hint text in the opening catalogue search field.">Search openings by name, ECO, or moves</string>
+  <string name="openingNameSearchEco" comment="ECO code shown under an opening search result. %s is the opening ECO code.">ECO: %s</string>
+  <string name="openingNameTree" comment="Heading above the browsable opening-name hierarchy.">Browse openings</string>
+  <string name="openingNameTreeEmpty" comment="Empty state when the local opening catalogue has no entries.">No openings are available.</string>
+  <string name="openingNameTreeExpand" comment="Accessibility label for expanding an opening-name category.">Expand</string>
+  <string name="openingNameTreeCollapse" comment="Accessibility label for collapsing an opening-name category.">Collapse</string>
   <string name="orImportPgnFile" comment="Button text to import a PGN file from the device">Or import a PGN file</string>
   <string name="overTheBoard" comment="Used in the main play menu to launch the Over the board game mode.">Over the board</string>
   <string name="pasteFromClipboard" comment="Tooltip of the paste button in study chapter creation.">Paste from clipboard</string>

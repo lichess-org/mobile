@@ -64,6 +64,10 @@ class OpeningService(final Ref _ref) {
     return matches.take(_searchResultLimit).map((match) => match.opening).toIList();
   }
 
+  /// Returns the deduplicated opening catalogue used by search and the name tree.
+  Future<IList<FullOpening>> fetchCatalogue() async =>
+      (await (_catalogue ??= _loadCatalogue())).toIList();
+
   Future<List<FullOpening>> _loadCatalogue() async {
     final db = await _db;
     final rows = await db.query('openings', columns: const ['eco', 'name', 'pgn', 'uci', 'epd']);

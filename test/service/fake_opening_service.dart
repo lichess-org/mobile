@@ -14,4 +14,7 @@ class const FakeOpeningService({
 
   @override
   Future<IList<FullOpening>> searchOpenings(String query) => Future.value(const IList.empty());
+
+  @override
+  Future<IList<FullOpening>> fetchCatalogue() => Future.value(openings.values.toIList());
 }
