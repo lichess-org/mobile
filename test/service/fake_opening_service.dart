@@ -1,3 +1,4 @@
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/service/opening_service.dart';
 
@@ -10,4 +11,7 @@ class const FakeOpeningService({
     final epd = fen.split(' ').take(4).join(' ');
     return Future.value(openings[epd]);
   }
+
+  @override
+  Future<IList<FullOpening>> searchOpenings(String query) => Future.value(const IList.empty());
 }

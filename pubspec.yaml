@@ -83,6 +83,7 @@ dependencies:
   sqflite: ^2.4.5
   sqflite_common_ffi: ^2.4.5
   stream_transform: ^2.1.2
+  unorm_dart: ^0.3.3
   url_launcher: ^6.3.3
   visibility_detector: ^0.4.0+2
   wakelock_plus: ^1.8.2
