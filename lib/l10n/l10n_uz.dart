@@ -205,15 +205,21 @@ class AppLocalizationsUz extends AppLocalizations {
   String get mobileOkButton => 'OK';
 
   @override
-  String get mobileOpeningExplorerNotAvailableOffline => 'Oflayn rejimda debyutlar bazasi işlamaydi.';
+  String get mobileOpenNewAnalysis => 'Open in new analysis';
 
   @override
-  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+  String get mobileOpeningExplorerNotAvailableOffline => 'Oflayn rejimda debyutlar bazasi işlamaydi.';
 
   @override
   String mobileOpeningNameSearchEco(String param) {
     return 'ECO: $param';
   }
+
+  @override
+  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+
+  @override
+  String get mobileOpeningNameSearchInvalidOpening => 'Could not load this opening.';
 
   @override
   String get mobileOpeningNameTree => 'Browse openings';
@@ -333,6 +339,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get mobileRecentSearches => 'Oxirgi qidiruvlar';
+
+  @override
+  String get mobileReplaceCurrentAnalysis => 'Replace current analysis';
 
   @override
   String get mobileRemoveBookmark => 'Saqlanganlardan olib taşlaş';

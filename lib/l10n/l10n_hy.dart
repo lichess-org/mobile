@@ -205,15 +205,21 @@ class AppLocalizationsHy extends AppLocalizations {
   String get mobileOkButton => 'Լավ';
 
   @override
-  String get mobileOpeningExplorerNotAvailableOffline => 'Opening Explorer is not available offline.';
+  String get mobileOpenNewAnalysis => 'Open in new analysis';
 
   @override
-  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+  String get mobileOpeningExplorerNotAvailableOffline => 'Opening Explorer is not available offline.';
 
   @override
   String mobileOpeningNameSearchEco(String param) {
     return 'ECO: $param';
   }
+
+  @override
+  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+
+  @override
+  String get mobileOpeningNameSearchInvalidOpening => 'Could not load this opening.';
 
   @override
   String get mobileOpeningNameTree => 'Browse openings';
@@ -333,6 +339,9 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get mobileRecentSearches => 'Recent searches';
+
+  @override
+  String get mobileReplaceCurrentAnalysis => 'Replace current analysis';
 
   @override
   String get mobileRemoveBookmark => 'Remove bookmark';

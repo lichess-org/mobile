@@ -1,11 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lichess_mobile/src/model/analysis/analysis_controller.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
+import 'package:lichess_mobile/src/model/common/id.dart';
+import 'package:lichess_mobile/src/model/explorer/opening_line.dart';
 import 'package:lichess_mobile/src/model/explorer/opening_name_search.dart';
+import 'package:lichess_mobile/src/tab_navigation.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
+import 'package:lichess_mobile/src/view/analysis/analysis_screen.dart';
 import 'package:lichess_mobile/src/view/explorer/opening_tree_widget.dart';
+import 'package:lichess_mobile/src/widgets/adaptive_action_sheet.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:lichess_mobile/src/widgets/platform_search_bar.dart';
@@ -15,10 +21,10 @@ const _searchDebounceDuration = Duration(milliseconds: 250);
 const _maxSearchLength = 200;
 
 /// Search and browse the local opening catalogue.
-class const OpeningSearchScreen({required final void Function(FullOpening) onOpeningSelected})
+class const OpeningSearchScreen({required final AnalysisOptions analysisOptions})
     extends ConsumerStatefulWidget {
-  static Route<dynamic> buildRoute({required void Function(FullOpening) onOpeningSelected}) {
-    return buildScreenRoute(screen: OpeningSearchScreen(onOpeningSelected: onOpeningSelected));
+  static Route<dynamic> buildRoute({required AnalysisOptions analysisOptions}) {
+    return buildScreenRoute(screen: OpeningSearchScreen(analysisOptions: analysisOptions));
   }
 
   @override
@@ -62,6 +68,44 @@ class _OpeningSearchScreenState() extends ConsumerState<OpeningSearchScreen> {
     setState(() => _query = '');
   }
 
+  void _onOpeningSelected(FullOpening opening) {
+    late final OpeningLine line;
+    try {
+      line = .fromOpening(opening);
+    } on FormatException {
+      showSnackBar(context, context.l10n.mobileOpeningNameSearchInvalidOpening);
+      return;
+    }
+
+    final analysisOptions = AnalysisOptions.pgn(
+      id: StringId('opening-${opening.eco}-${DateTime.now().microsecondsSinceEpoch}'),
+      orientation: widget.analysisOptions.orientation,
+      pgn: line.pgn,
+      isComputerAnalysisAllowed: true,
+      variant: Variant.standard,
+    );
+    final analysisRoute = AnalysisScreen.buildRoute(analysisOptions);
+    showAdaptiveActionSheet<void>(
+      context: context,
+      title: Text(opening.name),
+      actions: [
+        if (widget.analysisOptions is! ActiveCorrespondenceGame)
+          BottomSheetAction(
+            makeLabel: (context) => Text(context.l10n.mobileReplaceCurrentAnalysis),
+            onPressed: () {
+              final navigator = Navigator.of(context);
+              navigator.pop();
+              navigator.pushReplacementHidingTabBar(analysisRoute);
+            },
+          ),
+        BottomSheetAction(
+          makeLabel: (context) => Text(context.l10n.mobileOpenNewAnalysis),
+          onPressed: () => Navigator.of(context).push(analysisRoute),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PlatformScaffold(
@@ -77,8 +121,8 @@ class _OpeningSearchScreenState() extends ConsumerState<OpeningSearchScreen> {
         centerTitle: false,
       ),
       body: _query.isEmpty
-          ? _OpeningTreeBody(onOpeningSelected: widget.onOpeningSelected)
-          : _OpeningSearchResults(query: _query, onOpeningSelected: widget.onOpeningSelected),
+          ? _OpeningTreeBody(onOpeningSelected: _onOpeningSelected)
+          : _OpeningSearchResults(query: _query, onOpeningSelected: _onOpeningSelected),
     );
   }
 }

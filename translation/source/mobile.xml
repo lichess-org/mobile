@@ -62,9 +62,11 @@
   <string name="noSearchResults" comment="This is shown when the search did not return any results.">No results</string>
   <string name="notFollowingAnyUser" comment="This is shown in the list that contains user followed by the user. Displayed if the user does not follow any users.">You are not following any users.</string>
   <string name="okButton" comment="This is used in varius confirmations dialogs. Translation should be short." maxLength="10">OK</string>
+  <string name="openNewAnalysis" comment="Action to open a selected opening in a separate analysis.">Open in new analysis</string>
   <string name="openingExplorerNotAvailableOffline" comment="Shown in the opening explorer when the device is offline.">Opening Explorer is not available offline.</string>
-  <string name="openingNameSearchHint" comment="Hint text in the opening catalogue search field.">Search openings by name, ECO, or moves</string>
   <string name="openingNameSearchEco" comment="ECO code shown under an opening search result. %s is the opening ECO code.">ECO: %s</string>
+  <string name="openingNameSearchHint" comment="Hint text in the opening catalogue search field.">Search openings by name, ECO, or moves</string>
+  <string name="openingNameSearchInvalidOpening" comment="Shown when an opening record has invalid moves or position data.">Could not load this opening.</string>
   <string name="openingNameTree" comment="Heading above the browsable opening-name hierarchy.">Browse openings</string>
   <string name="openingNameTreeEmpty" comment="Empty state when the local opening catalogue has no entries.">No openings are available.</string>
   <string name="openingNameTreeExpand" comment="Accessibility label for expanding an opening-name category.">Expand</string>
@@ -104,6 +106,7 @@
   <string name="puzzlesTab" comment="The tab in bottom navigation bar. Must be very short (10 characters max) to avoid ugly text shifting issues." maxLength="10">Puzzles</string>
   <string name="rateThisApp" comment="Settings screen entry that opens the app store listing.">Rate this app</string>
   <string name="recentSearches" comment="Title of the recent searches section in the search screen.">Recent searches</string>
+  <string name="replaceCurrentAnalysis" comment="Action to replace the current analysis with a selected opening.">Replace current analysis</string>
   <string name="removeBookmark" comment="Label of the action of removing a game bookmark. Used in various places of the app where the space is constrained so this should remain short (eg: don't translate as 'Remove game bookmark', keep the essential).">Remove bookmark</string>
   <string name="selectAStudy" comment="Screen title when choosing a study to add a PGN to.">Select a study</string>
   <string name="sendMeACode" comment="Button that requests an email login code on the email sign in screen.">Send me a code</string>

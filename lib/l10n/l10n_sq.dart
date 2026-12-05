@@ -205,15 +205,21 @@ class AppLocalizationsSq extends AppLocalizations {
   String get mobileOkButton => 'OK';
 
   @override
-  String get mobileOpeningExplorerNotAvailableOffline => 'Hapja e Explorer-it s’bëhet dot jashtë linje.';
+  String get mobileOpenNewAnalysis => 'Open in new analysis';
 
   @override
-  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+  String get mobileOpeningExplorerNotAvailableOffline => 'Hapja e Explorer-it s’bëhet dot jashtë linje.';
 
   @override
   String mobileOpeningNameSearchEco(String param) {
     return 'ECO: $param';
   }
+
+  @override
+  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+
+  @override
+  String get mobileOpeningNameSearchInvalidOpening => 'Could not load this opening.';
 
   @override
   String get mobileOpeningNameTree => 'Browse openings';
@@ -333,6 +339,9 @@ class AppLocalizationsSq extends AppLocalizations {
 
   @override
   String get mobileRecentSearches => 'Kërkime së fundi';
+
+  @override
+  String get mobileReplaceCurrentAnalysis => 'Replace current analysis';
 
   @override
   String get mobileRemoveBookmark => 'Hiqe faqerojtësin';

@@ -205,15 +205,21 @@ class AppLocalizationsRo extends AppLocalizations {
   String get mobileOkButton => 'OK';
 
   @override
-  String get mobileOpeningExplorerNotAvailableOffline => 'Exploratorul nu se poate deschide deconectat.';
+  String get mobileOpenNewAnalysis => 'Open in new analysis';
 
   @override
-  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+  String get mobileOpeningExplorerNotAvailableOffline => 'Exploratorul nu se poate deschide deconectat.';
 
   @override
   String mobileOpeningNameSearchEco(String param) {
     return 'ECO: $param';
   }
+
+  @override
+  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+
+  @override
+  String get mobileOpeningNameSearchInvalidOpening => 'Could not load this opening.';
 
   @override
   String get mobileOpeningNameTree => 'Browse openings';
@@ -333,6 +339,9 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get mobileRecentSearches => 'Căutări recente';
+
+  @override
+  String get mobileReplaceCurrentAnalysis => 'Replace current analysis';
 
   @override
   String get mobileRemoveBookmark => 'Șterge marcajul';

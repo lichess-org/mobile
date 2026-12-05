@@ -205,15 +205,21 @@ class AppLocalizationsEl extends AppLocalizations {
   String get mobileOkButton => 'ΟΚ';
 
   @override
-  String get mobileOpeningExplorerNotAvailableOffline => 'Ο εξερευνητής ανοιγμάτων δεν είναι διαθέσιμος εκτός σύνδεσης.';
+  String get mobileOpenNewAnalysis => 'Open in new analysis';
 
   @override
-  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+  String get mobileOpeningExplorerNotAvailableOffline => 'Ο εξερευνητής ανοιγμάτων δεν είναι διαθέσιμος εκτός σύνδεσης.';
 
   @override
   String mobileOpeningNameSearchEco(String param) {
     return 'ECO: $param';
   }
+
+  @override
+  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+
+  @override
+  String get mobileOpeningNameSearchInvalidOpening => 'Could not load this opening.';
 
   @override
   String get mobileOpeningNameTree => 'Browse openings';
@@ -333,6 +339,9 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get mobileRecentSearches => 'Πρόσφατες αναζητήσεις';
+
+  @override
+  String get mobileReplaceCurrentAnalysis => 'Replace current analysis';
 
   @override
   String get mobileRemoveBookmark => 'Διαγραφή σελιδοδείκτη';

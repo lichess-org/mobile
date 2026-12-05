@@ -99,8 +99,8 @@
   "mobileNoSearchResults": "No results",
   "mobileNotFollowingAnyUser": "You are not following any users.",
   "mobileOkButton": "OK",
+  "mobileOpenNewAnalysis": "Open in new analysis",
   "mobileOpeningExplorerNotAvailableOffline": "Opening Explorer is not available offline.",
-  "mobileOpeningNameSearchHint": "Search openings by name, ECO, or moves",
   "mobileOpeningNameSearchEco": "ECO: {param}",
   "@mobileOpeningNameSearchEco": {
     "placeholders": {
@@ -109,6 +109,8 @@
       }
     }
   },
+  "mobileOpeningNameSearchHint": "Search openings by name, ECO, or moves",
+  "mobileOpeningNameSearchInvalidOpening": "Could not load this opening.",
   "mobileOpeningNameTree": "Browse openings",
   "mobileOpeningNameTreeEmpty": "No openings are available.",
   "mobileOpeningNameTreeExpand": "Expand",
@@ -155,6 +157,7 @@
   "mobilePuzzlesTab": "Puzzles",
   "mobileRateThisApp": "Rate this app",
   "mobileRecentSearches": "Recent searches",
+  "mobileReplaceCurrentAnalysis": "Replace current analysis",
   "mobileRemoveBookmark": "Remove bookmark",
   "mobileSelectAStudy": "Select a study",
   "mobileSendMeACode": "Send me a code",

@@ -29,6 +29,7 @@ import 'package:lichess_mobile/src/view/engine/engine_button.dart';
 import 'package:lichess_mobile/src/view/engine/engine_gauge.dart';
 import 'package:lichess_mobile/src/view/engine/engine_lines.dart';
 import 'package:lichess_mobile/src/view/explorer/explorer_view.dart';
+import 'package:lichess_mobile/src/view/explorer/opening_search_screen.dart';
 import 'package:lichess_mobile/src/view/game/exported_game_title.dart';
 import 'package:lichess_mobile/src/view/game/game_common_widgets.dart';
 import 'package:lichess_mobile/src/view/study/add_pgn_to_study_screen.dart';
@@ -138,6 +139,14 @@ class _AnalysisScreenState() extends ConsumerState<_AnalysisScreen> {
             null => const ExportedGameTitleLoading(),
           },
           actions: [
+            if (value != null)
+              IconButton(
+                tooltip: context.l10n.searchSearch,
+                icon: const Icon(Icons.search),
+                onPressed: () =>
+                    Navigator.of(context)
+                        .push(OpeningSearchScreen.buildRoute(analysisOptions: widget.options)),
+              ),
             if (value != null)
               ContextMenuIconButton(
                 icon: const Icon(Icons.more_horiz),
