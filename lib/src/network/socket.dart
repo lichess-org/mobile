@@ -854,7 +854,29 @@ class SocketPool(
   @visibleForTesting
   void onAppHidden() {
     _isAppInBackground = true;
+    _scheduleCloseInBackground();
+  }
+
+  bool _keepAliveInBackground = false;
+
+  bool get keepAliveInBackground => _keepAliveInBackground;
+
+  /// Whether to keep the socket open while the app is in the background, e.g. while the game is
+  /// shown in a Picture in Picture window. Once unset in the background, the socket is closed after
+  /// [kDisconnectOnBackgroundTimeout].
+  set keepAliveInBackground(bool value) {
+    if (value == _keepAliveInBackground) return;
+    _keepAliveInBackground = value;
+    if (value) {
+      _closeInBackgroundTimer?.cancel();
+    } else if (_isAppInBackground) {
+      _scheduleCloseInBackground();
+    }
+  }
+
+  void _scheduleCloseInBackground() {
     _closeInBackgroundTimer?.cancel();
+    if (_keepAliveInBackground) return;
     _closeInBackgroundTimer = Timer(kDisconnectOnBackgroundTimeout, () {
       _logger.info(
         'App is in background for ${kDisconnectOnBackgroundTimeout.inMinutes}m, closing socket.',

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast_analysis_controller.dart';
+import 'package:lichess_mobile/src/model/broadcast/broadcast_picture_in_picture.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast_preferences.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast_repository.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
@@ -242,6 +243,8 @@ class const _Body(
 }) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Shows the game in the iOS Picture in Picture window when the app goes to the background.
+    ref.watch(broadcastPictureInPictureProvider((roundId: roundId, gameId: gameId)));
     switch (ref.watch(broadcastAnalysisControllerProvider((roundId: roundId, gameId: gameId)))) {
       case AsyncValue(value: final state?, hasValue: true):
         final broadcastPrefs = ref.watch(broadcastPreferencesProvider);
