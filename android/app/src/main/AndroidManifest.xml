@@ -188,8 +188,6 @@
             <meta-data
               android:name="android.appwidget.provider"
               android:resource="@xml/widget_daily_puzzle_info"/>
-<<<<<<< HEAD
-=======
         </receiver>
 
 
@@ -203,7 +201,6 @@
           <meta-data
             android:name="android.appwidget.provider"
             android:resource="@xml/widget_community"/>
->>>>>>> cdfab292d646498f084b86f649cd76fe6d353254
         </receiver>
 
         <!-- Don't delete the meta-data below.

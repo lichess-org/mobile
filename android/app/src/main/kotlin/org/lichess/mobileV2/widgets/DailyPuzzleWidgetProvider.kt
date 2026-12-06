@@ -48,6 +48,14 @@ class DailyPuzzleWidgetProvider : AppWidgetProvider() {
     val lastMove: String
   )
 
+  private data class BoardTheme(
+    val lightSquare: Int,
+    val darkSquare: Int,
+    val lastMove: Int,
+    val boardImage: String?,
+    val pieceAssets: Map<String, String>,
+  )
+
   // Since Android 15 the system cuts the network of an app idling in the background, and gives it
   // back only shortly after a broadcast wakes it up. An update that comes in before that fails
   // right away with an UnknownHostException, so retry it a few times before giving up.
@@ -63,6 +71,24 @@ class DailyPuzzleWidgetProvider : AppWidgetProvider() {
         attempt++
       }
     }
+  }
+
+  private fun readBoardTheme(context: Context): BoardTheme {
+    val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+    fun color(key: String, default: Int) = (prefs.all[key] as? Number)?.toInt() ?: default
+
+    val pieceAssets = prefs.getString("pieceAssets", null)?.let { json ->
+      val obj = JSONObject(json)
+      obj.keys().asSequence().associateWith { obj.getString(it) }
+    } ?: emptyMap()
+
+    return BoardTheme(
+      lightSquare = color("lightSquare", 0xFFF0D9B6.toInt()),
+      darkSquare = color("darkSquare", 0xFFB58863.toInt()),
+      lastMove = color("lastMove", 0x809CC700.toInt()),
+      boardImage = prefs.getString("boardImage", null),
+      pieceAssets = pieceAssets
+    )
   }
 
   // Throws on network, HTTP or JSON errors: there is always a daily puzzle, so a failure is an
@@ -201,7 +227,14 @@ class DailyPuzzleWidgetProvider : AppWidgetProvider() {
       val cornerRadiusPx = (12 * context.resources.displayMetrics.density).toInt()
       val boardSizePx = boardSizePx(context, appWidgetManager.getAppWidgetOptions(appWidgetId))
 
-      val boardBitmap = getBoardBitmap(context, boardSizePx, puzzle.fen, puzzle.lastMove)
+      val theme = readBoardTheme(context)
+      val drawStart = System.nanoTime()
+      val boardBitmap = getBoardBitmap(context,theme, boardSizePx, puzzle.fen, puzzle.lastMove)
+      Log.d(
+        "DailyPuzzleWidget",
+        "PoC: board in ${(System.nanoTime() - drawStart) / 1_000_000} ms " +
+        "(boardImage=${theme.boardImage}, pieces=${theme.pieceAssets.size}"
+      )
       val roundBoard = getRoundedCornerBitmap(boardBitmap, cornerRadiusPx)
       boardBitmap.recycle()
       remoteViews.setImageViewBitmap(R.id.puzzle_board_image, roundBoard)
@@ -250,10 +283,33 @@ class DailyPuzzleWidgetProvider : AppWidgetProvider() {
     return setOf(lastMove.substring(0, 2), lastMove.substring(2, 4))
   }
 
-  private fun getPieceBitmap(context: Context, piece : Char): Bitmap?{
+  private fun loadFlutterAsset(context: Context, keyName: String): Bitmap? =
+    try {
+    context.assets.open("flutter_assets/$keyName").use { BitmapFactory.decodeStream(it) }
+  } catch (e: Exception){
+    Log.e("DailyPuzzleWidget", "Missing Flutter assets: $keyName", e)
+      null
+  }
+
+  private fun pieceKindName(piece: Char): String {
+    val color = if (piece.isUpperCase()) "white" else "black"
+    val kind = when (piece.lowercaseChar()) {
+      'k' -> "King"
+      'q' -> "Queen"
+      'r' -> "Rook"
+      'b' -> "Bishop"
+      'n' -> "Knight"
+      else -> "Pawn"
+    }
+    return color +kind
+  }
+
+  private fun getPieceBitmap(context: Context, theme: BoardTheme, piece: Char): Bitmap? {
+    theme.pieceAssets[pieceKindName(piece)]?.let { keyName ->
+      return loadFlutterAsset(context, keyName)
+    }
     val color = if(piece.isUpperCase()) "w" else "b"
-    val kind = piece.lowercaseChar()
-    val name = "piece_cburnett_$color$kind"
+    val name = "piece_cburnett_$color${piece.lowercaseChar()}"
     val resId = context.resources.getIdentifier(name, "drawable", context.packageName)
 
     if (resId == 0){
@@ -262,6 +318,7 @@ class DailyPuzzleWidgetProvider : AppWidgetProvider() {
     }
     return BitmapFactory.decodeResource(context.resources, resId)
   }
+
 
   // Side of the board in pixels: the largest multiple of 8 that fits in the widget once the
   // layout's padding, header and board margin are taken out.
@@ -294,6 +351,7 @@ class DailyPuzzleWidgetProvider : AppWidgetProvider() {
 
   private fun getBoardBitmap(
     context : Context,
+    theme: BoardTheme,
     boardSizePx : Int,
     fen : String,
     lastMove: String,
@@ -303,15 +361,23 @@ class DailyPuzzleWidgetProvider : AppWidgetProvider() {
     val canvas = Canvas(bitmap)
 
     val sqrSize = boardSizePx / 8
-    val lightPaint = Paint().apply { color = Color.parseColor("#F0D9B6")}
-    val darkPaint = Paint().apply { color = Color.parseColor("#B58863")}
-    val highlightedPaint = Paint().apply { color = Color.parseColor("#809CC700")}
+    val lightPaint = Paint().apply { color = theme.lightSquare }
+    val darkPaint = Paint().apply { color = theme.darkSquare }
+    val highlightedPaint = Paint().apply { color = theme.lastMove }
+
+    val boardImage = theme.boardImage?.let { loadFlutterAsset(context, it) }
+    if (boardImage != null){
+      canvas.drawBitmap(
+        boardImage, null, Rect(0, 0, boardSizePx, boardSizePx), Paint(Paint.FILTER_BITMAP_FLAG)
+      )
+      boardImage.recycle()
+    }
 
 
     val highlighted = highlightedSquare(lastMove)
     val boardData = parseFen(fen)
     val piecesInFen = boardData.flatten().filterNotNull().toSet()
-    val pieceBitmap = piecesInFen.associateWith { getPieceBitmap(context, it) }
+    val pieceBitmap = piecesInFen.associateWith { getPieceBitmap(context,theme, it) }
     val isWhiteToMove = fen.split(" ").getOrNull(1) == "w"
     val flipped = !isWhiteToMove
 
@@ -327,7 +393,9 @@ class DailyPuzzleWidgetProvider : AppWidgetProvider() {
         val piece = boardData.getOrNull(rankIndex)?.getOrNull(fileIndex)
         val name = sqrName(rankIndex, fileIndex)
 
-        canvas.drawRect(sqrRect, if (isLight) lightPaint else darkPaint)
+        if(boardImage == null){
+          canvas.drawRect(sqrRect, if (isLight) lightPaint else darkPaint)
+        }
 
         if(highlighted.contains(name)){
           canvas.drawRect(sqrRect, highlightedPaint)
