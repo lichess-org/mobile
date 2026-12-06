@@ -205,7 +205,33 @@ class AppLocalizationsSk extends AppLocalizations {
   String get mobileOkButton => 'OK';
 
   @override
+  String get mobileOpenNewAnalysis => 'Open in new analysis';
+
+  @override
   String get mobileOpeningExplorerNotAvailableOffline => 'Prieskumník otvorení nie je k dispozícii v režime offline.';
+
+  @override
+  String mobileOpeningNameSearchEco(String param) {
+    return 'ECO: $param';
+  }
+
+  @override
+  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+
+  @override
+  String get mobileOpeningNameSearchInvalidOpening => 'Could not load this opening.';
+
+  @override
+  String get mobileOpeningNameTree => 'Browse openings';
+
+  @override
+  String get mobileOpeningNameTreeEmpty => 'No openings are available.';
+
+  @override
+  String get mobileOpeningNameTreeExpand => 'Expand';
+
+  @override
+  String get mobileOpeningNameTreeCollapse => 'Collapse';
 
   @override
   String get mobileOrImportPgnFile => 'Alebo nahrajte súbor PGN';
@@ -313,6 +339,9 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get mobileRecentSearches => 'Posledné vyhľadávania';
+
+  @override
+  String get mobileReplaceCurrentAnalysis => 'Replace current analysis';
 
   @override
   String get mobileRemoveBookmark => 'Odstrániť záložku';

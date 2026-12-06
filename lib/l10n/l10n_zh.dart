@@ -205,7 +205,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileOkButton => '确定';
 
   @override
+  String get mobileOpenNewAnalysis => 'Open in new analysis';
+
+  @override
   String get mobileOpeningExplorerNotAvailableOffline => '离线状态下无法使用开局探索器';
+
+  @override
+  String mobileOpeningNameSearchEco(String param) {
+    return 'ECO: $param';
+  }
+
+  @override
+  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+
+  @override
+  String get mobileOpeningNameSearchInvalidOpening => 'Could not load this opening.';
+
+  @override
+  String get mobileOpeningNameTree => 'Browse openings';
+
+  @override
+  String get mobileOpeningNameTreeEmpty => 'No openings are available.';
+
+  @override
+  String get mobileOpeningNameTreeExpand => 'Expand';
+
+  @override
+  String get mobileOpeningNameTreeCollapse => 'Collapse';
 
   @override
   String get mobileOrImportPgnFile => '或者导入 PGN 文件';
@@ -313,6 +339,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mobileRecentSearches => '最近搜索';
+
+  @override
+  String get mobileReplaceCurrentAnalysis => 'Replace current analysis';
 
   @override
   String get mobileRemoveBookmark => '移除书签';

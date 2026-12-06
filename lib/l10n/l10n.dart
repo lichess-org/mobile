@@ -568,11 +568,59 @@ abstract class AppLocalizations {
   /// **'OK'**
   String get mobileOkButton;
 
+  /// No description provided for @mobileOpenNewAnalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in new analysis'**
+  String get mobileOpenNewAnalysis;
+
   /// No description provided for @mobileOpeningExplorerNotAvailableOffline.
   ///
   /// In en, this message translates to:
   /// **'Opening Explorer is not available offline.'**
   String get mobileOpeningExplorerNotAvailableOffline;
+
+  /// No description provided for @mobileOpeningNameSearchEco.
+  ///
+  /// In en, this message translates to:
+  /// **'ECO: {param}'**
+  String mobileOpeningNameSearchEco(String param);
+
+  /// No description provided for @mobileOpeningNameSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search openings by name, ECO, or moves'**
+  String get mobileOpeningNameSearchHint;
+
+  /// No description provided for @mobileOpeningNameSearchInvalidOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this opening.'**
+  String get mobileOpeningNameSearchInvalidOpening;
+
+  /// No description provided for @mobileOpeningNameTree.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse openings'**
+  String get mobileOpeningNameTree;
+
+  /// No description provided for @mobileOpeningNameTreeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No openings are available.'**
+  String get mobileOpeningNameTreeEmpty;
+
+  /// No description provided for @mobileOpeningNameTreeExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand'**
+  String get mobileOpeningNameTreeExpand;
+
+  /// No description provided for @mobileOpeningNameTreeCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get mobileOpeningNameTreeCollapse;
 
   /// No description provided for @mobileOrImportPgnFile.
   ///
@@ -783,6 +831,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recent searches'**
   String get mobileRecentSearches;
+
+  /// No description provided for @mobileReplaceCurrentAnalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace current analysis'**
+  String get mobileReplaceCurrentAnalysis;
 
   /// No description provided for @mobileRemoveBookmark.
   ///

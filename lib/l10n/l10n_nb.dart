@@ -205,7 +205,33 @@ class AppLocalizationsNb extends AppLocalizations {
   String get mobileOkButton => 'OK';
 
   @override
+  String get mobileOpenNewAnalysis => 'Open in new analysis';
+
+  @override
   String get mobileOpeningExplorerNotAvailableOffline => 'Åpningsutforskeren krever nett.';
+
+  @override
+  String mobileOpeningNameSearchEco(String param) {
+    return 'ECO: $param';
+  }
+
+  @override
+  String get mobileOpeningNameSearchHint => 'Search openings by name, ECO, or moves';
+
+  @override
+  String get mobileOpeningNameSearchInvalidOpening => 'Could not load this opening.';
+
+  @override
+  String get mobileOpeningNameTree => 'Browse openings';
+
+  @override
+  String get mobileOpeningNameTreeEmpty => 'No openings are available.';
+
+  @override
+  String get mobileOpeningNameTreeExpand => 'Expand';
+
+  @override
+  String get mobileOpeningNameTreeCollapse => 'Collapse';
 
   @override
   String get mobileOrImportPgnFile => 'Eller importer en PGN-fil';
@@ -313,6 +339,9 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get mobileRecentSearches => 'Nylige søk';
+
+  @override
+  String get mobileReplaceCurrentAnalysis => 'Replace current analysis';
 
   @override
   String get mobileRemoveBookmark => 'Fjern bokmerke';

@@ -16,6 +16,7 @@ import 'package:lichess_mobile/src/view/analysis/analysis_share_screen.dart';
 import 'package:lichess_mobile/src/view/analysis/game_analysis_board.dart';
 import 'package:lichess_mobile/src/view/explorer/opening_explorer_settings.dart';
 import 'package:lichess_mobile/src/view/explorer/opening_explorer_view.dart';
+import 'package:lichess_mobile/src/view/explorer/opening_search_screen.dart';
 import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
 import 'package:lichess_mobile/src/widgets/bottom_bar.dart';
 import 'package:lichess_mobile/src/widgets/buttons.dart';
@@ -48,6 +49,13 @@ class const OpeningExplorerScreen({required final AnalysisOptions options}) exte
         appBar: PlatformAppBar(
           title: Text(context.l10n.openingExplorer),
           actions: [
+            IconButton(
+              tooltip: context.l10n.searchSearch,
+              icon: const Icon(Icons.search),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .push(OpeningSearchScreen.buildRoute(analysisOptions: options)),
+            ),
             ContextMenuIconButton(
               semanticsLabel: context.l10n.mobileShare,
               icon: const PlatformShareIcon(),
