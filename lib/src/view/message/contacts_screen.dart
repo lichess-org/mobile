@@ -56,7 +56,9 @@ class _ContactsScreenState() extends ConsumerState<ContactsScreen> {
   }
 
   Future<void> pushConversationScreen(LightUser user) async {
-    await Navigator.of(context).pushHidingTabBar(ConversationScreen.buildRoute(user: user));
+    await Navigator.of(context)
+        .pushHidingTabBarOrInSheet(ConversationScreen.buildRoute(user: user));
+    if (!mounted) return;
     ref.invalidate(contactsProvider);
     ref.read(messageSearchQueryProvider.notifier).state = '';
     controller.clear();

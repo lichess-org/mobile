@@ -302,6 +302,48 @@ void main() {
       expect(find.text('Show'), findsOneWidget);
     });
 
+    testWidgets(
+      'pushHidingTabBarOrInSheet pushes the screen in the sheet',
+      variant: kPlatformVariant,
+      (tester) async {
+        await _showNavigationSheet(
+          tester,
+          body: (context) => ListView(
+            children: [
+              ListTile(
+                title: const Text('Inbox'),
+                onTap: () => Navigator.of(context).pushHidingTabBarOrInSheet(
+                  buildScreenRoute<void>(
+                    screen: const PlatformScaffold(
+                      appBar: PlatformAppBar(title: Text('Conversation')),
+                      body: Center(child: Text('Conversation body')),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+        await tester.tap(find.text('Inbox'));
+        await tester.pumpAndSettle();
+
+        // Pushed in the sheet, which stays open.
+        expect(
+          find.descendant(of: find.byType(BottomSheet), matching: find.text('Conversation body')),
+          findsOneWidget,
+        );
+
+        // Popping it goes back to the page below, still in the sheet.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Conversation body'), findsNothing);
+        expect(
+          find.descendant(of: find.byType(BottomSheet), matching: find.text('Inbox')),
+          findsOneWidget,
+        );
+      },
+    );
+
     testWidgets('the system back pops the pages before the sheet', (tester) async {
       await showSheetWithSecondPage(tester);
       await pushSecond(tester);

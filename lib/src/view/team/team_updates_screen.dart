@@ -132,9 +132,10 @@ class const _ChannelsList({required final IList<TeamUpdatesByTeam> teams}) exten
                 ? Badge.count(count: entry.unread)
                 : null,
             onTap: () async {
-              await Navigator.of(context).pushHidingTabBar(
+              await Navigator.of(context).pushHidingTabBarOrInSheet(
                 TeamChannelScreen.buildRoute(teamId: entry.team.id, initialTeam: entry.team),
               );
+              if (!context.mounted) return;
               ref.invalidate(teamUpdatesProvider);
             },
           );
