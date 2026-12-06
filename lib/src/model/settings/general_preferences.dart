@@ -56,6 +56,10 @@ class GeneralPreferencesNotifier()
     return save(state.copyWith(masterVolume: volume));
   }
 
+  Future<void> setSocketRouting(SocketRouting socketRouting) {
+    return save(state.copyWith(socketRouting: socketRouting));
+  }
+
   Future<void> toggleSystemColors() {
     final newState = state.copyWith(systemColors: !state.systemColors);
     return Future.wait([
@@ -99,6 +103,10 @@ sealed class const GeneralPrefs._() with _$GeneralPrefs implements Serializable 
     /// Background color theme (boolean value is not used)
     (BackgroundColor, bool)? backgroundColor,
     @BackgroundImageConverter() BackgroundImage? backgroundImage,
+
+    /// How the app reaches the lichess websocket servers.
+    @JsonKey(unknownEnumValue: SocketRouting.direct, defaultValue: SocketRouting.direct)
+    required SocketRouting socketRouting,
   }) = _GeneralPrefs;
 
   static const defaults = GeneralPrefs(
@@ -107,6 +115,7 @@ sealed class const GeneralPrefs._() with _$GeneralPrefs implements Serializable 
     soundTheme: SoundTheme.standard,
     masterVolume: 0.8,
     systemColors: true,
+    socketRouting: .direct,
   );
 
   factory fromJson(Map<String, dynamic> json) {
@@ -114,6 +123,16 @@ sealed class const GeneralPrefs._() with _$GeneralPrefs implements Serializable 
   }
 
   bool get isForcedDarkMode => backgroundColor != null || backgroundImage != null;
+}
+
+/// How the app reaches the lichess websocket servers: the website's "Network" preference.
+enum SocketRouting() {
+  /// Straight to the lichess servers.
+  direct,
+
+  /// Through the Content Delivery Network, for networks where the direct route is blocked or
+  /// unreliable.
+  cdn,
 }
 
 /// Describes the background theme of the app.
@@ -199,10 +218,17 @@ sealed class const BackgroundImage._() with _$BackgroundImage {
   );
 
   /// Generate a base [ThemeData] from the seed color.
-  static ThemeData getTheme(Color seedColor) => ThemeData.from(
-    colorScheme: ColorScheme.fromSeed(seedColor: seedColor, brightness: Brightness.dark),
-    textTheme: defaultTargetPlatform == TargetPlatform.iOS ? kCupertinoDefaultTextTheme : null,
-  );
+  ///
+  /// On iOS, the primary color is the iOS accent one, see [makeIOSAccentColorScheme].
+  static ThemeData getTheme(Color seedColor) {
+    final isIOS = defaultTargetPlatform == TargetPlatform.iOS;
+    return ThemeData.from(
+      colorScheme: isIOS
+          ? makeIOSAccentColorScheme(seedColor: seedColor, brightness: .dark)
+          : ColorScheme.fromSeed(seedColor: seedColor, brightness: Brightness.dark),
+      textTheme: isIOS ? kCupertinoDefaultTextTheme : null,
+    );
+  }
 
   /// The base theme for the background image.
   ThemeData get baseTheme => getTheme(seedColor);

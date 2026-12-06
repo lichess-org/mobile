@@ -322,6 +322,12 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get mobileClearButton;
 
+  /// No description provided for @mobileClearMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear moves'**
+  String get mobileClearMoves;
+
   /// No description provided for @mobileCodeExpiresMessage.
   ///
   /// In en, this message translates to:
@@ -1444,6 +1450,18 @@ abstract class AppLocalizations {
   /// **'New Team Battle'**
   String get arenaNewTeamBattle;
 
+  /// No description provided for @arenaStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date'**
+  String get arenaStartDate;
+
+  /// No description provided for @arenaEntryConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry conditions'**
+  String get arenaEntryConditions;
+
   /// No description provided for @arenaCustomStartDate.
   ///
   /// In en, this message translates to:
@@ -1660,6 +1678,18 @@ abstract class AppLocalizations {
   /// **'Leagues & Streamer Battles'**
   String get arenaLeaguesAndStreamerBattles;
 
+  /// No description provided for @arenaAllowBotAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow bot accounts'**
+  String get arenaAllowBotAccounts;
+
+  /// No description provided for @arenaAllowBotAccountsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Let <a href=\'{param}\' target=\'_blank\'>bots</a> join the tournament and play with their engines. This often repels human players.'**
+  String arenaAllowBotAccountsDescription(String param);
+
   /// No description provided for @arenaDrawingWithinNbMoves.
   ///
   /// In en, this message translates to:
@@ -1815,6 +1845,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download all rounds'**
   String get broadcastDownloadAllRounds;
+
+  /// No description provided for @broadcastShareThisBroadcastByUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this broadcast by URL'**
+  String get broadcastShareThisBroadcastByUrl;
+
+  /// No description provided for @broadcastDownloadPgn.
+  ///
+  /// In en, this message translates to:
+  /// **'Download PGN'**
+  String get broadcastDownloadPgn;
 
   /// No description provided for @broadcastResetRound.
   ///
@@ -2289,6 +2331,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'U{param}'**
   String broadcastUnderXEloTournament(String param);
+
+  /// No description provided for @broadcastMentionPositionInChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Mention this position in chat'**
+  String get broadcastMentionPositionInChat;
 
   /// No description provided for @broadcastNbBroadcasts.
   ///
@@ -4423,7 +4471,7 @@ abstract class AppLocalizations {
   /// No description provided for @preferencesExplainPromoteToQueenAutomatically.
   ///
   /// In en, this message translates to:
-  /// **'Hold the <ctrl> key while promoting to temporarily disable auto-promotion'**
+  /// **'Hold the ctrl key while promoting to temporarily disable auto-promotion'**
   String get preferencesExplainPromoteToQueenAutomatically;
 
   /// No description provided for @preferencesWhenPremoving.
@@ -4449,12 +4497,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move confirmation'**
   String get preferencesMoveConfirmation;
-
-  /// No description provided for @preferencesMultipleChoices.
-  ///
-  /// In en, this message translates to:
-  /// **'Multiple choices. '**
-  String get preferencesMultipleChoices;
 
   /// No description provided for @preferencesExplainCanThenBeTemporarilyDisabled.
   ///
@@ -6249,12 +6291,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I understand that deleted accounts aren\'t recoverable'**
   String get settingsDeleteAccountConfirmText;
-
-  /// No description provided for @gameSetup.
-  ///
-  /// In en, this message translates to:
-  /// **'Game setup'**
-  String get gameSetup;
 
   /// No description provided for @challengeAFriend.
   ///
@@ -8206,6 +8242,12 @@ abstract class AppLocalizations {
   /// **'Or upload a PGN file'**
   String get orUploadPgnFile;
 
+  /// No description provided for @selectImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select image'**
+  String get selectImage;
+
   /// No description provided for @continueFromHere.
   ///
   /// In en, this message translates to:
@@ -8529,6 +8571,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resume'**
   String get resume;
+
+  /// No description provided for @stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stop;
 
   /// No description provided for @youArePlaying.
   ///
@@ -9589,7 +9637,7 @@ abstract class AppLocalizations {
   /// No description provided for @lichessUpdates.
   ///
   /// In en, this message translates to:
-  /// **'Lichess updates'**
+  /// **'Lichess feed'**
   String get lichessUpdates;
 
   /// No description provided for @contribute.
@@ -10432,6 +10480,18 @@ abstract class AppLocalizations {
   /// **'Piece set'**
   String get pieceSet;
 
+  /// No description provided for @showLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get showLess;
+
+  /// No description provided for @showMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get showMore;
+
   /// No description provided for @embedInYourWebsite.
   ///
   /// In en, this message translates to:
@@ -11230,6 +11290,18 @@ abstract class AppLocalizations {
   /// **'Minimum rated games'**
   String get minimumRatedGames;
 
+  /// No description provided for @minimumAccountAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum account age'**
+  String get minimumAccountAge;
+
+  /// No description provided for @titledPlayersBypassRestriction.
+  ///
+  /// In en, this message translates to:
+  /// **'Titled players bypass this restriction.'**
+  String get titledPlayersBypassRestriction;
+
   /// No description provided for @minimumRating.
   ///
   /// In en, this message translates to:
@@ -11553,6 +11625,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear search'**
   String get clearSearch;
+
+  /// No description provided for @searchInX.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in \"{param}\"'**
+  String searchInX(String param);
 
   /// No description provided for @thereAreNoResultsForX.
   ///
@@ -12328,11 +12406,11 @@ abstract class AppLocalizations {
   /// **'Contributor'**
   String get studyContributor;
 
-  /// No description provided for @studyKick.
+  /// No description provided for @studyRemove.
   ///
   /// In en, this message translates to:
-  /// **'Kick'**
-  String get studyKick;
+  /// **'Remove'**
+  String get studyRemove;
 
   /// No description provided for @studyLeaveTheStudy.
   ///
@@ -12856,23 +12934,11 @@ abstract class AppLocalizations {
   /// **'Good move'**
   String get studyGoodMove;
 
-  /// No description provided for @studyMistake.
-  ///
-  /// In en, this message translates to:
-  /// **'Mistake'**
-  String get studyMistake;
-
   /// No description provided for @studyBrilliantMove.
   ///
   /// In en, this message translates to:
   /// **'Brilliant move'**
   String get studyBrilliantMove;
-
-  /// No description provided for @studyBlunder.
-  ///
-  /// In en, this message translates to:
-  /// **'Blunder'**
-  String get studyBlunder;
 
   /// No description provided for @studyInterestingMove.
   ///
@@ -13207,7 +13273,7 @@ abstract class AppLocalizations {
   /// No description provided for @studyLoadGameFromTheWebText.
   ///
   /// In en, this message translates to:
-  /// **'Paste a game URL<br>(like lichess.org/7fHIU0XI)<br>to load game moves in the chapter.'**
+  /// **'Paste a game URL<br>(like lichess.org/game/7fHIU0XI)<br>to load game moves in the chapter.'**
   String get studyLoadGameFromTheWebText;
 
   /// No description provided for @studyFromFenStringTitle.
@@ -13300,6 +13366,18 @@ abstract class AppLocalizations {
   /// **'Analyse on your device'**
   String get studyAnalyzeOnYourDevice;
 
+  /// No description provided for @studySearchChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chapters'**
+  String get studySearchChapters;
+
+  /// No description provided for @studySearchGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Search games'**
+  String get studySearchGames;
+
   /// No description provided for @studyNbChapters.
   ///
   /// In en, this message translates to:
@@ -13321,7 +13399,7 @@ abstract class AppLocalizations {
   /// No description provided for @studyPasteYourPgnTextHereUpToNbGames.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Paste your PGN text here, up to {count} game} other{Paste games as PGN text here. For each game, a new chapter is created. The study can have up to {count} chapters.}}'**
+  /// **'{count, plural, =1{Paste your PGN text here, up to {count} game.} other{Paste games as PGN text here. For each game, a new chapter is created. The study can have up to {count} chapters.}}'**
   String studyPasteYourPgnTextHereUpToNbGames(int count);
 
   /// No description provided for @teamTeam.
@@ -13359,6 +13437,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Two-factor authentication'**
   String get tfaTwoFactorAuth;
+
+  /// No description provided for @tfaAuthenticationCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication code'**
+  String get tfaAuthenticationCode;
+
+  /// No description provided for @tfaOpenTwoFactorApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the two-factor authentication app on your device to view your authentication code and verify your identity.'**
+  String get tfaOpenTwoFactorApp;
 
   /// No description provided for @timeagoJustNow.
   ///

@@ -74,6 +74,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get mobileClearButton => 'پاکسازی';
 
   @override
+  String get mobileClearMoves => 'پاکیدنِ حرکت';
+
+  @override
   String get mobileCodeExpiresMessage => 'این رمز پس از ۵ دقیقه منقضی می‌شود و فقط یک بار می‌تواند استفاده شود.';
 
   @override
@@ -241,7 +244,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get mobilePerfShortFromPosition => 'از وَض.';
 
   @override
-  String get mobilePerfShortHorde => 'لشکر';
+  String get mobilePerfShortHorde => 'فوج';
 
   @override
   String get mobilePerfShortKingOfTheHill => 'په.ته';
@@ -797,6 +800,12 @@ class AppLocalizationsFa extends AppLocalizations {
   String get arenaNewTeamBattle => 'مبارزه تیمی جدید';
 
   @override
+  String get arenaStartDate => 'تاریخ آغاز';
+
+  @override
+  String get arenaEntryConditions => 'شرایط ورود';
+
+  @override
   String get arenaCustomStartDate => 'تنظیم تاریخ شروع';
 
   @override
@@ -907,6 +916,14 @@ class AppLocalizationsFa extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'جُرگ‌ها و نبردهای جَریانگران';
 
   @override
+  String get arenaAllowBotAccounts => 'اجازه به حساب‌های رَت';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return 'بگذارید <a href=\'$param\' target=\'_blank\'>رَت‌ها</a> به مسابقات بپیوندند و با موتورهایشان بازی کنند. این کار اغلب بازیکنان انسانی را فراری می‌دهد.';
+  }
+
+  @override
   String arenaDrawingWithinNbMoves(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -932,25 +949,25 @@ class AppLocalizationsFa extends AppLocalizations {
   String get broadcastBroadcasts => 'پخش همگانی';
 
   @override
-  String get broadcastMyBroadcasts => 'پخش همگانی من';
+  String get broadcastMyBroadcasts => 'فَراخ‌پخشِ من';
 
   @override
   String get broadcastLiveBroadcasts => 'پخش زنده مسابقات';
 
   @override
-  String get broadcastBroadcastCalendar => 'تقویم پخش';
+  String get broadcastBroadcastCalendar => 'تقویم فَراخ‌پخش';
 
   @override
-  String get broadcastNewBroadcast => 'پخش زنده جدید';
+  String get broadcastNewBroadcast => 'فَراخ‌پخشِ زنده جدید';
 
   @override
-  String get broadcastSubscribedBroadcasts => 'پخش‌های دنبالیده';
+  String get broadcastSubscribedBroadcasts => 'فَراخ‌پخش‌های دنبالیده';
 
   @override
-  String get broadcastAboutBroadcasts => 'درباره پخش‌های همگانی';
+  String get broadcastAboutBroadcasts => 'درباره فَراخ‌پخش';
 
   @override
-  String get broadcastHowToUseLichessBroadcasts => 'نحوه استفاده از پخش همگانی Lichess.';
+  String get broadcastHowToUseLichessBroadcasts => 'نحوه استفاده از فَراخ‌پخشِ Lichess.';
 
   @override
   String get broadcastTheNewRoundHelp => 'دور جدید، همان عضوها و مشارکت‌گران دور پیشین را خواهد داشت.';
@@ -971,14 +988,14 @@ class AppLocalizationsFa extends AppLocalizations {
   String get broadcastTournamentName => 'نام مسابقات';
 
   @override
-  String get broadcastTournamentDescription => 'توضیحات کوتاه مسابقات';
+  String get broadcastTournamentDescription => 'شرحِ کوتاه مسابقات';
 
   @override
-  String get broadcastFullDescription => 'توضیحات کامل مسابقات';
+  String get broadcastFullDescription => 'شرحِ کامل مسابقات';
 
   @override
   String broadcastFullDescriptionHelp(String param1, String param2) {
-    return 'توضیحات بلند و اختیاری پخش همگانی. $param1 قابل‌استفاده است. طول متن باید کمتر از $param2 نویسه باشد.';
+    return 'شرحِ بلند و اختیاری رویداد. $param1 قابل‌استفاده است. طول متن باید کمتر از $param2 نویسه باشد.';
   }
 
   @override
@@ -1003,6 +1020,12 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'بارگیری همه دورها';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'همرسانی این فَراخ‌پخش با وب‌نشانی';
+
+  @override
+  String get broadcastDownloadPgn => 'بارگیری PGN';
 
   @override
   String get broadcastResetRound => 'ازنوکردن این دور';
@@ -1071,7 +1094,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get broadcastOverview => 'نمای کلی';
 
   @override
-  String get broadcastSubscribeTitle => 'مشترک شوید تا از آغاز هر دور باخبر شوید. می‌توانید اعلان‌های زنگی یا رانشی برای پخش‌های زنده را در تنظیمات حساب‌تان تغییر دهید.';
+  String get broadcastSubscribeTitle => 'مشترک شوید تا از آغاز هر دور باخبر شوید. می‌توانید اعلان‌های زنگی یا رانشی برای فَراخ‌پخش‌ها را در تنظیمات حساب‌تان تغییر دهید.';
 
   @override
   String get broadcastUploadImage => 'بارگذاری تصویر مسابقات';
@@ -1093,10 +1116,10 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get broadcastStartVerySoon => 'پخش زنده به زودی خواهد آغازید.';
+  String get broadcastStartVerySoon => 'فَراخ‌پخش به زودی خواهد آغازید.';
 
   @override
-  String get broadcastNotYetStarted => 'پخش زنده هنوز نیاغازیده است.';
+  String get broadcastNotYetStarted => 'فَراخ‌پخش هنوز نیاغازیده است.';
 
   @override
   String get broadcastOfficialWebsite => 'وبگاه رسمی';
@@ -1116,7 +1139,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get broadcastWebmastersPage => 'صفحهٔ وبداران';
 
   @override
-  String get broadcastEmbedThisBroadcast => 'جاسازی این پخش زنده در وبگاه‌تان';
+  String get broadcastEmbedThisBroadcast => 'جاسازی این فَراخ‌پخش در وبگاه‌تان';
 
   @override
   String get broadcastRatingDiff => 'اختلاف درجه‌بندی';
@@ -1128,7 +1151,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get broadcastScore => 'امتیاز';
 
   @override
-  String get broadcastStandingsDisclaimer => 'رده‌بندی با استفاده از بازی‌های پخش‌شده محاسبه می‌شود و ممکن است با نتایج رسمی متفاوت باشد.';
+  String get broadcastStandingsDisclaimer => 'رده‌بندی با استفاده از بازی‌های فَراخ‌پخشیده محاسبه می‌شود و ممکن است با نتایج رسمی متفاوت باشد.';
 
   @override
   String get broadcastAllTeams => 'همهٔ تیم‌ها';
@@ -1152,10 +1175,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get broadcastOptionalDetails => 'جزئیات اختیاری';
 
   @override
-  String get broadcastPastBroadcasts => 'پخش‌های گذشته';
+  String get broadcastPastBroadcasts => 'فَراخ‌پخش‌های گذشته';
 
   @override
-  String get broadcastAllBroadcastsByMonth => 'دیدن پخش‌های هر ماه';
+  String get broadcastAllBroadcastsByMonth => 'دیدن فَراخ‌پخش هر ماه';
 
   @override
   String get broadcastBackToLiveMove => 'بازگشت به حرکت زنده';
@@ -1167,7 +1190,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get broadcastLiveboard => 'میزِ زنده';
 
   @override
-  String get broadcastCommunityBroadcast => 'پخشِ همدارگان';
+  String get broadcastCommunityBroadcast => 'فَراخ‌پخشِ همدارگان';
 
   @override
   String broadcastCreatedAndManagedBy(String param) {
@@ -1266,12 +1289,15 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
+  String get broadcastMentionPositionInChat => 'نامبَریِ این وضعیت در گپ';
+
+  @override
   String broadcastNbBroadcasts(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count پخش همگانی',
-      one: '$count پخش همگانی',
+      other: '$count فَراخ‌پخش',
+      one: '$count فَراخ‌پخش',
     );
     return '$_temp0';
   }
@@ -1719,7 +1745,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get learnHowTheGameStarts => 'بازی چگونه می‌آغازد';
 
   @override
-  String get learnBoardSetupIntro => 'دو لشکر باهم رودررو می‌شوند و آماده نَبَردند.';
+  String get learnBoardSetupIntro => 'دو ارتش باهم رودررو می‌شوند و آماده نَبَردند.';
 
   @override
   String get learnThisIsTheInitialPosition => 'این وضعیت آغازینِ هر\nبازی شطرنج است!\nبرای ادامه حرکتی کنید.';
@@ -2391,7 +2417,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'ارتقا خودکار به وزیر';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => '<ctrl> را در هنگام تبلیغ بزنید تا به طور موقت تبلیغات خودکار را غیرفعال کنید';
+  String get preferencesExplainPromoteToQueenAutomatically => 'غیرفعالیدنِ موقتِ خود-ارتقا، با نگهداشتنِ کلید مَهار/ctrl هنگام ارتقا';
 
   @override
   String get preferencesWhenPremoving => 'در زمان پیش حرکت';
@@ -2404,9 +2430,6 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'تایید حرکت';
-
-  @override
-  String get preferencesMultipleChoices => 'انتخاب‌های چندگانه. ';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'می‌تواند هنگام بازی با «گزینگانِ تخته» خاموش شود';
@@ -2457,7 +2480,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get preferencesNotifyDirectMessage => 'پیامِ مستقیمِ جدید';
 
   @override
-  String get preferencesNotifyForumMentions => 'نام‌بریِ انجمن';
+  String get preferencesNotifyForumMentions => 'نامبَریِ انجمن';
 
   @override
   String get preferencesNotifyStudyInvites => 'دعوت به مطالعه';
@@ -2472,7 +2495,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get preferencesNotifyTournamentStartReminders => 'یادآورِ آغازِ مسابقات';
 
   @override
-  String get preferencesNotifyBroadcasts => 'پخش همگانی';
+  String get preferencesNotifyBroadcasts => 'فَراخ‌پخش';
 
   @override
   String get preferencesNotifyTimeAlarm => 'هشدار تنگی زمان';
@@ -2950,7 +2973,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get puzzleThemeCrushing => 'تخریب';
 
   @override
-  String get puzzleThemeCrushingDescription => 'تشخیص اشتباه فاحش حریف، برای رسیدن به برتری‌ای کوبنده. (ارزیابی ≥ ۶۰۰ص‌پ)';
+  String get puzzleThemeCrushingDescription => 'تشخیص خَبطِ حریف، برای رسیدن به برتریِ کوبنده. (ارزیابی ≥ ۶۰۰ص‌پ)';
 
   @override
   String get puzzleThemeDiscoveredCheck => 'کیشِ برخاست';
@@ -3350,13 +3373,13 @@ class AppLocalizationsFa extends AppLocalizations {
   String get settingsCloseAccountForeverLabel => 'بستنِ تا اَبَد: بازگشایی آن را ناممکن کنید';
 
   @override
-  String get settingsCloseAccountForeverWarning => 'جلوی بازگشایی حساب در آینده را بگیرید. اگر این مربع را هَفتک زنید، حتی مدیران هم نمی‌توانند حساب‌تان را به درخواست‌تان بازگشایند.';
+  String get settingsCloseAccountForeverWarning => 'جلوی بازگشایی حساب در آینده را بگیرید. اگر این مربع را هَفتک زنید، حتی اداره‌گران هم نمی‌توانند حساب‌تان را به درخواست‌تان بازگشایند.';
 
   @override
   String get settingsDeleteYourAccount => 'حذفِ حساب‌تان';
 
   @override
-  String get settingsDeleteAccountWarning => 'به محض اینکه حساب‌تان را بحذفید، از Lichess برچیده می‌شود و مدیران ما دیگر نمی‌توانند آن را برای تان بازگردانند.';
+  String get settingsDeleteAccountWarning => 'به محض اینکه حساب‌تان را بحذفید، از Lichess برچیده می‌شود و اداره‌گرانِ ما دیگر نمی‌توانند آن را برای‌تان بازگردانند.';
 
   @override
   String settingsWouldYouLikeToXInstead(String param) {
@@ -3370,13 +3393,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get settingsDeleteAccountConfirmText => 'متوجهم که حساب‌های حذفیده بازیاب‌پذیر نیستند';
 
   @override
-  String get gameSetup => 'Game setup';
-
-  @override
   String get challengeAFriend => 'دعوت به بازی';
 
   @override
-  String get playAgainstComputer => 'بازی با رایانه';
+  String get playAgainstComputer => 'بازی مقابلِ رایانه';
 
   @override
   String get gameMode => 'حالتِ بازی';
@@ -3798,7 +3818,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get removesTheDepthLimit => 'محدودیت عمق را برمی‌دارد و رایانه‌تان داغ می‌ماند';
 
   @override
-  String get blunder => 'اشتباه فاحش';
+  String get blunder => 'خَبط';
 
   @override
   String get mistake => 'اشتباه';
@@ -4406,6 +4426,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get orUploadPgnFile => 'یا یک فایل PGN بارگذاری کنید';
 
   @override
+  String get selectImage => 'انتخاب تصویر';
+
+  @override
   String get continueFromHere => 'از اینجا ادامه دهید';
 
   @override
@@ -4418,7 +4441,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get importGameExplanation => 'برای دریافت بازپخش مرورپذیر، واکاوی رایانه‌ای، گپ‌های بازی، و وب‌نشانی همگانی همرسانی‌پذیر، PGN یک بازی را جای‌گذاری کنید.';
 
   @override
-  String get importGameDataPrivacyWarning => 'این PGN برای عموم در دسترس است، برای وارد کردن یک بازی خصوصی، از *مطالعه* استفاده کنید.';
+  String get importGameDataPrivacyWarning => 'این PGN برای عموم دسترس است، برای درونبُردِ یک بازی خصوصی، از *مطالعه* استفاده کنید.';
 
   @override
   String get thisIsAChessCaptcha => 'این «آجرا»یِ شطرنج [آزمونِ امنیتی] است.';
@@ -4578,6 +4601,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get resume => 'ادامه دادن';
+
+  @override
+  String get stop => 'ایست';
 
   @override
   String get youArePlaying => 'شما بازی می‌کنید!';
@@ -4750,10 +4776,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get description => 'شرح';
 
   @override
-  String get descPrivate => 'توضیحات خصوصی';
+  String get descPrivate => 'شرحِ خصوصی';
 
   @override
-  String get descPrivateHelp => 'متنی که فقط هم‌تیمی‌ها خواهند دید. در صورت تعیین، جایگزین وصف عمومی برای هم‌تیمی‌ها می‌شود.';
+  String get descPrivateHelp => 'متنی که فقط هم‌تیمی‌ها خواهند دید. در صورت تعیین، جایگزین شرحِ همگانی برای هم‌تیمی‌ها می‌شود.';
 
   @override
   String get no => 'نه';
@@ -4996,7 +5022,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get starting => 'آغاز:';
 
   @override
-  String get allInformationIsPublicAndOptional => 'تمامی اطلاعات عمومی و اختیاری است.';
+  String get allInformationIsPublicAndOptional => 'همهٔ اطلاعات همگانی و اختیاری است.';
 
   @override
   String get biographyDescription => 'درباره ی خودتان بگویید - به چه چیزی در شطرنج علاقه داریدو گشایش ها - بازی ها و بازیکنان مورد علاقه تان…';
@@ -5146,7 +5172,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get really => 'واقعاً';
 
   @override
-  String get lichessUpdates => 'روزامدهای Lichess';
+  String get lichessUpdates => 'خوراکِ Lichess';
 
   @override
   String get contribute => 'مشارکت';
@@ -5435,13 +5461,13 @@ class AppLocalizationsFa extends AppLocalizations {
   String get analysisShapesHowTo => 'برای رسم دایره و پیکان روی تخته، shift+click یا راست-تِلیک را بفشارید.';
 
   @override
-  String get primaryColorArrowsHowTo => 'Ctrl یا shift = قرمز؛ command، alt یا meta = آبی؛ یک کلید از هر کدام = زرد.';
+  String get primaryColorArrowsHowTo => 'مهار/ctrl یا کیب/shift = قرمز؛ فرمان/command، دگرساز/alt یا مَتا/meta = آبی؛ یک کلید از هر کدام = زرد.';
 
   @override
   String get letOtherPlayersMessageYou => 'ارسال پیام توسط بقیه به شما';
 
   @override
-  String get receiveForumNotifications => 'دریافت اعلان هنگام نام‌بَری در انجمن';
+  String get receiveForumNotifications => 'دریافت اعلان هنگام نامبَری در انجمن';
 
   @override
   String get shareYourInsightsData => 'اشتراک گذاشتن داده های شما';
@@ -5601,6 +5627,12 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get pieceSet => 'نوع مهره';
+
+  @override
+  String get showLess => 'نمایش کمتر';
+
+  @override
+  String get showMore => 'نمایش بیشتر';
 
   @override
   String get embedInYourWebsite => 'قرار دادن در وبگاه خود';
@@ -5964,12 +5996,12 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String mentionedYouInX(String param1) {
-    return 'در «$param1» از شما نام‌برده شد.';
+    return 'در «$param1» از شما نامبُرد.';
   }
 
   @override
   String xMentionedYouInY(String param1, String param2) {
-    return '$param1 از شما در \"$param2\" نام برد.';
+    return '$param1 از شما در «$param2» نامبُرد.';
   }
 
   @override
@@ -6030,7 +6062,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get cancelTournament => 'لغو مسابقه';
 
   @override
-  String get tournDescription => 'توضیحات مسابقه';
+  String get tournDescription => 'شرحِ مسابقات';
 
   @override
   String get tournDescriptionHelp => 'نکته خاصی را می‌خواهید به شرکت‌گران گویید؟ بکوشید کوتاه باشد. پیوندهای فرونشان موجودند:\n[name](https://url)';
@@ -6046,6 +6078,12 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get minimumRatedGames => 'حداقل بازی های ریتد';
+
+  @override
+  String get minimumAccountAge => 'کمینهٔ عمرِ حساب';
+
+  @override
+  String get titledPlayersBypassRestriction => 'بازیکنان عنوان‌دار شامل این محدودیت نمی‌شوند.';
 
   @override
   String get minimumRating => 'حداقل درجه‌بندی';
@@ -6078,7 +6116,7 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get simulDescription => 'وصفِ هَمگاه';
+  String get simulDescription => 'شرحِ هَمگاه';
 
   @override
   String get simulDescriptionHelp => 'آیا می‌خواهید مطلبی را به شرکت‌کنندگان بگویید؟';
@@ -6220,6 +6258,11 @@ class AppLocalizationsFa extends AppLocalizations {
   String get clearSearch => 'پاکیدنِ جستجو';
 
   @override
+  String searchInX(String param) {
+    return 'جستجو در «$param»';
+  }
+
+  @override
   String thereAreNoResultsForX(String param) {
     return 'برای «$param» نتیجه‌ای یافت نشد';
   }
@@ -6278,8 +6321,8 @@ class AppLocalizationsFa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count اشتباه بزرگ',
-      one: '$count اشتباه بزرگ',
+      other: '$count خَبط',
+      one: '$count خَبط',
     );
     return '$_temp0';
   }
@@ -6961,7 +7004,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get studyContributor => 'مشارکت‌گر';
 
   @override
-  String get studyKick => 'اخراج';
+  String get studyRemove => 'برچیدن';
 
   @override
   String get studyLeaveTheStudy => 'ترک مطالعه';
@@ -7235,13 +7278,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get studyGoodMove => 'حرکت خوب';
 
   @override
-  String get studyMistake => 'اشتباه';
-
-  @override
   String get studyBrilliantMove => 'حرکت درخشان';
-
-  @override
-  String get studyBlunder => 'اشتباه فاحش';
 
   @override
   String get studyInterestingMove => 'حرکت جالب';
@@ -7432,10 +7469,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get studyFromPgnGameText => 'برای بارگذاری حرکت‌ها، یادداشت‌ها و ورتش‌ها درون بخش<br>بازی‌ای با قالبِ PGN را جایگذارید.';
 
   @override
-  String get studyVariantsAreSupportedTitle => 'مطالعه‌ها از واریانت‌ها پشتیبانی می‌کنند';
+  String get studyVariantsAreSupportedTitle => 'مطالعه‌ها از وَرتاها پشتیبانی می‌کنند';
 
   @override
-  String get studyVariantsAreSupportedText => 'بله، شما می‌توانید شطرنج دیوانه‌وار (Crazyhouse) و تمام واریانت‌های لیچس را مطالعه کنید!';
+  String get studyVariantsAreSupportedText => 'بله، شما می‌توانید دیوانه‌خانه<br>و تمام وَرتاهای lichess را مطالعه کنید!';
 
   @override
   String get studyChapterConclusionText => 'بخش‌ها برای همیشه ذخیره می‌شوند.<br>از سازمانیدنِ محتوای شطرنجی‌تان لذت ببرید!';
@@ -7463,6 +7500,12 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get studyAnalyzeOnYourDevice => 'تحلیل در اَفزاره‌تان';
+
+  @override
+  String get studySearchChapters => 'جستجوی بخش';
+
+  @override
+  String get studySearchGames => 'جستجوی بازی';
 
   @override
   String studyNbChapters(int count) {
@@ -7502,8 +7545,8 @@ class AppLocalizationsFa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'متن PGN خود را در اینجا بچسبانید، تا $count بازی',
-      one: 'متن PGN خود را در اینجا بچسبانید، تا $count بازی',
+      other: 'متن بازی‌ها را در قالبِ PGN اینجا جایگذارید. برای هر بازی، بخش جدیدی ایجاد می‌شود. این مطالعه می‌تواند حداکثر $count بخش داشته باشد.',
+      one: 'متنِ PGN-تان را اینجا جایگذارید، حداکثر $count بازی.',
     );
     return '$_temp0';
   }
@@ -7541,6 +7584,12 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'راستین‌آزمایی دوعاملی';
+
+  @override
+  String get tfaAuthenticationCode => 'کد هویت‌سنجی';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'بَرکِ راستین‌آزمایی دوعاملی را در اَفزاره‌تان باز کنید تا کد راستین‌آزمایی را ببینید و هویت‌تان را تایید کنید.';
 
   @override
   String get timeagoJustNow => 'چند لحظه پیش';
@@ -7761,7 +7810,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get variantAtomicTitle => 'برای پیروزی، شاهِ حریف را بِپُکانید.';
 
   @override
-  String get variantHorde => 'لشکر';
+  String get variantHorde => 'فوج';
 
   @override
   String get variantHordeTitle => 'یک طرف پیاده‌های زیادی دارد و دیگری یک ارتشِ عادی دارد.';

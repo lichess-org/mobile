@@ -9,7 +9,7 @@ class AppLocalizationsCs extends AppLocalizations {
   AppLocalizationsCs([String locale = 'cs']) : super(locale);
 
   @override
-  String get mobileAcceptDraw => 'Accept draw?';
+  String get mobileAcceptDraw => 'Přijmout remízu?';
 
   @override
   String get mobileAccount => 'Účet';
@@ -21,36 +21,36 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileAccountPreferencesHelp => 'Tyto předvolby jsou aplikovány na váš Lichess účet a budou použity napříč všemi zařízeními.';
 
   @override
-  String get mobileAddToStudy => 'Add to study';
+  String get mobileAddToStudy => 'Přidat do studie';
 
   @override
   String get mobileAllGames => 'Všechny hry';
 
   @override
-  String get mobileAllowTakebacksAndHints => 'Allow takebacks and hints';
+  String get mobileAllowTakebacksAndHints => 'Povolit vrácení tahů a nápovědy';
 
   @override
-  String get mobileAppLogs => 'App logs';
+  String get mobileAppLogs => 'Záznamy aplikace';
 
   @override
-  String get mobileAmoledBlack => 'Amoled black';
+  String get mobileAmoledBlack => 'Černé (Amoled)';
 
   @override
   String get mobileAreYouSure => 'Jste si jistí?';
 
   @override
   String mobileAreYouSureDownloadNnue(String param) {
-    return 'Are you sure you want to download the NNUE file ($param)?';
+    return 'Jste si jisti, že chcete stáhnout NNUE soubor ($param)?';
   }
 
   @override
-  String get mobileBoardPositionLandscape => 'Board position in landscape mode';
+  String get mobileBoardPositionLandscape => 'Poloha šachovnice v režimu na šířku';
 
   @override
   String get mobileBoardSettings => 'Nastavení šachovnice';
 
   @override
-  String get mobileBronsteinDelay => 'Bronstein delay';
+  String get mobileBronsteinDelay => 'Bronsteinovo zpoždění';
 
   @override
   String get mobileCancelTakebackOffer => 'Zrušit nabídku vrácení tahu';
@@ -59,33 +59,36 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileChallengeCreated => 'Byla vytvořena výzva: Budete upozorněni, až hra začne.\nMůžete se k ní dostat z domovské obrazovky.';
 
   @override
-  String get mobileChallengeFromPosition => 'Challenge from position';
+  String get mobileChallengeFromPosition => 'Vyzvat z pozice';
 
   @override
-  String get mobileChapterName => 'Chapter Name';
+  String get mobileChapterName => 'Název kapitoly';
 
   @override
-  String get mobileChessEngine => 'Chess engine';
+  String get mobileChessEngine => 'Šachový engine';
 
   @override
-  String get mobileChooseCustomBackground => 'Choose a custom background';
+  String get mobileChooseCustomBackground => 'Vybrat vlastní pozadí';
 
   @override
   String get mobileClearButton => 'Vymazat';
 
   @override
-  String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
+  String get mobileClearMoves => 'Vymazat tahy';
 
   @override
-  String get mobileCodeFieldLabel => 'Code';
+  String get mobileCodeExpiresMessage => 'Kód vyprší za 5 minut a lze ho použít pouze jednou.';
+
+  @override
+  String get mobileCodeFieldLabel => 'Kód';
 
   @override
   String mobileCodeLengthMessage(String param) {
-    return 'The code is $param characters long.';
+    return 'Kód má $param znaků.';
   }
 
   @override
-  String get mobileCopied => 'Copied.';
+  String get mobileCopied => 'Zkopírováno.';
 
   @override
   String get mobileCorrespondenceClearSavedMove => 'Vymazat uložené tahy';
@@ -100,13 +103,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileCustomizeHomeTipDismiss => 'Zavřít';
 
   @override
-  String get mobileDeleteAllLogsConfirmation => 'Do you want to delete all logs?';
+  String get mobileDeleteAllLogsConfirmation => 'Chcete odstranit všechny záznamy?';
 
   @override
-  String get mobileDangerZone => 'Danger zone';
+  String get mobileDangerZone => 'Nebezpečná zóna';
 
   @override
-  String get mobileDeleteYourAccount => 'Delete your account';
+  String get mobileDeleteYourAccount => 'Smazat svůj účet';
 
   @override
   String get mobileDisplayModeCompact => 'Kompaktní';
@@ -115,25 +118,25 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileDisplayModeDetailed => 'Podrobné';
 
   @override
-  String get mobileDoYouAcceptChallenge => 'Do you accept the challenge?';
+  String get mobileDoYouAcceptChallenge => 'Přijímáte výzvu?';
 
   @override
-  String get mobileDownloadMyGames => 'Download my games';
+  String get mobileDownloadMyGames => 'Stáhnout mé hry';
 
   @override
   String get mobileFeedbackButton => 'Zpětná vazba';
 
   @override
-  String get mobileFilters => 'Filters';
+  String get mobileFilters => 'Filtry';
 
   @override
-  String get mobileFlipClock => 'Flip clock';
+  String get mobileFlipClock => 'Otočit hodiny';
 
   @override
-  String get mobileFlipPiecesAfterMove => 'Flip pieces and opponent info after move';
+  String get mobileFlipPiecesAfterMove => 'Otočit šachovnici po zahrání tahu';
 
   @override
-  String get mobileGetFeedbackOnMoves => 'Get feedback on your moves';
+  String get mobileGetFeedbackOnMoves => 'Dostávat hodnocení tahů';
 
   @override
   String mobileGoodDay(String param) {
@@ -155,30 +158,30 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileGoodMoveButThereIsBetter => 'Dobrý tah, ale je i lepší';
 
   @override
-  String get mobileHello => 'Hello';
+  String get mobileHello => 'Ahoj';
 
   @override
   String get mobileHomeTab => 'Domů';
 
   @override
-  String get mobileHttpLogs => 'Network logs';
+  String get mobileHttpLogs => 'Síťové záznamy';
 
   @override
   String mobileIfAccountMatchesCodeSent(String param1, String param2) {
-    return 'If an account matches $param1, a $param2 character code was sent to it. Check your inbox and enter the code below.';
+    return 'Pokud účtu odpovídá adresa $param1, byl na ni odeslán kód o délce $param2 znaků. Zkontrolujte doručenou poštu a zadejte kód níže.';
   }
 
   @override
-  String get mobileInvalidOrExpiredLoginCode => 'This code is invalid or has expired.';
+  String get mobileInvalidOrExpiredLoginCode => 'Tento kód je neplatný nebo vypršela jeho platnost.';
 
   @override
-  String get mobileLocalDatabaseSize => 'Local database size';
+  String get mobileLocalDatabaseSize => 'Velikost místní databáze';
 
   @override
-  String get mobileMoveOnRelease => 'Move on release';
+  String get mobileMoveOnRelease => 'Táhnout po zvednutí prstu';
 
   @override
-  String get mobileMoveOnReleaseSubtitle => 'When moving a piece by tapping, the move is made when you lift your finger, letting you slide to change the destination square.';
+  String get mobileMoveOnReleaseSubtitle => 'Při tahu klepnutím se tah provede až po zvednutí prstu, takže můžete posunutím změnit cílové pole.';
 
   @override
   String get mobileMustBeLoggedIn => 'Pro zobrazení této stránky musíte být přihlášeni.';
@@ -190,7 +193,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileNewGame => 'Nová hra';
 
   @override
-  String get mobileNextMistake => 'Next mistake';
+  String get mobileNextMistake => 'Další chyba';
 
   @override
   String get mobileNoSearchResults => 'Žádné výsledky';
@@ -211,7 +214,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileOverTheBoard => 'Jako na šachovnici';
 
   @override
-  String get mobilePasteFromClipboard => 'Paste from clipboard';
+  String get mobilePasteFromClipboard => 'Vložit ze schránky';
 
   @override
   String get mobilePerfShortAntichess => 'Antichess';
@@ -250,7 +253,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobilePerfShortPuzzle => 'Úlohy';
 
   @override
-  String get mobilePerfShortRacingKings => 'Racing';
+  String get mobilePerfShortRacingKings => 'Závodní';
 
   @override
   String get mobilePerfShortRapid => 'Rapid';
@@ -262,7 +265,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobilePerfShortUltraBullet => 'Ultra';
 
   @override
-  String get mobilePgnCopied => 'PGN copied.';
+  String get mobilePgnCopied => 'PGN zkopírováno.';
 
   @override
   String mobilePlayersMatchingSearchTerm(String param) {
@@ -276,7 +279,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobilePositionRight => 'Vpravo';
 
   @override
-  String get mobilePracticeMode => 'Practice mode';
+  String get mobilePracticeMode => 'Režim tréninku';
 
   @override
   String get mobilePrefMagnifyDraggedPiece => 'Zvětšit taženou figuru';
@@ -285,7 +288,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobilePreviousPage => 'Předchozí';
 
   @override
-  String get mobilePuzzleHistoryDescription => 'Review your past puzzle attempts.';
+  String get mobilePuzzleHistoryDescription => 'Zkontrolujte své předchozí pokusy o řešení úloh.';
 
   @override
   String get mobilePuzzleStormConfirmEndRun => 'Chceš ukončit tento běh?';
@@ -306,7 +309,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobilePuzzlesTab => 'Úlohy';
 
   @override
-  String get mobileRateThisApp => 'Rate this app';
+  String get mobileRateThisApp => 'Ohodnotit aplikaci';
 
   @override
   String get mobileRecentSearches => 'Nedávná vyhledávání';
@@ -315,10 +318,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileRemoveBookmark => 'Odebrat záložku';
 
   @override
-  String get mobileSelectAStudy => 'Select a study';
+  String get mobileSelectAStudy => 'Vybrat studii';
 
   @override
-  String get mobileSendMeACode => 'Send me a code';
+  String get mobileSendMeACode => 'Pošlete mi kód';
 
   @override
   String get mobileServerAnalysis => 'Analýza na serveru';
@@ -339,10 +342,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileSettingsDraggedTargetSquare => 'Čtverec';
 
   @override
-  String get mobileSettingsDrawnShapeColor => 'Drawn shape color';
+  String get mobileSettingsDrawnShapeColor => 'Barva vykresleného tvaru';
 
   @override
-  String get mobileSettingsDrawnShapeColorHelp => 'This color is used for shapes drawn by hand using two fingers.';
+  String get mobileSettingsDrawnShapeColorHelp => 'Tato barva se používá pro ručně nakreslené tvary pomocí dvou prstů.';
 
   @override
   String get mobileSettingsHomeWidgets => 'Widgety na domovské obrazovce';
@@ -381,7 +384,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileSettingsPieceShiftMethodTapTwoSquares => 'Kliknout na dva pole';
 
   @override
-  String get mobileSettingsPreferencesSaved => 'Your preferences have been saved in your Lichess account. They will be synchronized across all your devices.';
+  String get mobileSettingsPreferencesSaved => 'Vaše předvolby byly uloženy ve vašem Lichess účtu. Budou synchronizovány napříč všemi zařízeními.';
 
   @override
   String get mobileSettingsShapeDrawing => 'Kreslení tvarů';
@@ -399,10 +402,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileSettingsTouchFeedbackSubtitle => 'Je-li zapnuto, zařízení po tahu nebo braní figury krátce zavibruje.';
 
   @override
-  String get mobileShare => 'Share';
+  String get mobileShare => 'Sdílet';
 
   @override
-  String get mobileShareChallengeUrl => 'Share challenge URL';
+  String get mobileShareChallengeUrl => 'Sdílet odkaz na výzvu';
 
   @override
   String get mobileShareGamePGN => 'Sdílet PGN';
@@ -411,7 +414,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileShareGameURL => 'Sdílet URL hry';
 
   @override
-  String get mobileShareLocalAnalysisPgn => 'Share local analysis PGN';
+  String get mobileShareLocalAnalysisPgn => 'Sdílet místní analýzu PGN';
 
   @override
   String get mobileSharePositionAsFEN => 'Sdílet pozici jako FEN';
@@ -423,31 +426,31 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileShowComments => 'Zobrazit komentáře';
 
   @override
-  String get mobileShowEngineLines => 'Show engine lines';
+  String get mobileShowEngineLines => 'Zobrazit varianty enginu';
 
   @override
-  String get mobileShowEvaluationGauge => 'Show evaluation gauge';
+  String get mobileShowEvaluationGauge => 'Zobrazit měřítko hodnocení';
 
   @override
   String get mobileShowResult => 'Zobrazit výsledky';
 
   @override
-  String get mobileSignInWithBrowser => 'Sign in with the browser';
+  String get mobileSignInWithBrowser => 'Přihlásit se přes prohlížeč';
 
   @override
-  String get mobileSignInWithEmail => 'Sign in with an email';
+  String get mobileSignInWithEmail => 'Přihlásit se přes e-mail';
 
   @override
-  String get mobileSimpleDelay => 'Simple delay';
+  String get mobileSimpleDelay => 'Jednoduché zpoždění';
 
   @override
-  String get mobileSmallBoard => 'Small board';
+  String get mobileSmallBoard => 'Malá šachovnice';
 
   @override
   String get mobileSomethingWentWrong => 'Něco se pokazilo.';
 
   @override
-  String get mobileSortFriends => 'Sort friends';
+  String get mobileSortFriends => 'Seřadit přátele';
 
   @override
   String get mobileStopShowingThreat => 'Skrýt zobrazování hrozby';
@@ -456,16 +459,16 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileSystemColors => 'Systémové barvy';
 
   @override
-  String get mobileTablebaseOffline => 'Tablebase is not available offline.';
+  String get mobileTablebaseOffline => 'Databáze koncovek (tablebase) není dostupná offline.';
 
   @override
   String get mobileTheme => 'Téma';
 
   @override
-  String get mobileToBeAnnounced => 'To be announced';
+  String get mobileToBeAnnounced => 'Bude oznámeno';
 
   @override
-  String get mobileTooManyLoginAttempts => 'Too many attempts. Please try again later.';
+  String get mobileTooManyLoginAttempts => 'Příliš mnoho pokusů. Zkuste to později.';
 
   @override
   String get mobileTournamentCompleted => 'Dokončené';
@@ -479,13 +482,13 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get mobileUseSymmetricPieces => 'Use symmetric pieces';
+  String get mobileUseSymmetricPieces => 'Použít oboustranné figury';
 
   @override
   String get mobileViewGame => 'Zobrazit hru';
 
   @override
-  String get mobileViewLicenses => 'View licences';
+  String get mobileViewLicenses => 'Zobrazit licence';
 
   @override
   String get mobileWaitingForOpponentToJoin => 'Čeká se na připojení protihráče...';
@@ -494,10 +497,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get mobileWatchTab => 'Sledovat';
 
   @override
-  String get mobileWeWillEmailYouCode => 'We will email you a code to sign in with.';
+  String get mobileWeWillEmailYouCode => 'Zašleme vám kód e-mailem, se kterým se můžete přihlásit.';
 
   @override
-  String get mobileYouCannotChallengeYourself => 'You cannot challenge yourself';
+  String get mobileYouCannotChallengeYourself => 'Nemůžete vyzvat sám sebe';
 
   @override
   String get activityActivity => 'Aktivita';
@@ -787,7 +790,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get arenaHowIsTheWinnerDecidedAnswer => 'Hráč s nejvyšším počtem bodů na konci stanoveného časového limitu pro turnaj se stane jeho vítězem.';
 
   @override
-  String get arenaHowArePlayersPaired => 'How are players paired?';
+  String get arenaHowArePlayersPaired => 'Jak se párují hráči?';
 
   @override
   String get arenaHowDoesPairingWorkAnswer => 'Na začátku turnaje jsou hráči spárováni podle svých ratingů.\nJakmile skončíte svou partii, vraťte se do turnajové místnosti - budete spárováni s hráčem, který má podobný rating jako Vy. Díky tomu budete na další spárování čekat velmi krátce, ale pravděpodobně nebudete hrát se všemi ostatními hráči v turnaji.\nHrajte rychle a vraťte se vždy co nejdříve do turnajové místnosti - stihnete tak odehrát více her a získat více bodů.';
@@ -831,6 +834,12 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get arenaNewTeamBattle => 'Nová týmová bitva';
+
+  @override
+  String get arenaStartDate => 'Datum zahájení';
+
+  @override
+  String get arenaEntryConditions => 'Podmínky účasti';
 
   @override
   String get arenaCustomStartDate => 'Vlastní datum zahájení';
@@ -940,7 +949,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String get arenaBerserkRate => 'Berserkův mat';
 
   @override
-  String get arenaLeaguesAndStreamerBattles => 'Leagues & Streamer Battles';
+  String get arenaLeaguesAndStreamerBattles => 'Ligy & streamerské bitvy';
+
+  @override
+  String get arenaAllowBotAccounts => 'Povolit účty botů';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return 'Nech <a href=\'$param\' target=\'_blank\'>boty</a> vstoupit do turnaje a hrát se svými enginy. Často to odrazuje lidské hráče.';
+  }
 
   @override
   String arenaDrawingWithinNbMoves(int count) {
@@ -1043,6 +1060,12 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Stáhnout hry ze všech kol';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Sdílet toto vysílání pomocí URL adresy';
+
+  @override
+  String get broadcastDownloadPgn => 'Stáhnout PGN';
 
   @override
   String get broadcastResetRound => 'Resetovat toto kolo';
@@ -1293,7 +1316,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get broadcastKnockouts => 'Porážky';
 
   @override
-  String get broadcastPinPlayer => 'Pin player';
+  String get broadcastPinPlayer => 'Připnout hráče';
 
   @override
   String broadcastUnderXAgeTournament(String param) {
@@ -1304,6 +1327,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Zmínit tuto pozici v chatu';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -1480,11 +1506,11 @@ class AppLocalizationsCs extends AppLocalizations {
   String get coordinatesPracticeOnlySomeFilesAndRanks => 'Procvič si pouze některé soubory & hodnosti';
 
   @override
-  String get coordinatesEnterTheCoordinate => 'Enter the coordinate';
+  String get coordinatesEnterTheCoordinate => 'Vložte souřadnici';
 
   @override
   String coordinatesPressEnterToStart(String param) {
-    return 'Press $param to start';
+    return 'Stiskněte $param pro start';
   }
 
   @override
@@ -2435,7 +2461,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'Automaticky vyměnit za dámu';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => 'Podržte klávesu <ctrl> při proměně figury pro dočasné pozastavení možnosti automatické proměny';
+  String get preferencesExplainPromoteToQueenAutomatically => 'Hold the ctrl key while promoting to temporarily disable auto-promotion';
 
   @override
   String get preferencesWhenPremoving => 'Při předtahu';
@@ -2448,9 +2474,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Potvrzení tahu';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices. ';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Může být zakázáno během hry v menu šachovnice';
@@ -3426,9 +3449,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settingsDeleteAccountConfirmText => 'I understand that deleted accounts aren\'t recoverable';
 
   @override
-  String get gameSetup => 'Game setup';
-
-  @override
   String get challengeAFriend => 'Vyzvi přítele';
 
   @override
@@ -3869,19 +3889,19 @@ class AppLocalizationsCs extends AppLocalizations {
   String get flipBoard => 'Otočit šachovnici';
 
   @override
-  String get toggleLocalEngine => 'Toggle local engine';
+  String get toggleLocalEngine => 'Zapnout/vypnout lokální engine';
 
   @override
-  String get engineSettings => 'Engine settings';
+  String get engineSettings => 'Nastavení enginu';
 
   @override
   String get engine => 'Engine';
 
   @override
-  String get enginesFromStrongestToWeakest => 'Engines from strongest to weakest';
+  String get enginesFromStrongestToWeakest => 'Enginy od nejsilnějších po nejslabší';
 
   @override
-  String get illegalPosition => 'Illegal position';
+  String get illegalPosition => 'Nepřípustná pozice';
 
   @override
   String get threefoldRepetition => 'Trojí opakování pozice';
@@ -4358,7 +4378,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get cannotFilterByUnstableRating => 'It is not possible to filter by rating because your rating is not stable.\nPlaying rated games will increase stability.';
+  String get cannotFilterByUnstableRating => 'Filtrování podle hodnocení není možné, protože vaše hodnocení není stabilní. Hraním hodnocených partií se stabilita zvýší.';
 
   @override
   String yourPerfRatingIsTooHigh(String param1, String param2) {
@@ -4441,7 +4461,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get leaderboard => 'Žebříček';
 
   @override
-  String get positionAsImage => 'Position as image';
+  String get positionAsImage => 'Pozice jako obrázek';
 
   @override
   String get gameAsGIF => 'Uložit jako GIF';
@@ -4460,6 +4480,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get orUploadPgnFile => 'Nebo nahrajte soubor PGN';
+
+  @override
+  String get selectImage => 'Vybrat obrázek';
 
   @override
   String get continueFromHere => 'Pokračovat zde';
@@ -4505,7 +4528,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String friendsOnlineAndPlaying(String param1, String param2) {
-    return 'Friends online: $param1\nFriends playing: $param2';
+    return 'Přátelé online: $param1\nPřátelé ve hře: $param2';
   }
 
   @override
@@ -4636,6 +4659,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get resume => 'Pokračovat';
 
   @override
+  String get stop => 'Zastavit';
+
+  @override
   String get youArePlaying => 'Hra začala!';
 
   @override
@@ -4755,7 +4781,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get makeAStudy => 'Pro bezpečné uložení a sdílení zvažte vytvoření studie.';
 
   @override
-  String get clearLocalData => 'Clear local data';
+  String get clearLocalData => 'Vymazat místní data';
 
   @override
   String get previouslyOnLichessTV => 'Dříve na Lichess TV';
@@ -4785,19 +4811,19 @@ class AppLocalizationsCs extends AppLocalizations {
   String get onlineBots => 'Online roboti';
 
   @override
-  String get aboutBotsOnLichess => 'About bots on Lichess';
+  String get aboutBotsOnLichess => 'O botech na Lichess';
 
   @override
-  String get featuredBots => 'Featured bots';
+  String get featuredBots => 'Doporučení boti';
 
   @override
-  String get tryPlayingTheseInnovativeChessEngines => 'Try playing these innovative chess engines! They are our favourites.';
+  String get tryPlayingTheseInnovativeChessEngines => 'Zkuste hrát proti těmto inovativním šachovým enginům! Jsou naše oblíbené.';
 
   @override
-  String get communityBots => 'Community bots';
+  String get communityBots => 'Komunitní boti';
 
   @override
-  String get moreChessEnginesCreatedByTheLichessCommunity => 'More chess engines created by the Lichess community. They are hosted by their creators, and might not always be online.';
+  String get moreChessEnginesCreatedByTheLichessCommunity => 'Další šachové enginy vytvořené komunitou Lichess. Hostují je jejich autoři a nemusí být vždy online.';
 
   @override
   String get name => 'Jméno';
@@ -4939,7 +4965,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get logInByEmail => 'Přihlásit se e-mailem';
 
   @override
-  String get emailLoginInstructions => 'We will send you an email containing a link to log you in.';
+  String get emailLoginInstructions => 'Pošleme vám e-mail s odkazem pro přihlášení.';
 
   @override
   String get emailMeALink => 'Pošlete mi odkaz e-mailem';
@@ -5014,10 +5040,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get never => 'Nikdy';
 
   @override
-  String get defeatOnly => 'Defeat only';
+  String get defeatOnly => 'Pouze porážky';
 
   @override
-  String get drawAndDefeat => 'Draw and defeat';
+  String get drawAndDefeat => 'Porážky a remízy';
 
   @override
   String xCompetesInY(String param1, String param2) {
@@ -5202,13 +5228,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get really => 'opravdu';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Novinky na Lichess';
 
   @override
   String get contribute => 'Přispějte';
 
   @override
-  String get changelog => 'Changelog';
+  String get changelog => 'Seznam změn';
 
   @override
   String get termsOfService => 'Podmínky používání';
@@ -5220,7 +5246,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get sourceCode => 'Zdrojový kod';
 
   @override
-  String get blockAds => 'Block ads';
+  String get blockAds => 'Blokovat reklamy';
 
   @override
   String get simultaneousExhibitions => 'Simultánky';
@@ -5285,7 +5311,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get simulAddExtraTime => 'Můžete si přidat více času, abyste  tu simultánku lépe zvládli.';
 
   @override
-  String get extraClockTimeForHost => 'Extra clock time for the host:';
+  String get extraClockTimeForHost => 'Čas navíc pro hostitele:';
 
   @override
   String get simulAddExtraTimePerPlayer => 'Přidat extra čas za každého hráče který se přidá do simultánky.';
@@ -5318,7 +5344,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get keyGoToStartOrEnd => 'běžte na začátek/konec';
 
   @override
-  String get keyGoToPreviousOrNextLine => 'go to previous/next line';
+  String get keyGoToPreviousOrNextLine => 'přejít na předchozí/další variantu';
 
   @override
   String get keyCycleSelectedVariation => 'Projdi zkrze vybranou variaci';
@@ -5327,7 +5353,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get keyShowOrHideComments => 'zobrazte/skryjte komentáře';
 
   @override
-  String get keyShowOrHideCurrentVariation => 'show/hide current variation';
+  String get keyShowOrHideCurrentVariation => 'zobrazit/skrýt aktuální variantu';
 
   @override
   String get keyEnterOrExitVariation => 'Zobraz variantu';
@@ -5470,13 +5496,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get downloadImported => 'Stáhnout importované';
 
   @override
-  String get downloadMyGames => 'Download my games';
+  String get downloadMyGames => 'Stáhnout mé partie';
 
   @override
   String get downloadAllGames => 'Stáhnout všechny hry';
 
   @override
-  String get downloadResults => 'Download results';
+  String get downloadResults => 'Stáhnout výsledky';
 
   @override
   String get crosstable => 'Výsledky';
@@ -5539,7 +5565,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String activeSessionsDescription(String param1, String param2) {
-    return 'This is a list of devices and applications that are logged into your account. If you notice any suspicious activity, make sure to <a href=\'$param1\'>check your recovery email address</a> and <a href=\'$param2\'>change your password</a>.';
+    return 'Toto je seznam zařízení a aplikací, které jsou přihlášené k vašemu účtu. Pokud zaznamenáte podezřelou aktivitu, nezapomeňte <a href=\'$param1\'>zkontrolovat e-mail obnovení</a> a <a href=\'$param2\'>změnit své heslo</a>.';
   }
 
   @override
@@ -5561,7 +5587,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get noChallenges => 'Žádné výzvy.';
 
   @override
-  String get browserNotificationsDenied => 'Notification popups disabled by browser setting';
+  String get browserNotificationsDenied => 'Vyskakovací oznámení jsou zakázána v nastavení prohlížeče';
 
   @override
   String xHostsY(String param1, String param2) {
@@ -5657,6 +5683,12 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get pieceSet => 'Vzhled figur';
+
+  @override
+  String get showLess => 'Zobrazit méně';
+
+  @override
+  String get showMore => 'Zobrazit více';
 
   @override
   String get embedInYourWebsite => 'Vložit na web';
@@ -5858,7 +5890,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get showUnreadLichessMessage => 'Dostali jste soukromou zprávu od Lichess.';
 
   @override
-  String get readTheMessage => 'Read the message';
+  String get readTheMessage => 'Přečíst zprávu';
 
   @override
   String get sorry => 'Omlouváme se :(';
@@ -6104,6 +6136,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String get minimumRatedGames => 'Minimální počet her s ratingem';
 
   @override
+  String get minimumAccountAge => 'Minimální stáří účtu';
+
+  @override
+  String get titledPlayersBypassRestriction => 'Hráči s titulem toto omezení obcházejí.';
+
+  @override
   String get minimumRating => 'Minimální rating';
 
   @override
@@ -6243,7 +6281,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get showMeEverything => 'Ukaž mi všechno';
 
   @override
-  String get lichessPatronInfo => 'Lichess is a charity and entirely free/libre open source software. We depend on user donations to support our operating costs, development, and content. Without our generous community, we would not be able to keep the site running. Thank you for joining us!';
+  String get lichessPatronInfo => 'Lichess je charitativní a plně svobodný open source proejkt. Provoz, vývoj a obsah závisí na darech uživatelů. Bez naší štědré komunity bychom stránku nemohli udržet v provozu. Děkujeme, že jste s námi!';
 
   @override
   String get nothingToSeeHere => 'Momentálně zde není nic k vidění.';
@@ -6276,6 +6314,11 @@ class AppLocalizationsCs extends AppLocalizations {
   String get clearSearch => 'Vymazat vyhledávání';
 
   @override
+  String searchInX(String param) {
+    return 'Hledat v \"$param\"';
+  }
+
+  @override
   String thereAreNoResultsForX(String param) {
     return 'Žádné výsledky pro „$param“';
   }
@@ -6290,22 +6333,22 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settings => 'Nastavení';
 
   @override
-  String get verifyingYourDevice => 'Verifying your device...';
+  String get verifyingYourDevice => 'Ověřuji vaše zařízení...';
 
   @override
-  String get chessOpenings => 'Chess openings';
+  String get chessOpenings => 'Šachová zahájení';
 
   @override
-  String get boards => 'Boards';
+  String get boards => 'Šachovnice';
 
   @override
-  String get write => 'Write';
+  String get write => 'Psát';
 
   @override
-  String get preview => 'Preview';
+  String get preview => 'Náhled';
 
   @override
-  String get done => 'Done';
+  String get done => 'Hotovo';
 
   @override
   String opponentLeftCounter(int count) {
@@ -7103,7 +7146,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get studyContributor => 'Přispívající';
 
   @override
-  String get studyKick => 'Vyhodit';
+  String get studyRemove => 'Remove';
 
   @override
   String get studyLeaveTheStudy => 'Opustit studii';
@@ -7377,13 +7420,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get studyGoodMove => 'Dobrý tah';
 
   @override
-  String get studyMistake => 'Chyba';
-
-  @override
   String get studyBrilliantMove => 'Výborný tah';
-
-  @override
-  String get studyBlunder => 'Hrubá chyba';
 
   @override
   String get studyInterestingMove => 'Zajímavý tah';
@@ -7559,7 +7596,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get studyLoadGameFromTheWebTitle => 'Načíst hru z webu';
 
   @override
-  String get studyLoadGameFromTheWebText => 'Paste a game URL<br>(like lichess.org/7fHIU0XI)<br>to load game moves in the chapter.';
+  String get studyLoadGameFromTheWebText => 'Paste a game URL<br>(like lichess.org/game/7fHIU0XI)<br>to load game moves in the chapter.';
 
   @override
   String get studyFromFenStringTitle => 'Z FEN';
@@ -7607,6 +7644,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String get studyAnalyzeOnYourDevice => 'Analyse on your device';
 
   @override
+  String get studySearchChapters => 'Search chapters';
+
+  @override
+  String get studySearchGames => 'Search games';
+
+  @override
   String studyNbChapters(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7650,10 +7693,8 @@ class AppLocalizationsCs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Vložte obsah vašeho PGN souboru (až $count her)',
-      many: 'Vložte obsah vašeho PGN souboru (až $count her)',
-      few: 'Vložte obsah vašeho PGN souboru (až $count hry)',
-      one: 'Vložte obsah vašeho PGN souboru (až $count hra)',
+      other: 'Paste games as PGN text here. For each game, a new chapter is created. The study can have up to $count chapters.',
+      one: 'Paste your PGN text here, up to $count game.',
     );
     return '$_temp0';
   }
@@ -7695,6 +7736,12 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'Dvoufázové ověření';
+
+  @override
+  String get tfaAuthenticationCode => 'Ověřovací kód';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Otevřete aplikaci pro dvoufázové ověřování na vašem zařízení a najděte svůj ověřovací kód.';
 
   @override
   String get timeagoJustNow => 'právě teď';

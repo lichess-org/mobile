@@ -9,25 +9,25 @@ class AppLocalizationsLt extends AppLocalizations {
   AppLocalizationsLt([String locale = 'lt']) : super(locale);
 
   @override
-  String get mobileAcceptDraw => 'Accept draw?';
+  String get mobileAcceptDraw => 'Priimti lygiąsias?';
 
   @override
-  String get mobileAccount => 'Account';
+  String get mobileAccount => 'Paskyra';
 
   @override
-  String get mobileAccountPreferences => 'Account preferences';
+  String get mobileAccountPreferences => 'Paskyros nuostatos';
 
   @override
-  String get mobileAccountPreferencesHelp => 'These preferences are applied to your Lichess account and will be used across all devices.';
+  String get mobileAccountPreferencesHelp => 'Šie nustatymai taikomi jūsų „Lichess“ paskyrai ir bus naudojami visuose įrenginiuose.';
 
   @override
-  String get mobileAddToStudy => 'Add to study';
+  String get mobileAddToStudy => 'Pridėti prie studijų';
 
   @override
   String get mobileAllGames => 'All games';
 
   @override
-  String get mobileAllowTakebacksAndHints => 'Allow takebacks and hints';
+  String get mobileAllowTakebacksAndHints => 'Leisti atšaukti ėjimus ir rodyti patarimus';
 
   @override
   String get mobileAppLogs => 'App logs';
@@ -72,6 +72,9 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get mobileClearButton => 'Clear';
+
+  @override
+  String get mobileClearMoves => 'Clear moves';
 
   @override
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
@@ -833,6 +836,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get arenaNewTeamBattle => 'Nauja komandinė kova';
 
   @override
+  String get arenaStartDate => 'Start date';
+
+  @override
+  String get arenaEntryConditions => 'Entry conditions';
+
+  @override
   String get arenaCustomStartDate => 'Kita pradžios data';
 
   @override
@@ -943,6 +952,14 @@ class AppLocalizationsLt extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'Leagues & Streamer Battles';
 
   @override
+  String get arenaAllowBotAccounts => 'Allow bot accounts';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return 'Let <a href=\'$param\' target=\'_blank\'>bots</a> join the tournament and play with their engines. This often repels human players.';
+  }
+
+  @override
   String arenaDrawingWithinNbMoves(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1043,6 +1060,12 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Atsisiųsti visus raundus';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
 
   @override
   String get broadcastResetRound => 'Atstatyti raundą';
@@ -1304,6 +1327,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2435,7 +2461,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'Automatiškai paaukštinti į valdovę';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => 'Norėdami laikinai sulaikyti automatinį paaukšinimą paaušktindami laikykite <ctrl> klavišą';
+  String get preferencesExplainPromoteToQueenAutomatically => 'Hold the ctrl key while promoting to temporarily disable auto-promotion';
 
   @override
   String get preferencesWhenPremoving => 'Per išankstinį ėjimą';
@@ -2448,9 +2474,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Ėjimo patvirtinimas';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices. ';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Gali būti išjungta partijos metu per lentos meniu';
@@ -3422,9 +3445,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountConfirmText => 'I understand that deleted accounts aren\'t recoverable';
-
-  @override
-  String get gameSetup => 'Game setup';
 
   @override
   String get challengeAFriend => 'Teikite iššūkį draugui';
@@ -4460,6 +4480,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get orUploadPgnFile => 'Arba įkelkite PGN failą';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Tęsti nuo čia';
 
   @override
@@ -4632,6 +4655,9 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get resume => 'Tęsti';
+
+  @override
+  String get stop => 'Stop';
 
   @override
   String get youArePlaying => 'Jūs žaidžiate!';
@@ -5200,7 +5226,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get really => 'tikrai';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Prisidėkite';
@@ -5657,6 +5683,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get pieceSet => 'Figūrų rinkinys';
 
   @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
   String get embedInYourWebsite => 'Įterpto jūsų svetainėje';
 
   @override
@@ -6102,6 +6134,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get minimumRatedGames => 'Mažiausiai įvertintos partijos';
 
   @override
+  String get minimumAccountAge => 'Minimum account age';
+
+  @override
+  String get titledPlayersBypassRestriction => 'Titled players bypass this restriction.';
+
+  @override
   String get minimumRating => 'Minimalus reitingas';
 
   @override
@@ -6272,6 +6310,11 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get clearSearch => 'Išvalyti paiešką';
+
+  @override
+  String searchInX(String param) {
+    return 'Search in \"$param\"';
+  }
 
   @override
   String thereAreNoResultsForX(String param) {
@@ -7101,7 +7144,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get studyContributor => 'Talkininkas';
 
   @override
-  String get studyKick => 'Išmesti';
+  String get studyRemove => 'Remove';
 
   @override
   String get studyLeaveTheStudy => 'Palikti studiją';
@@ -7375,13 +7418,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get studyGoodMove => 'Geras ėjimas';
 
   @override
-  String get studyMistake => 'Klaida';
-
-  @override
   String get studyBrilliantMove => 'Puikus ėjimas';
-
-  @override
-  String get studyBlunder => 'Šiurkšti klaida';
 
   @override
   String get studyInterestingMove => 'Įdomus ėjimas';
@@ -7557,7 +7594,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get studyLoadGameFromTheWebTitle => 'Load a game from the web';
 
   @override
-  String get studyLoadGameFromTheWebText => 'Paste a game URL<br>(like lichess.org/7fHIU0XI)<br>to load game moves in the chapter.';
+  String get studyLoadGameFromTheWebText => 'Paste a game URL<br>(like lichess.org/game/7fHIU0XI)<br>to load game moves in the chapter.';
 
   @override
   String get studyFromFenStringTitle => 'From a FEN string';
@@ -7605,6 +7642,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get studyAnalyzeOnYourDevice => 'Analyse on your device';
 
   @override
+  String get studySearchChapters => 'Search chapters';
+
+  @override
+  String get studySearchGames => 'Search games';
+
+  @override
   String studyNbChapters(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7648,10 +7691,8 @@ class AppLocalizationsLt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Įklijuokite savo PGN tekstą čia, iki $count žaidimų',
-      many: 'Įklijuokite savo PGN tekstą čia, iki $count žaidimo',
-      few: 'Įklijuokite savo PGN tekstą čia, iki $count žaidimų',
-      one: 'Įklijuokite savo PGN tekstą čia, iki $count žaidimo',
+      other: 'Paste games as PGN text here. For each game, a new chapter is created. The study can have up to $count chapters.',
+      one: 'Paste your PGN text here, up to $count game.',
     );
     return '$_temp0';
   }
@@ -7693,6 +7734,12 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'Dviejų lygių tapatumo nustatymas';
+
+  @override
+  String get tfaAuthenticationCode => 'Tapatumo nustatymo kodas';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Norėdami pamatyti autentikacijos kodą ir patvirtinti savo tapatybę, savo įrenginyje atverkite dviejų-faktorių autentikacijos programėlę.';
 
   @override
   String get timeagoJustNow => 'ką tik';

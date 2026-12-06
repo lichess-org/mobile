@@ -74,6 +74,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get mobileClearButton => 'Tøm';
 
   @override
+  String get mobileClearMoves => 'Fjern alle trekk';
+
+  @override
   String get mobileCodeExpiresMessage => 'Koden utløper etter 5 minutter og kan bare brukes én gang.';
 
   @override
@@ -285,7 +288,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get mobilePreviousPage => 'Forrige';
 
   @override
-  String get mobilePuzzleHistoryDescription => 'Review your past puzzle attempts.';
+  String get mobilePuzzleHistoryDescription => 'Se gjennom tidligere forsøk på sjakknøtter.';
 
   @override
   String get mobilePuzzleStormConfirmEndRun => 'Vil du avslutte denne runden?';
@@ -462,7 +465,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get mobileTheme => 'Tema';
 
   @override
-  String get mobileToBeAnnounced => 'To be announced';
+  String get mobileToBeAnnounced => 'Kunngjøres senere';
 
   @override
   String get mobileTooManyLoginAttempts => 'For mange forsøk. Prøv igjen senere.';
@@ -797,6 +800,12 @@ class AppLocalizationsNb extends AppLocalizations {
   String get arenaNewTeamBattle => 'Ny lagkamp';
 
   @override
+  String get arenaStartDate => 'Startdato';
+
+  @override
+  String get arenaEntryConditions => 'Vilkår for deltakelse';
+
+  @override
   String get arenaCustomStartDate => 'Egendefinert startdato';
 
   @override
@@ -907,6 +916,14 @@ class AppLocalizationsNb extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'Ligaer og strømmerkamper';
 
   @override
+  String get arenaAllowBotAccounts => 'Tillat botkontoer';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return 'La <a href=\'$param\' target=\'_blank\'>boter</a> delta i turneringen og spille med sjakkmotorene sine. Dette får ofte menneskelige spillere til å la være å delta.';
+  }
+
+  @override
   String arenaDrawingWithinNbMoves(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1003,6 +1020,12 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Last ned alle rundene';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Del lenken til sendingen';
+
+  @override
+  String get broadcastDownloadPgn => 'Last ned PGN';
 
   @override
   String get broadcastResetRound => 'Nullstill denne runden';
@@ -1264,6 +1287,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Vis til denne stillingen i chatten';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2391,7 +2417,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'Forvandle til dronning automatisk';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => 'Hold <ctrl>-tasten nede under bondeforvandlingen for å unngå auto-dronning';
+  String get preferencesExplainPromoteToQueenAutomatically => 'Hold Ctrl-tasten nede når du forvandler en bonde, for å slå av automatisk forvandling midlertidig';
 
   @override
   String get preferencesWhenPremoving => 'Ved bruk av førtrekk';
@@ -2404,9 +2430,6 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Trekkbekreftelse';
-
-  @override
-  String get preferencesMultipleChoices => 'Flere valg. ';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Kan skrus av under partiene med menyen på brettet';
@@ -3368,9 +3391,6 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountConfirmText => 'Jeg forstår at slettede kontoer ikke kan gjenopprettes';
-
-  @override
-  String get gameSetup => 'Game setup';
 
   @override
   String get challengeAFriend => 'Utfordre en venn';
@@ -4406,6 +4426,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get orUploadPgnFile => 'Eller last opp en PGN-fil';
 
   @override
+  String get selectImage => 'Velg bilde';
+
+  @override
   String get continueFromHere => 'Fortsett herfra';
 
   @override
@@ -4578,6 +4601,9 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get resume => 'Fortsett';
+
+  @override
+  String get stop => 'Stopp';
 
   @override
   String get youArePlaying => 'Du spiller!';
@@ -5146,7 +5172,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get really => 'virkelig';
 
   @override
-  String get lichessUpdates => 'Lichess-oppdateringer';
+  String get lichessUpdates => 'Nyhetsstrøm fra Lichess';
 
   @override
   String get contribute => 'Bidra';
@@ -5603,6 +5629,12 @@ class AppLocalizationsNb extends AppLocalizations {
   String get pieceSet => 'Brikkesett';
 
   @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
   String get embedInYourWebsite => 'Bygg inn på nettstedet ditt';
 
   @override
@@ -6048,6 +6080,12 @@ class AppLocalizationsNb extends AppLocalizations {
   String get minimumRatedGames => 'Minimum ratede partier';
 
   @override
+  String get minimumAccountAge => 'Minste kontoalder';
+
+  @override
+  String get titledPlayersBypassRestriction => 'Spillere med sjakktittel er unntatt fra dette kravet.';
+
+  @override
   String get minimumRating => 'Minimum rating';
 
   @override
@@ -6218,6 +6256,11 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get clearSearch => 'Tøm søk';
+
+  @override
+  String searchInX(String param) {
+    return 'Søk i «$param»';
+  }
 
   @override
   String thereAreNoResultsForX(String param) {
@@ -6961,7 +7004,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get studyContributor => 'Bidragsyter';
 
   @override
-  String get studyKick => 'Kast ut';
+  String get studyRemove => 'Fjern';
 
   @override
   String get studyLeaveTheStudy => 'Forlat studien';
@@ -7235,13 +7278,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get studyGoodMove => 'Godt trekk';
 
   @override
-  String get studyMistake => 'Feil';
-
-  @override
   String get studyBrilliantMove => 'Strålende trekk';
-
-  @override
-  String get studyBlunder => 'Bukk';
 
   @override
   String get studyInterestingMove => 'Interessant trekk';
@@ -7465,6 +7502,12 @@ class AppLocalizationsNb extends AppLocalizations {
   String get studyAnalyzeOnYourDevice => 'Analyser på enheten din';
 
   @override
+  String get studySearchChapters => 'Søk i kapitler';
+
+  @override
+  String get studySearchGames => 'Søk i partier';
+
+  @override
   String studyNbChapters(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7502,8 +7545,8 @@ class AppLocalizationsNb extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Sett inn PGN-teksten din her, maksimum $count partier',
-      one: 'Sett inn PGN-teksten din her, maksimum $count parti',
+      other: 'Lim inn partier som PGN-tekst her. Hvert parti blir et nytt kapittel. Studien kan ha opptil $count kapitler.',
+      one: 'Lim inn opptil $count parti som PGN-tekst her.',
     );
     return '$_temp0';
   }
@@ -7541,6 +7584,12 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'Tofaktorautentisering';
+
+  @override
+  String get tfaAuthenticationCode => 'Autentiseringskode';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Åpne tofaktorautentiseringsappen på enheten din for å vise autentiseringskoden og bekrefte identiteten din.';
 
   @override
   String get timeagoJustNow => 'om litt';

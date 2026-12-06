@@ -155,7 +155,7 @@ class const _Title({required final PuzzleAngle angle, final PuzzleContext? initi
         key == PuzzleThemeKey.mix
             ? Text(context.l10n.puzzleDesc)
             : Text(key.l10n(context.l10n).name),
-      PuzzleOpening(key: final key) =>
+      PuzzleOpening(:final key) =>
         ref
             .watch(puzzleOpeningNameProvider(key))
             .when(
@@ -408,6 +408,7 @@ class _BodyState() extends ConsumerState<_Body> {
             return Padding(
               padding: const EdgeInsets.all(kTabletBoardTableSidePadding),
               child: Row(
+                textDirection: boardPreferences.landscapeBoardPosition.textDirection,
                 mainAxisSize: MainAxisSize.max,
                 children: [
                   PuzzleBoard(
@@ -705,6 +706,7 @@ class _BottomBarState() extends ConsumerState<_BottomBar> {
             ],
           ),
         BottomBarGroup(
+          navigation: true,
           children: [
             RepeatButton(
               triggerDelays: _BottomBar._repeatTriggerDelays,

@@ -74,6 +74,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String get mobileClearButton => 'Počisti';
 
   @override
+  String get mobileClearMoves => 'Počisti poteze';
+
+  @override
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
 
   @override
@@ -833,6 +836,12 @@ class AppLocalizationsSl extends AppLocalizations {
   String get arenaNewTeamBattle => 'Nova skupinska bitka';
 
   @override
+  String get arenaStartDate => 'Začetni datum';
+
+  @override
+  String get arenaEntryConditions => 'Pogoji za vstop';
+
+  @override
   String get arenaCustomStartDate => 'Začetni datum po meri';
 
   @override
@@ -943,6 +952,14 @@ class AppLocalizationsSl extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'Leagues & Streamer Battles';
 
   @override
+  String get arenaAllowBotAccounts => 'Dovoli račune botov';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return 'Dovolite <a href=\'$param\' target=\'_blank\'>botom</a>, da se pridružijo turnirju in igrajo s svojimi motorji. To pogosto odvrača človeške igralce.';
+  }
+
+  @override
   String arenaDrawingWithinNbMoves(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1043,6 +1060,12 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Prenesite vse kroge';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Delite ta prenos prek URL-ja';
+
+  @override
+  String get broadcastDownloadPgn => 'Prenesi PGN';
 
   @override
   String get broadcastResetRound => 'Ponastavi ta krog';
@@ -1304,6 +1327,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Omeni ta položaj v klepetu';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2450,9 +2476,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String get preferencesMoveConfirmation => 'Potrditev poteze';
 
   @override
-  String get preferencesMultipleChoices => 'Več možnih odgovorov. ';
-
-  @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Lahko ga onemogočite med igro z menijem plošče';
 
   @override
@@ -3424,9 +3447,6 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountConfirmText => 'Razumem, da izbrisanih računov ni mogoče obnoviti';
-
-  @override
-  String get gameSetup => 'Game setup';
 
   @override
   String get challengeAFriend => 'Izzovite prijatelja';
@@ -4462,6 +4482,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String get orUploadPgnFile => 'Ali pa naložite datoteko PGN';
 
   @override
+  String get selectImage => 'Izberi sliko';
+
+  @override
   String get continueFromHere => 'Nadaljuj od tukaj';
 
   @override
@@ -4634,6 +4657,9 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get resume => 'Nadaljuj';
+
+  @override
+  String get stop => 'Ustavi';
 
   @override
   String get youArePlaying => 'Igraš!';
@@ -5202,7 +5228,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get really => 'resnično';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Vir Lichess';
 
   @override
   String get contribute => 'Prispevaj';
@@ -5659,6 +5685,12 @@ class AppLocalizationsSl extends AppLocalizations {
   String get pieceSet => 'Figure';
 
   @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
   String get embedInYourWebsite => 'Vstavite v vašo internetno stran';
 
   @override
@@ -6104,6 +6136,12 @@ class AppLocalizationsSl extends AppLocalizations {
   String get minimumRatedGames => 'Najmanjše število rangiranih iger';
 
   @override
+  String get minimumAccountAge => 'Najmanjša starost računa';
+
+  @override
+  String get titledPlayersBypassRestriction => 'Igralci z nazivom so izvzeti iz te omejitve.';
+
+  @override
   String get minimumRating => 'Najmanjši rejting';
 
   @override
@@ -6274,6 +6312,11 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get clearSearch => 'Počisti iskanje';
+
+  @override
+  String searchInX(String param) {
+    return 'Išči v »$param«';
+  }
 
   @override
   String thereAreNoResultsForX(String param) {
@@ -7103,7 +7146,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get studyContributor => 'Sodelovalec';
 
   @override
-  String get studyKick => 'Odstrani';
+  String get studyRemove => 'Odstrani';
 
   @override
   String get studyLeaveTheStudy => 'Zapusti študijo';
@@ -7377,13 +7420,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get studyGoodMove => 'Dobra poteza';
 
   @override
-  String get studyMistake => 'Napakica';
-
-  @override
   String get studyBrilliantMove => 'Briljantna poteza';
-
-  @override
-  String get studyBlunder => 'Napaka';
 
   @override
   String get studyInterestingMove => 'Zanimiva poteza';
@@ -7607,6 +7644,12 @@ class AppLocalizationsSl extends AppLocalizations {
   String get studyAnalyzeOnYourDevice => 'Analizirajte v svoji napravi';
 
   @override
+  String get studySearchChapters => 'Iskanje poglavij';
+
+  @override
+  String get studySearchGames => 'Iskanje iger';
+
+  @override
   String studyNbChapters(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7650,10 +7693,10 @@ class AppLocalizationsSl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Prilepite PGN besedilo, z največ $count partijami',
-      few: 'Prilepite PGN besedilo, z največ $count partijami',
-      two: 'Prilepite PGN besedilo, z največ $count partijama',
-      one: 'Prilepite PGN besedilo, z največ $count partijo',
+      other: 'Prilepite PGN besedilo, z največ $count partijami.',
+      few: 'Prilepite PGN besedilo, z največ $count partijami.',
+      two: 'Prilepite PGN besedilo, z največ $count partijama.',
+      one: 'Prilepite PGN besedilo, z največ $count partijo.',
     );
     return '$_temp0';
   }
@@ -7695,6 +7738,12 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'Dvojna avtentikacija';
+
+  @override
+  String get tfaAuthenticationCode => 'Avtentikacijska koda';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'V napravi odprite aplikacijo za dvostopenjsko preverjanje pristnosti, da si ogledate kodo za preverjanje pristnosti in preverite svojo identiteto.';
 
   @override
   String get timeagoJustNow => 'pravkar';

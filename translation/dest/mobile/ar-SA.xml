@@ -21,6 +21,7 @@
   <string name="chessEngine" comment="Chess engine settings screen title.">محرك الشطرنج</string>
   <string name="chooseCustomBackground" comment="Theme settings entry that opens the custom background picker.">اختر خلفية مخصّصة</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">محو</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">مسح النقلات</string>
   <string name="codeExpiresMessage" comment="Shown below the login code field in the email sign in flow.">تنتهي صَلاحِيَة الرمز بعد 5 دقائق، ولا يمكن استخدامه إلا مرة واحدة.</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">الرمز</string>
   <string name="codeLengthMessage" comment="Validation error when the entered login code has the wrong length. %s is the expected length, e.g. 6.">يتكون الرمز من %s أحرف.</string>

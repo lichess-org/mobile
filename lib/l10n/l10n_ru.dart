@@ -74,6 +74,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get mobileClearButton => 'Очистить';
 
   @override
+  String get mobileClearMoves => 'Очистить ходы';
+
+  @override
   String get mobileCodeExpiresMessage => 'Код истекает через 5 минут и может быть использован только один раз.';
 
   @override
@@ -833,6 +836,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get arenaNewTeamBattle => 'Новый межклубный турнир';
 
   @override
+  String get arenaStartDate => 'Дата начала';
+
+  @override
+  String get arenaEntryConditions => 'Условия входа';
+
+  @override
   String get arenaCustomStartDate => 'Особая дата начала';
 
   @override
@@ -943,6 +952,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'Лиги & Битвы стримеров';
 
   @override
+  String get arenaAllowBotAccounts => 'Разрешить аккаунты ботов';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return 'Позволить <a href=\'$param\' target=\'_blank\'>ботам</a> присоединиться к турниру и играть с использованием шахматных компьютеров. Это часто отталкивает игроков-людей.';
+  }
+
+  @override
   String arenaDrawingWithinNbMoves(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1043,6 +1060,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Скачать все туры';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Поделиться этой трансляцией по ссылке';
+
+  @override
+  String get broadcastDownloadPgn => 'Скачать PGN';
 
   @override
   String get broadcastResetRound => 'Сбросить тур';
@@ -1304,6 +1327,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'До $param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Упомяните об этой позиции в чате';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2435,7 +2461,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'Пешка превращается в ферзя автоматически';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => 'Удерживайте клавишу <ctrl> во время превращения, чтобы временно отключить автопревращение в ферзя';
+  String get preferencesExplainPromoteToQueenAutomatically => 'Удерживайте клавишу ctrl во время продвижения, чтобы временно отключить автоматическое продвижение';
 
   @override
   String get preferencesWhenPremoving => 'Когда сделан предварительный ход';
@@ -2448,9 +2474,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Подтверждение хода';
-
-  @override
-  String get preferencesMultipleChoices => 'Несколько вариантов.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Может быть отключено во время игры вместе с меню доски';
@@ -3426,9 +3449,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsDeleteAccountConfirmText => 'Я понимаю, что удалённые аккаунты не подлежат восстановлению';
 
   @override
-  String get gameSetup => 'Game setup';
-
-  @override
   String get challengeAFriend => 'Бросить вызов другу';
 
   @override
@@ -3622,7 +3642,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loadingEngine => 'Загрузка движка...';
 
   @override
-  String get calculatingMoves => 'Вычисление...';
+  String get calculatingMoves => 'Расчёт ходов...';
 
   @override
   String get engineFailed => 'Ошибка загрузки движка';
@@ -4462,6 +4482,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get orUploadPgnFile => 'Или загрузите PGN-файл';
 
   @override
+  String get selectImage => 'Выбрать картинку';
+
+  @override
   String get continueFromHere => 'Продолжить с этой позиции';
 
   @override
@@ -4634,6 +4657,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get resume => 'Возобновить';
+
+  @override
+  String get stop => 'Стоп';
 
   @override
   String get youArePlaying => 'Вы в игре!';
@@ -5659,6 +5685,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pieceSet => 'Оформление фигур';
 
   @override
+  String get showLess => 'Показать меньше';
+
+  @override
+  String get showMore => 'Показать больше';
+
+  @override
   String get embedInYourWebsite => 'Получить код для вставки на свой сайт';
 
   @override
@@ -6104,6 +6136,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get minimumRatedGames => 'Минимум рейтинговых игр';
 
   @override
+  String get minimumAccountAge => 'Минимальный возраст аккаунтов';
+
+  @override
+  String get titledPlayersBypassRestriction => 'Игроки с титулами обходят это ограничение.';
+
+  @override
   String get minimumRating => 'Минимальный рейтинг';
 
   @override
@@ -6175,7 +6213,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get toggleAllAnalysis => 'Переключить все способы компьютерного анализа';
 
   @override
-  String get playComputerMove => 'Play best computer move';
+  String get playComputerMove => 'Сыграть лучший ход по компьютеру';
 
   @override
   String get analysisOptions => 'Параметры анализа';
@@ -6274,6 +6312,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get clearSearch => 'Очистить поиск';
+
+  @override
+  String searchInX(String param) {
+    return 'Поиск в \"$param\"';
+  }
 
   @override
   String thereAreNoResultsForX(String param) {
@@ -7103,7 +7146,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get studyContributor => 'Редактор';
 
   @override
-  String get studyKick => 'Выгнать';
+  String get studyRemove => 'Удалить';
 
   @override
   String get studyLeaveTheStudy => 'Покинуть студию';
@@ -7377,13 +7420,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get studyGoodMove => 'Хороший ход';
 
   @override
-  String get studyMistake => 'Ошибка';
-
-  @override
   String get studyBrilliantMove => 'Отличный ход';
-
-  @override
-  String get studyBlunder => 'Зевок';
 
   @override
   String get studyInterestingMove => 'Интересный ход';
@@ -7607,6 +7644,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get studyAnalyzeOnYourDevice => 'Анализировать на Вашем устройстве';
 
   @override
+  String get studySearchChapters => 'Поиск глав';
+
+  @override
+  String get studySearchGames => 'Поиск игр';
+
+  @override
   String studyNbChapters(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7650,10 +7693,10 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Вставьте текст в формате PGN, не больше $count игр',
-      many: 'Вставьте текст в формате PGN, не больше $count игр',
-      few: 'Вставьте текст в формате PGN, не больше $count игр',
-      one: 'Вставьте текст в формате PGN, не больше $count игры',
+      other: 'Вставляйте игры в виде текста PGN сюда. Для каждой игры создается новая глава. Студия может содержать до $count глав.',
+      many: 'Вставьте сюда свой текст PGN, вплоть до  $count игр.',
+      few: 'Вставьте сюда свой текст PGN, вплоть до $count игр.',
+      one: 'Вставьте сюда свой текст PGN, вплоть до $count игры.',
     );
     return '$_temp0';
   }
@@ -7695,6 +7738,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'Двухфакторная аутентификация';
+
+  @override
+  String get tfaAuthenticationCode => 'Код аутентификации';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Откройте приложение для двухфакторной аутентификации на вашем устройстве, чтобы просмотреть код аутентификации и подтвердить свою личность.';
 
   @override
   String get timeagoJustNow => 'только что';
@@ -7960,7 +8009,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get variantCrazyhouse => 'Крейзихаус';
 
   @override
-  String get variantCrazyhouseTitle => 'Срубленные фигуры могут быть возвращены на доску вместо хода фигурой.';
+  String get variantCrazyhouseTitle => 'Съеденные фигуры могут быть возвращены на доску вместо хода фигурой.';
 
   @override
   String get variantFromPosition => 'С позиции';

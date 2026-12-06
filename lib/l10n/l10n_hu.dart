@@ -74,6 +74,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get mobileClearButton => 'Törlés';
 
   @override
+  String get mobileClearMoves => 'Clear moves';
+
+  @override
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
 
   @override
@@ -797,6 +800,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get arenaNewTeamBattle => 'Új csapatverseny';
 
   @override
+  String get arenaStartDate => 'Start date';
+
+  @override
+  String get arenaEntryConditions => 'Entry conditions';
+
+  @override
   String get arenaCustomStartDate => 'Kezdés időpontja';
 
   @override
@@ -907,6 +916,14 @@ class AppLocalizationsHu extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'Leagues & Streamer Battles';
 
   @override
+  String get arenaAllowBotAccounts => 'Allow bot accounts';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return 'Let <a href=\'$param\' target=\'_blank\'>bots</a> join the tournament and play with their engines. This often repels human players.';
+  }
+
+  @override
   String arenaDrawingWithinNbMoves(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1003,6 +1020,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Összes játszma letöltése';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
 
   @override
   String get broadcastResetRound => 'A forduló újrakezdése';
@@ -1264,6 +1287,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2391,7 +2417,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'Gyalog automatikus előléptetése vezérré';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => 'Gyalogátváltozáskor tartsd lenyomva a <ctrl> billentyűt, hogy a gyalog ne változzon át automatikusan';
+  String get preferencesExplainPromoteToQueenAutomatically => 'Hold the ctrl key while promoting to temporarily disable auto-promotion';
 
   @override
   String get preferencesWhenPremoving => 'Előre meghatározott lépés esetén';
@@ -2404,9 +2430,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Lépés jóváhagyatása';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices. ';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Játék közben a tábla melletti menüvel kikapcsolható';
@@ -3368,9 +3391,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountConfirmText => 'I understand that deleted accounts aren\'t recoverable';
-
-  @override
-  String get gameSetup => 'Game setup';
 
   @override
   String get challengeAFriend => 'Ismerős kihívása';
@@ -4406,6 +4426,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get orUploadPgnFile => 'Vagy tölts fel egy PGN fájlt';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Folytatás innen';
 
   @override
@@ -4578,6 +4601,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get resume => 'Folytatás';
+
+  @override
+  String get stop => 'Stop';
 
   @override
   String get youArePlaying => 'Te következel!';
@@ -5146,7 +5172,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get really => 'tényleg';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Hozzájárul';
@@ -5603,6 +5629,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get pieceSet => 'Figurakészlet';
 
   @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
   String get embedInYourWebsite => 'Beágyazás weboldalba';
 
   @override
@@ -6048,6 +6080,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get minimumRatedGames => 'Legkevesebb értékelt játszma';
 
   @override
+  String get minimumAccountAge => 'Minimum account age';
+
+  @override
+  String get titledPlayersBypassRestriction => 'Titled players bypass this restriction.';
+
+  @override
   String get minimumRating => 'Legalacsonyabb értékszám';
 
   @override
@@ -6218,6 +6256,11 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get clearSearch => 'Keresési előzmények törlése';
+
+  @override
+  String searchInX(String param) {
+    return 'Search in \"$param\"';
+  }
 
   @override
   String thereAreNoResultsForX(String param) {
@@ -6961,7 +7004,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get studyContributor => 'Szerkesztő';
 
   @override
-  String get studyKick => 'Eltávolítás';
+  String get studyRemove => 'Remove';
 
   @override
   String get studyLeaveTheStudy => 'Tanulmány elhagyása';
@@ -7235,13 +7278,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get studyGoodMove => 'Jó lépés';
 
   @override
-  String get studyMistake => 'Hiba';
-
-  @override
   String get studyBrilliantMove => 'Kiváló lépés';
-
-  @override
-  String get studyBlunder => 'Durva hiba';
 
   @override
   String get studyInterestingMove => 'Érdekes lépés';
@@ -7417,7 +7454,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get studyLoadGameFromTheWebTitle => 'Load a game from the web';
 
   @override
-  String get studyLoadGameFromTheWebText => 'Paste a game URL<br>(like lichess.org/7fHIU0XI)<br>to load game moves in the chapter.';
+  String get studyLoadGameFromTheWebText => 'Paste a game URL<br>(like lichess.org/game/7fHIU0XI)<br>to load game moves in the chapter.';
 
   @override
   String get studyFromFenStringTitle => 'Egy FEN karakterláncból';
@@ -7465,6 +7502,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get studyAnalyzeOnYourDevice => 'Analyse on your device';
 
   @override
+  String get studySearchChapters => 'Search chapters';
+
+  @override
+  String get studySearchGames => 'Search games';
+
+  @override
   String studyNbChapters(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7502,8 +7545,8 @@ class AppLocalizationsHu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Illeszd be a PGN szövegét (legfeljebb $count játszma)',
-      one: 'Illeszd be a PGN szövegét legfeljebb $count játszmáig',
+      other: 'Paste games as PGN text here. For each game, a new chapter is created. The study can have up to $count chapters.',
+      one: 'Paste your PGN text here, up to $count game.',
     );
     return '$_temp0';
   }
@@ -7541,6 +7584,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'Kétlépcsős azonosítás';
+
+  @override
+  String get tfaAuthenticationCode => 'Hitelesítő kód';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Nyisd meg a kétlépcsős azonosítási alkalmazást az eszközödön az azonosító kódért, és igazold a személyazonosságod.';
 
   @override
   String get timeagoJustNow => 'épp most';

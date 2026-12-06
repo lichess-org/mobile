@@ -74,6 +74,9 @@ class AppLocalizationsBs extends AppLocalizations {
   String get mobileClearButton => 'Raščisti';
 
   @override
+  String get mobileClearMoves => 'Clear moves';
+
+  @override
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
 
   @override
@@ -815,6 +818,12 @@ class AppLocalizationsBs extends AppLocalizations {
   String get arenaNewTeamBattle => 'Nova Timska Borba';
 
   @override
+  String get arenaStartDate => 'Start date';
+
+  @override
+  String get arenaEntryConditions => 'Entry conditions';
+
+  @override
   String get arenaCustomStartDate => 'Prilagođeni početni datum';
 
   @override
@@ -925,6 +934,14 @@ class AppLocalizationsBs extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'Leagues & Streamer Battles';
 
   @override
+  String get arenaAllowBotAccounts => 'Allow bot accounts';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return 'Let <a href=\'$param\' target=\'_blank\'>bots</a> join the tournament and play with their engines. This often repels human players.';
+  }
+
+  @override
   String arenaDrawingWithinNbMoves(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1023,6 +1040,12 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Skinite sve runde';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
 
   @override
   String get broadcastResetRound => 'Ponovo postavite ovo kolo';
@@ -1284,6 +1307,9 @@ class AppLocalizationsBs extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2413,7 +2439,7 @@ class AppLocalizationsBs extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'Auto-promocija u kraljicu';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => 'Držite tipku <ctrl> prilikom promocije pješaka da biste privremeno onemogućili automatsku promociju u damu';
+  String get preferencesExplainPromoteToQueenAutomatically => 'Hold the ctrl key while promoting to temporarily disable auto-promotion';
 
   @override
   String get preferencesWhenPremoving => 'Kada odigram potez unaprijed';
@@ -2426,9 +2452,6 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Potvrda poteza';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices. ';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Može se isključiti tokom partije u izborniku za tablu';
@@ -3396,9 +3419,6 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountConfirmText => 'I understand that deleted accounts aren\'t recoverable';
-
-  @override
-  String get gameSetup => 'Game setup';
 
   @override
   String get challengeAFriend => 'Izazovi prijatelja';
@@ -4434,6 +4454,9 @@ class AppLocalizationsBs extends AppLocalizations {
   String get orUploadPgnFile => 'Ili postavite PGN datoteku';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Nastavite odavde';
 
   @override
@@ -4606,6 +4629,9 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get resume => 'Nastavite';
+
+  @override
+  String get stop => 'Stop';
 
   @override
   String get youArePlaying => 'Igrate!';
@@ -5174,7 +5200,7 @@ class AppLocalizationsBs extends AppLocalizations {
   String get really => 'stvarno';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Doprinesite';
@@ -5631,6 +5657,12 @@ class AppLocalizationsBs extends AppLocalizations {
   String get pieceSet => 'Set figura';
 
   @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
   String get embedInYourWebsite => 'Ugradite u svoju internet stranicu';
 
   @override
@@ -6076,6 +6108,12 @@ class AppLocalizationsBs extends AppLocalizations {
   String get minimumRatedGames => 'Minimalan broj ocijenjenih igri';
 
   @override
+  String get minimumAccountAge => 'Minimum account age';
+
+  @override
+  String get titledPlayersBypassRestriction => 'Titled players bypass this restriction.';
+
+  @override
   String get minimumRating => 'Minimalna ocjena';
 
   @override
@@ -6246,6 +6284,11 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get clearSearch => 'Obriši pretragu';
+
+  @override
+  String searchInX(String param) {
+    return 'Search in \"$param\"';
+  }
 
   @override
   String thereAreNoResultsForX(String param) {
@@ -7032,7 +7075,7 @@ class AppLocalizationsBs extends AppLocalizations {
   String get studyContributor => 'Saradnik';
 
   @override
-  String get studyKick => 'Izbaci';
+  String get studyRemove => 'Remove';
 
   @override
   String get studyLeaveTheStudy => 'Napustite studiju';
@@ -7306,13 +7349,7 @@ class AppLocalizationsBs extends AppLocalizations {
   String get studyGoodMove => 'Dobar potez';
 
   @override
-  String get studyMistake => 'Greška';
-
-  @override
   String get studyBrilliantMove => 'Briljantan potez';
-
-  @override
-  String get studyBlunder => 'Grubi previd';
 
   @override
   String get studyInterestingMove => 'Zanimljiv potez';
@@ -7488,7 +7525,7 @@ class AppLocalizationsBs extends AppLocalizations {
   String get studyLoadGameFromTheWebTitle => 'Load a game from the web';
 
   @override
-  String get studyLoadGameFromTheWebText => 'Paste a game URL<br>(like lichess.org/7fHIU0XI)<br>to load game moves in the chapter.';
+  String get studyLoadGameFromTheWebText => 'Paste a game URL<br>(like lichess.org/game/7fHIU0XI)<br>to load game moves in the chapter.';
 
   @override
   String get studyFromFenStringTitle => 'Iz FEN niza';
@@ -7536,6 +7573,12 @@ class AppLocalizationsBs extends AppLocalizations {
   String get studyAnalyzeOnYourDevice => 'Analyse on your device';
 
   @override
+  String get studySearchChapters => 'Search chapters';
+
+  @override
+  String get studySearchGames => 'Search games';
+
+  @override
   String studyNbChapters(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7576,9 +7619,8 @@ class AppLocalizationsBs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ovdje zalijepite svoj PGN tekst, do $count partija',
-      few: 'Ovdje zalijepite svoj PGN tekst, do $count partije',
-      one: 'Ovdje zalijepite svoj PGN tekst, do $count partije',
+      other: 'Paste games as PGN text here. For each game, a new chapter is created. The study can have up to $count chapters.',
+      one: 'Paste your PGN text here, up to $count game.',
     );
     return '$_temp0';
   }
@@ -7618,6 +7660,12 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'Dvofaktorska provjera autentičnosti';
+
+  @override
+  String get tfaAuthenticationCode => 'Kod za provjeru autentičnosti';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Otvorite aplikaciju za autentikaciju s dva faktora na Vašem uređaju da vidite Vaš kod za autentikaciju i potvrdite Vaš identitet.';
 
   @override
   String get timeagoJustNow => 'upravo sada';

@@ -74,6 +74,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileClearButton => '清空';
 
   @override
+  String get mobileClearMoves => '清空着法记录';
+
+  @override
   String get mobileCodeExpiresMessage => '验证码 5 分钟后过期，且只能使用一次。';
 
   @override
@@ -779,6 +782,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get arenaNewTeamBattle => '新建团队战';
 
   @override
+  String get arenaStartDate => '开始日期';
+
+  @override
+  String get arenaEntryConditions => '参赛条件';
+
+  @override
   String get arenaCustomStartDate => '自定义开始日期';
 
   @override
@@ -889,6 +898,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => '联赛和主播对战';
 
   @override
+  String get arenaAllowBotAccounts => '允许机器人账户';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return '允许<a href=\'$param\' target=\'_blank\'>机器人</a>加入锦标赛并使用其引擎对弈。这通常会劝退人类棋手。';
+  }
+
+  @override
   String arenaDrawingWithinNbMoves(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -983,6 +1000,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => '下载所有轮次';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => '通过 URL 分享转播';
+
+  @override
+  String get broadcastDownloadPgn => '下载 PGN';
 
   @override
   String get broadcastResetRound => '重置此轮次';
@@ -1244,6 +1267,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => '在聊天中提及该局面';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2369,7 +2395,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => '自动升变为后';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => '按住 <ctrl> 键以临时禁用自动升变';
+  String get preferencesExplainPromoteToQueenAutomatically => '按住 Ctrl 键以临时禁用自动升变';
 
   @override
   String get preferencesWhenPremoving => '预走棋時';
@@ -2382,9 +2408,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => '着法确认';
-
-  @override
-  String get preferencesMultipleChoices => '多项选择。';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => '可在对局中通过棋盘菜单禁用';
@@ -3340,9 +3363,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountConfirmText => '我了解已删除的账户无法恢复';
-
-  @override
-  String get gameSetup => 'Game setup';
 
   @override
   String get challengeAFriend => '双人对弈';
@@ -4378,6 +4398,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get orUploadPgnFile => '或者上传 PGN 文件';
 
   @override
+  String get selectImage => '选择图像';
+
+  @override
   String get continueFromHere => '从此处继续';
 
   @override
@@ -4550,6 +4573,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get resume => '继续';
+
+  @override
+  String get stop => '停止';
 
   @override
   String get youArePlaying => '正在对局中！';
@@ -5575,6 +5601,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pieceSet => '棋子样式';
 
   @override
+  String get showLess => '收起';
+
+  @override
+  String get showMore => '展开';
+
+  @override
   String get embedInYourWebsite => '嵌入到您的网站';
 
   @override
@@ -6020,6 +6052,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get minimumRatedGames => '最少排位对局数';
 
   @override
+  String get minimumAccountAge => '最短账户注册时长';
+
+  @override
+  String get titledPlayersBypassRestriction => '头衔棋手可绕过此限制';
+
+  @override
   String get minimumRating => '最低等级分';
 
   @override
@@ -6190,6 +6228,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clearSearch => '清除搜索';
+
+  @override
+  String searchInX(String param) {
+    return '在 \"$param\" 中搜索';
+  }
 
   @override
   String thereAreNoResultsForX(String param) {
@@ -6890,7 +6933,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studyContributor => '贡献者';
 
   @override
-  String get studyKick => '踢出';
+  String get studyRemove => '移除';
 
   @override
   String get studyLeaveTheStudy => '离开研习';
@@ -7164,13 +7207,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studyGoodMove => '好着';
 
   @override
-  String get studyMistake => '错着';
-
-  @override
   String get studyBrilliantMove => '妙着';
-
-  @override
-  String get studyBlunder => '败着';
 
   @override
   String get studyInterestingMove => '趣味着法';
@@ -7394,6 +7431,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studyAnalyzeOnYourDevice => '本地分析';
 
   @override
+  String get studySearchChapters => '搜索章节';
+
+  @override
+  String get studySearchGames => '搜索对局';
+
+  @override
   String studyNbChapters(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7464,6 +7507,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => '双重认证';
+
+  @override
+  String get tfaAuthenticationCode => '身份验证码';
+
+  @override
+  String get tfaOpenTwoFactorApp => '请在您的设备上打开双重认证应用，查看您的身份验证码以验证身份。';
 
   @override
   String get timeagoJustNow => '即将开始';
@@ -9570,9 +9619,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get preferencesPromoteToQueenAutomatically => '兵自動升為后';
-
-  @override
-  String get preferencesExplainPromoteToQueenAutomatically => '升變的同時按住<ctrl>以暫時取消自動升變';
 
   @override
   String get preferencesWhenPremoving => '預先走棋時';
@@ -13792,9 +13838,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get studyContributor => '共同研究者';
 
   @override
-  String get studyKick => '踢出';
-
-  @override
   String get studyLeaveTheStudy => '退出研究';
 
   @override
@@ -14063,13 +14106,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get studyGoodMove => '好棋';
 
   @override
-  String get studyMistake => '失誤';
-
-  @override
   String get studyBrilliantMove => '妙着';
-
-  @override
-  String get studyBlunder => '嚴重失誤';
 
   @override
   String get studyInterestingMove => '有趣的一着';
@@ -14209,16 +14246,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String studyPasteYourPgnTextHereUpToNbGames(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '在此貼上PGN文本，最多可導入$count個棋局',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get teamTeam => '團隊';
 
   @override
@@ -14246,6 +14273,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get tfaTwoFactorAuth => '兩步驟驗證';
+
+  @override
+  String get tfaAuthenticationCode => '驗證碼';
+
+  @override
+  String get tfaOpenTwoFactorApp => '開啟您裝置上的雙重要素驗證應用程式，即可檢視驗證碼並驗證您的帳號';
 
   @override
   String get timeagoJustNow => '剛剛';

@@ -74,6 +74,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String get mobileClearButton => 'ניקוי';
 
   @override
+  String get mobileClearMoves => 'Clear moves';
+
+  @override
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
 
   @override
@@ -815,6 +818,12 @@ class AppLocalizationsHe extends AppLocalizations {
   String get arenaNewTeamBattle => 'קרב צוותים חדש';
 
   @override
+  String get arenaStartDate => 'Start date';
+
+  @override
+  String get arenaEntryConditions => 'Entry conditions';
+
+  @override
   String get arenaCustomStartDate => 'תאריך התחלה';
 
   @override
@@ -925,6 +934,14 @@ class AppLocalizationsHe extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'Leagues & Streamer Battles';
 
   @override
+  String get arenaAllowBotAccounts => 'Allow bot accounts';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return 'Let <a href=\'$param\' target=\'_blank\'>bots</a> join the tournament and play with their engines. This often repels human players.';
+  }
+
+  @override
   String arenaDrawingWithinNbMoves(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1023,6 +1040,12 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'הורדת כל הסבבים';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
 
   @override
   String get broadcastResetRound => 'אפס את הסיבוב הזה';
@@ -1284,6 +1307,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2412,7 +2438,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'הכתרה אוטומטית למלכה';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => 'לחצו על מקש <ctrl> בזמן הקידום כדי להשבית זמנית את ההכתרה האוטומטית';
+  String get preferencesExplainPromoteToQueenAutomatically => 'Hold the ctrl key while promoting to temporarily disable auto-promotion';
 
   @override
   String get preferencesWhenPremoving => 'כאשר מבצעים קדם-מהלך';
@@ -2425,9 +2451,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'אישור המהלכים';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices. ';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'ניתן לביטול במהלך המשחק באמצעות תפריט הלוח';
@@ -3394,9 +3417,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountConfirmText => 'I understand that deleted accounts aren\'t recoverable';
-
-  @override
-  String get gameSetup => 'Game setup';
 
   @override
   String get challengeAFriend => 'זימון חבר למשחק';
@@ -4432,6 +4452,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String get orUploadPgnFile => 'או העלו קובץ PGN';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'המשיכו מכאן';
 
   @override
@@ -4604,6 +4627,9 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get resume => 'המשך';
+
+  @override
+  String get stop => 'Stop';
 
   @override
   String get youArePlaying => 'את/ה משחק/ת!';
@@ -5172,7 +5198,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get really => 'באמת';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'תרומה ומעורבות';
@@ -5629,6 +5655,12 @@ class AppLocalizationsHe extends AppLocalizations {
   String get pieceSet => 'סט הכלים';
 
   @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
   String get embedInYourWebsite => 'הטמעה באתרך';
 
   @override
@@ -6074,6 +6106,12 @@ class AppLocalizationsHe extends AppLocalizations {
   String get minimumRatedGames => 'מספר משחקים מדורגים מינימלי';
 
   @override
+  String get minimumAccountAge => 'Minimum account age';
+
+  @override
+  String get titledPlayersBypassRestriction => 'Titled players bypass this restriction.';
+
+  @override
   String get minimumRating => 'דירוג מינימלי';
 
   @override
@@ -6244,6 +6282,11 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get clearSearch => 'ניקוי החיפוש';
+
+  @override
+  String searchInX(String param) {
+    return 'Search in \"$param\"';
+  }
 
   @override
   String thereAreNoResultsForX(String param) {
@@ -7030,7 +7073,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get studyContributor => 'תורם';
 
   @override
-  String get studyKick => 'הסרה';
+  String get studyRemove => 'Remove';
 
   @override
   String get studyLeaveTheStudy => 'צא/י מלוח הלמידה';
@@ -7304,13 +7347,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get studyGoodMove => 'מסע טוב';
 
   @override
-  String get studyMistake => 'טעות';
-
-  @override
   String get studyBrilliantMove => 'מסע מבריק';
-
-  @override
-  String get studyBlunder => 'טעות חמורה';
 
   @override
   String get studyInterestingMove => 'מסע מעניין';
@@ -7486,7 +7523,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get studyLoadGameFromTheWebTitle => 'Load a game from the web';
 
   @override
-  String get studyLoadGameFromTheWebText => 'Paste a game URL<br>(like lichess.org/7fHIU0XI)<br>to load game moves in the chapter.';
+  String get studyLoadGameFromTheWebText => 'Paste a game URL<br>(like lichess.org/game/7fHIU0XI)<br>to load game moves in the chapter.';
 
   @override
   String get studyFromFenStringTitle => 'From a FEN string';
@@ -7534,6 +7571,12 @@ class AppLocalizationsHe extends AppLocalizations {
   String get studyAnalyzeOnYourDevice => 'Analyse on your device';
 
   @override
+  String get studySearchChapters => 'Search chapters';
+
+  @override
+  String get studySearchGames => 'Search games';
+
+  @override
   String studyNbChapters(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7574,9 +7617,8 @@ class AppLocalizationsHe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'הדבק את טקסט הPGN שלך כאן, עד ל$count משחקים',
-      two: 'הדבק את טקסט הPGN שלך כאן, עד ל$count משחקים',
-      one: 'הדבק את טקסט הPGN שלך כאן, עד למשחק $count',
+      other: 'Paste games as PGN text here. For each game, a new chapter is created. The study can have up to $count chapters.',
+      one: 'Paste your PGN text here, up to $count game.',
     );
     return '$_temp0';
   }
@@ -7616,6 +7658,12 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'אימות דו־שלבי';
+
+  @override
+  String get tfaAuthenticationCode => 'קוד אימות';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'פתחו את אפליקציית האימות הדו־שלבי שברשותכם להצגת קוד האימות ואמתו את זהותכם.';
 
   @override
   String get timeagoJustNow => 'בדיוק עכשיו';

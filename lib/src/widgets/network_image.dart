@@ -10,6 +10,7 @@ class const HttpNetworkImageWidget(
   final double? height,
   final BoxFit? fit,
   final ImageErrorWidgetBuilder? errorBuilder,
+  final String? semanticLabel,
   final int? cacheWidth,
   final int? cacheHeight,
   super.key,
@@ -26,6 +27,7 @@ class const HttpNetworkImageWidget(
       height: height,
       fit: fit,
       errorBuilder: errorBuilder,
+      semanticLabel: semanticLabel,
     );
   }
 }

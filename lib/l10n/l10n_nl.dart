@@ -74,6 +74,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get mobileClearButton => 'Wissen';
 
   @override
+  String get mobileClearMoves => 'Zetten wissen';
+
+  @override
   String get mobileCodeExpiresMessage => 'De code verloopt na 5 minuten en kan slechts één keer gebruikt worden.';
 
   @override
@@ -390,7 +393,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get mobileSettingsShapeDrawingSubtitle => 'Maak vormen door twee vingers te gebruiken: Houd één vinger op een leeg vakje en sleep een andere vinger om een vorm te tekenen.';
 
   @override
-  String get mobileSettingsShowBorder => 'Rand tonen';
+  String get mobileSettingsShowBorder => 'Rand weergeven';
 
   @override
   String get mobileSettingsTouchFeedback => 'Trillen bij aanraking';
@@ -485,7 +488,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get mobileViewGame => 'Partij bekijken';
 
   @override
-  String get mobileViewLicenses => 'Licenties bekijken';
+  String get mobileViewLicenses => 'Licenties';
 
   @override
   String get mobileWaitingForOpponentToJoin => 'Wachten op een tegenstander...';
@@ -797,6 +800,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get arenaNewTeamBattle => 'Nieuwe teamwedstrijd';
 
   @override
+  String get arenaStartDate => 'Begindatum';
+
+  @override
+  String get arenaEntryConditions => 'Toelatingsvoorwaarden';
+
+  @override
   String get arenaCustomStartDate => 'Aangepaste startdatum';
 
   @override
@@ -907,6 +916,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'Liga\'s & Streamerstrijden';
 
   @override
+  String get arenaAllowBotAccounts => 'Bot-accounts toestaan';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return 'Laat <a href=\'$param\' target=\'_blank\'>bots</a> deelnemen aan het toernooi en spelen met hun computer. Dit stoot menselijke spelers vaak af.';
+  }
+
+  @override
   String arenaDrawingWithinNbMoves(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1003,6 +1020,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Alle rondes downloaden';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Deel link van deze uitzending';
+
+  @override
+  String get broadcastDownloadPgn => 'PGN downloaden';
 
   @override
   String get broadcastResetRound => 'Deze ronde opnieuw instellen';
@@ -1266,6 +1289,9 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get broadcastMentionPositionInChat => 'Vermeld deze stelling in chat';
+
+  @override
   String broadcastNbBroadcasts(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1293,7 +1319,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get challengeChallengeToPlay => 'Uitdagen voor een partij';
+  String get challengeChallengeToPlay => 'Uitdagen';
 
   @override
   String get challengeChallengeDeclined => 'Uitdaging geweigerd';
@@ -2391,7 +2417,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'Automatisch promoveren tot dame';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => 'Houd de <Ctrl> toets ingedrukt om auto-promotie tijdelijk uit te zetten';
+  String get preferencesExplainPromoteToQueenAutomatically => 'Houd de Ctrl-toets ingedrukt om auto-promotie tijdelijk uit te zetten';
 
   @override
   String get preferencesWhenPremoving => 'Bij vooraf-zetten';
@@ -2404,9 +2430,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Zetbevestiging';
-
-  @override
-  String get preferencesMultipleChoices => 'Meerdere keuzes. ';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Kan tijdens een partij uitgeschakeld worden via het bordmenu';
@@ -3370,9 +3393,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsDeleteAccountConfirmText => 'Ik begrijp dat verwijderde accounts niet te herstellen zijn';
 
   @override
-  String get gameSetup => 'Game setup';
-
-  @override
   String get challengeAFriend => 'Daag een vriend uit';
 
   @override
@@ -4210,7 +4230,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get spectatorRoom => 'Toeschouwersruimte';
 
   @override
-  String get composeMessage => 'Een nieuw bericht schrijven';
+  String get composeMessage => 'Bericht';
 
   @override
   String get subject => 'Onderwerp';
@@ -4406,6 +4426,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get orUploadPgnFile => 'Of upload een PGN-bestand';
 
   @override
+  String get selectImage => 'Afbeelding selecteren';
+
+  @override
   String get continueFromHere => 'Ga vanaf hier verder';
 
   @override
@@ -4578,6 +4601,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get resume => 'Hervatten';
+
+  @override
+  String get stop => 'Stoppen';
 
   @override
   String get youArePlaying => 'Je bent aan het spelen!';
@@ -5146,7 +5172,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get really => 'echt waar';
 
   @override
-  String get lichessUpdates => 'Lichess nieuws';
+  String get lichessUpdates => 'Tijdlijn';
 
   @override
   String get contribute => 'Draag bij';
@@ -5603,6 +5629,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get pieceSet => 'Schaakstukken';
 
   @override
+  String get showLess => 'Minder weergeven';
+
+  @override
+  String get showMore => 'Meer weergeven';
+
+  @override
   String get embedInYourWebsite => 'Insluiten in uw website';
 
   @override
@@ -6048,6 +6080,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get minimumRatedGames => 'Minimumaantal partijen met rating';
 
   @override
+  String get minimumAccountAge => 'Minimale accountleeftijd';
+
+  @override
+  String get titledPlayersBypassRestriction => 'Titelhouders omzeilen deze beperking.';
+
+  @override
   String get minimumRating => 'Minimumrating';
 
   @override
@@ -6218,6 +6256,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get clearSearch => 'Zoekopdracht wissen';
+
+  @override
+  String searchInX(String param) {
+    return 'Zoeken in \"$param\"';
+  }
 
   @override
   String thereAreNoResultsForX(String param) {
@@ -6961,7 +7004,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get studyContributor => 'Bijdrager';
 
   @override
-  String get studyKick => 'Verwijder';
+  String get studyRemove => 'Verwijderen';
 
   @override
   String get studyLeaveTheStudy => 'Verlaat de studie';
@@ -7235,13 +7278,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get studyGoodMove => 'Goede zet';
 
   @override
-  String get studyMistake => 'Fout';
-
-  @override
   String get studyBrilliantMove => 'Briljante zet';
-
-  @override
-  String get studyBlunder => 'Blunder';
 
   @override
   String get studyInterestingMove => 'Interessante zet';
@@ -7465,6 +7502,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get studyAnalyzeOnYourDevice => 'Analyseer op je apparaat';
 
   @override
+  String get studySearchChapters => 'Zoek hoofdstukken';
+
+  @override
+  String get studySearchGames => 'Zoek partijen';
+
+  @override
   String studyNbChapters(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7502,8 +7545,8 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Plak hier spellen als PGN-tekst. Voor elk spel wordt een nieuw hoofdstuk gemaakt. De studie kan maximaal $count hoofdstukken hebben.',
-      one: 'Plak je PGN tekst hier, tot $count spel mogelijk',
+      other: 'Paste games as PGN text here. For each game, a new chapter is created. The study can have up to $count chapters.',
+      one: 'Paste your PGN text here, up to $count game.',
     );
     return '$_temp0';
   }
@@ -7541,6 +7584,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'Tweestapsverificatie';
+
+  @override
+  String get tfaAuthenticationCode => 'Verificatiecode';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Open de tweestapsverificatie-app op uw apparaat om uw authenticatiecode te bekijken en uw identiteit te verifiëren.';
 
   @override
   String get timeagoJustNow => 'zojuist';

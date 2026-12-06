@@ -74,6 +74,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get mobileClearButton => 'Очистити';
 
   @override
+  String get mobileClearMoves => 'Очистити ходи';
+
+  @override
   String get mobileCodeExpiresMessage => 'Код діє протягом 5 хвилин і може бути використаний лише один раз.';
 
   @override
@@ -285,7 +288,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get mobilePreviousPage => 'Попередня';
 
   @override
-  String get mobilePuzzleHistoryDescription => 'Review your past puzzle attempts.';
+  String get mobilePuzzleHistoryDescription => 'Перегляньте свої минулі спроби розв’язання задач.';
 
   @override
   String get mobilePuzzleStormConfirmEndRun => 'Ви хочете закінчити цю серію?';
@@ -399,7 +402,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get mobileSettingsTouchFeedbackSubtitle => 'Коли активовано, пристрій вібруватиме при русі або захопленні фігури.';
 
   @override
-  String get mobileShare => 'Share';
+  String get mobileShare => 'Поділитися';
 
   @override
   String get mobileShareChallengeUrl => '• \nПоділитися посиланням на виклик\n';
@@ -462,7 +465,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get mobileTheme => 'Тема';
 
   @override
-  String get mobileToBeAnnounced => 'To be announced';
+  String get mobileToBeAnnounced => 'Бути проголошеним';
 
   @override
   String get mobileTooManyLoginAttempts => '• \nЗабагато спроб. Будь ласка, спробуйте пізніше.\n';
@@ -833,6 +836,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get arenaNewTeamBattle => 'Нова Командна битва';
 
   @override
+  String get arenaStartDate => 'Дата початку';
+
+  @override
+  String get arenaEntryConditions => 'Умови участі';
+
+  @override
   String get arenaCustomStartDate => 'Власна дата початку';
 
   @override
@@ -943,6 +952,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'Ліги й битви стримерів';
 
   @override
+  String get arenaAllowBotAccounts => 'Дозволити облікові записи ботів';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return 'Дозволити <a href=\'$param\' target=\'_blank\'>ботам</a> брати участь у турнірі й грати своїми рушіями. Це часто відштовхує справжніх гравців.';
+  }
+
+  @override
   String arenaDrawingWithinNbMoves(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1043,6 +1060,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Завантажити всі тури';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Поділитися цієї трансляцією через URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Завантажити PGN';
 
   @override
   String get broadcastResetRound => 'Скинути цей раунд';
@@ -1304,6 +1327,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'До$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Послатися на цю позицію в чаті';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2435,7 +2461,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'Перетворення пішака завжди на ферзя';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => 'Утримуйте клавішу <ctrl> під час перетворення, щоб тимчасово вимкнути автоматичне перетворення';
+  String get preferencesExplainPromoteToQueenAutomatically => 'Затримайте Ctrl під час перетворення для тимчасового вимкнення функції автоперетворення';
 
   @override
   String get preferencesWhenPremoving => 'Для ходів на випередження';
@@ -2448,9 +2474,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Підтвердження ходу';
-
-  @override
-  String get preferencesMultipleChoices => 'Множинний вибір. ';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Можна вимкнути під час гри в меню дошки';
@@ -2576,7 +2599,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get preferencesShowCheckableKing => 'Показувати загрозу шаху';
 
   @override
-  String get preferencesShowTrappedPieces => 'Show trapped pieces';
+  String get preferencesShowTrappedPieces => 'Показувати спіймані фігури';
 
   @override
   String get preferencesDisclosureMode => 'Увімкнути приховання варіантів';
@@ -3426,9 +3449,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settingsDeleteAccountConfirmText => 'Я розумію, що видалені облікові записи неможливо відновити';
 
   @override
-  String get gameSetup => 'Game setup';
-
-  @override
   String get challengeAFriend => 'Кинути виклик другові';
 
   @override
@@ -3664,7 +3684,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get copyVariationPgn => 'Скопіювати PGN варіанту';
 
   @override
-  String get copyMainLinePgn => 'Копіювати PGN головної лінії';
+  String get copyMainLinePgn => 'Копіювати PGN основної лінії';
 
   @override
   String get move => 'Хід';
@@ -3758,7 +3778,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get playFirstOpeningEndgameExplorerMove => 'Зіграти перший хід з дослідження дебютів/ендшпілів';
+  String get playFirstOpeningEndgameExplorerMove => 'Зіграти основний хід з аналізу дебютів/ендшпілів';
 
   @override
   String get winPreventedBy50MoveRule => 'Перемогу попереджено правилом 50-го ходу';
@@ -3767,13 +3787,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get lossSavedBy50MoveRule => 'Поразку попереджено правилом 50-го ходу';
 
   @override
-  String get winOr50MovesByPriorMistake => 'Перемога або правило 50 ходів через попередню помилку';
+  String get winOr50MovesByPriorMistake => 'Перемога або нічия за правилом 50 ходів через попередню помилку';
 
   @override
-  String get lossOr50MovesByPriorMistake => 'Поразка або правило 50 ходів через попередню помилку';
+  String get lossOr50MovesByPriorMistake => 'Поразка або нічия за правилом 50 ходів через попередню помилку';
 
   @override
-  String get unknownDueToRounding => 'Перемога/поразка гарантовані лише в тому випадку, якщо з моменту останнього взяття або ходу пішака відстежується рекомендована базова лінія, через можливе заокруглення значень DTZ в систематичних табличних базах.';
+  String get unknownDueToRounding => 'Через можливе округлення значень DTZ у табличних базах Syzygy, перемога/поразка гарантуються лише в тому випадку, якщо з моменту останнього взяття або ходу пішака дотримувалася рекомендована лінія з табличної бази.';
 
   @override
   String get allSet => 'Все готово!';
@@ -3803,10 +3823,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get bestMoveArrow => 'Стрілка «Найкращий хід»';
 
   @override
-  String get showVariationArrows => 'Показати стрілки для варіантів';
+  String get showVariationArrows => 'Показувати варіанти стрілками';
 
   @override
-  String get visualMotifs => 'Візуальні підказки';
+  String get visualMotifs => 'Візуальні мотиви';
 
   @override
   String get undefendedPieces => 'Незахищені фігури';
@@ -3821,7 +3841,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get multipleLines => 'Кількість стрілок';
 
   @override
-  String get multipleLinesDescription => 'Укажіть кількість стрілок аналізу на дошці';
+  String get multipleLinesDescription => 'Встановіть кількість ліній аналізу та стрілок на дошці';
 
   @override
   String get searchTime => 'Час пошуку';
@@ -4462,6 +4482,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get orUploadPgnFile => 'Або завантажте файл PGN';
 
   @override
+  String get selectImage => 'Вибрати зображення';
+
+  @override
   String get continueFromHere => 'Продовжити звідси';
 
   @override
@@ -4634,6 +4657,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get resume => 'Відновити';
+
+  @override
+  String get stop => 'Зупинити';
 
   @override
   String get youArePlaying => 'Ви граєте!';
@@ -5202,7 +5228,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get really => 'дійсно';
 
   @override
-  String get lichessUpdates => 'Оновлення Lichess';
+  String get lichessUpdates => 'Новини Lichess';
 
   @override
   String get contribute => 'Сприяти розвитку';
@@ -5659,6 +5685,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pieceSet => 'Набір фігур';
 
   @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
   String get embedInYourWebsite => 'Вставити на свій сайт';
 
   @override
@@ -6104,6 +6136,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get minimumRatedGames => 'Мінімум рейтингових ігор';
 
   @override
+  String get minimumAccountAge => 'Мінімальний вік облікового запису';
+
+  @override
+  String get titledPlayersBypassRestriction => 'Титуловані гравці не підпадають під це обмеження.';
+
+  @override
   String get minimumRating => 'Мінімальний рейтинг';
 
   @override
@@ -6274,6 +6312,11 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get clearSearch => 'Очистити пошук';
+
+  @override
+  String searchInX(String param) {
+    return 'Шукати в \"$param\"';
+  }
 
   @override
   String thereAreNoResultsForX(String param) {
@@ -7103,7 +7146,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get studyContributor => 'Співавтор';
 
   @override
-  String get studyKick => 'Вигнати';
+  String get studyRemove => 'Видалити';
 
   @override
   String get studyLeaveTheStudy => 'Покинути дослідження';
@@ -7377,13 +7420,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get studyGoodMove => 'Хороший хід';
 
   @override
-  String get studyMistake => 'Помилка';
-
-  @override
   String get studyBrilliantMove => 'Блискучий хід';
-
-  @override
-  String get studyBlunder => 'Груба помилка';
 
   @override
   String get studyInterestingMove => 'Цікавий хід';
@@ -7604,7 +7641,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get studyRequestAServerAnalysis => 'Зробити запит на серверний аналіз';
 
   @override
-  String get studyAnalyzeOnYourDevice => 'Analyse on your device';
+  String get studyAnalyzeOnYourDevice => 'Аналізувати на вашому пристрої';
+
+  @override
+  String get studySearchChapters => 'Пошук розділів';
+
+  @override
+  String get studySearchGames => 'Пошук ігор';
 
   @override
   String studyNbChapters(int count) {
@@ -7650,10 +7693,10 @@ class AppLocalizationsUk extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Вставте ваш PGN текст тут, до $count ігор',
-      many: 'Вставте ваш PGN текст тут, до $count ігор',
-      few: 'Вставте ваш PGN текст тут, до $count ігор',
-      one: 'Вставте ваш PGN текст тут, до $count гри',
+      other: 'Вставте сюди PGN-текст. Для кожної створиться окремий розділ. Максимум $count розділів.',
+      many: 'Вставте сюди PGN-текст. Для кожної створиться окремий розділ. Максимум $count розділів.',
+      few: 'Вставте сюди PGN-текст, максимум $count партії.',
+      one: 'Вставте сюди PGN-текст, максимум $count партія.',
     );
     return '$_temp0';
   }
@@ -7695,6 +7738,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'Двофакторна автентифікація';
+
+  @override
+  String get tfaAuthenticationCode => 'Код автентифікації';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Відкрийте застосунок для двофакторної автентифікації на вашому пристрої, щоб переглянути ваш код автентифікації та підтвердити вашу особу.';
 
   @override
   String get timeagoJustNow => 'щойно';

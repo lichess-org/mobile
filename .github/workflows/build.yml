@@ -41,12 +41,12 @@ jobs:
       # paths-filter diffs with git on push events, so it needs the repository.
       - name: Checkout mobile code
         if: github.event_name == 'push'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
 
       - name: Detect native changes
         id: filter
         if: github.event_name != 'workflow_dispatch'
-        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        uses: dorny/paths-filter@v4.0.3
         with:
           filters: |
             android:
@@ -94,18 +94,18 @@ jobs:
     steps:
       # The Gradle cache is keyed on the Gradle files, so the code must be checked out first.
       - name: Checkout mobile code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
 
       - name: Set up JDK 17
         if: matrix.os == 'ubuntu-latest'
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@v6.3.0
         with:
           java-version: 17
           distribution: temurin
           cache: gradle
 
       - name: Install Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        uses: subosito/flutter-action@v2.23.0
         with:
           cache: true
           flutter-version-file: pubspec.yaml
@@ -121,7 +121,7 @@ jobs:
 
       - name: Upload debug APK
         if: github.event_name == 'workflow_dispatch' && matrix.target == 'apk --debug'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: lichess-mobile-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk

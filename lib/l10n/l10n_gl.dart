@@ -74,6 +74,9 @@ class AppLocalizationsGl extends AppLocalizations {
   String get mobileClearButton => 'Borrar';
 
   @override
+  String get mobileClearMoves => 'Borrar os movementos';
+
+  @override
   String get mobileCodeExpiresMessage => 'O código caduca ós 5 minutos e só se pode empregar unha vez.';
 
   @override
@@ -797,6 +800,12 @@ class AppLocalizationsGl extends AppLocalizations {
   String get arenaNewTeamBattle => 'Nova Batalla por Equipos';
 
   @override
+  String get arenaStartDate => 'Data de inicio';
+
+  @override
+  String get arenaEntryConditions => 'Condicións de entrada';
+
+  @override
   String get arenaCustomStartDate => 'Data de comezo personalizada';
 
   @override
@@ -907,6 +916,14 @@ class AppLocalizationsGl extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'Ligas e Batallas de Presentadores';
 
   @override
+  String get arenaAllowBotAccounts => 'Permitir contas de bots';
+
+  @override
+  String arenaAllowBotAccountsDescription(String param) {
+    return 'Permitir que os <a href=\'$param\' target=\'_blank\'>bots</a> participen no torneo e xoguen cos seus motores de análise. Esta opción adoita espantar ós xogadores humanos.';
+  }
+
+  @override
   String arenaDrawingWithinNbMoves(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1003,6 +1020,12 @@ class AppLocalizationsGl extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Descargar todas as roldas';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Compartir esta emisión mediante unha ligazón';
+
+  @override
+  String get broadcastDownloadPgn => 'Descargar o PGN';
 
   @override
   String get broadcastResetRound => 'Restablecer esta rolda';
@@ -1264,6 +1287,9 @@ class AppLocalizationsGl extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'Sub$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Cita esta posición na sala de conversa';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2391,7 +2417,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'Coroar a Dama automaticamente';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => 'Mantén pulsada a tecla <ctrl> ao coroar para desactivar temporalmente a promoción automática';
+  String get preferencesExplainPromoteToQueenAutomatically => 'Mantén pulsada a tecla CTRL ó coroar para desactivar temporalmente a promoción automática';
 
   @override
   String get preferencesWhenPremoving => 'Con premovemento';
@@ -2404,9 +2430,6 @@ class AppLocalizationsGl extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Confirmación do movemento';
-
-  @override
-  String get preferencesMultipleChoices => 'Pódense escoller varias opcións. ';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Pode ser desactivado durante a partida dende o menú do taboleiro';
@@ -2932,7 +2955,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get puzzleThemeCapturingDefender => 'Captura ao defensor';
 
   @override
-  String get puzzleThemeCapturingDefenderDescription => 'Eliminar unha peza fundamental para a defensa doutra, permitindo capturar a peza, agora indefensa, no seguinte movemento.';
+  String get puzzleThemeCapturingDefenderDescription => 'Elimínase unha peza fundamental para a defensa doutra, permitindo capturar a peza, agora indefensa, no seguinte movemento.';
 
   @override
   String get puzzleThemeCollinearMove => 'Movemento colineal';
@@ -3004,7 +3027,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get puzzleThemeDiscoveredAttack => 'Ataque descuberto';
 
   @override
-  String get puzzleThemeDiscoveredAttackDescription => 'Apartar unha peza (por exemplo un cabalo) que previamente bloqueaba o ataque doutra peza de longo alcance (por exemplo unha torre).';
+  String get puzzleThemeDiscoveredAttackDescription => 'Apártase unha peza (por exemplo un cabalo) que previamente bloqueaba o ataque doutra peza de longo alcance (por exemplo unha torre).';
 
   @override
   String get puzzleThemeDoubleCheck => 'Xaque dobre';
@@ -3058,7 +3081,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get puzzleThemeInterference => 'Interferencia';
 
   @override
-  String get puzzleThemeInterferenceDescription => 'Colocar unha peza entre dúas do opoñente de modo que unha delas ou ambas as dúas fican indefensas, como pode ser un cabalo nunha casa protexida entre dúas torres.';
+  String get puzzleThemeInterferenceDescription => 'Colócase unha peza entre dúas do opoñente de modo que unha delas ou ambas as dúas fican indefensas, como pode ser un cabalo nunha casa protexida entre dúas torres.';
 
   @override
   String get puzzleThemeIntermezzo => 'Xogada intermedia';
@@ -3304,7 +3327,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get puzzleThemePlayerGames => 'Partidas de xogadores';
 
   @override
-  String get puzzleThemePlayerGamesDescription => 'Exercicios xerados a partir das túas partidas ou dende partidas doutros xogadores.';
+  String get puzzleThemePlayerGamesDescription => 'Crebacabezas xerados a partir das túas partidas ou das doutros xogadores';
 
   @override
   String puzzleThemePuzzleDownloadInformation(String param) {
@@ -3368,9 +3391,6 @@ class AppLocalizationsGl extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountConfirmText => 'Entendo que as contas borradas non son recuperables';
-
-  @override
-  String get gameSetup => 'Game setup';
 
   @override
   String get challengeAFriend => 'Desafiar a unha amizade';
@@ -4406,6 +4426,9 @@ class AppLocalizationsGl extends AppLocalizations {
   String get orUploadPgnFile => 'Ou sube un ficheiro PGN';
 
   @override
+  String get selectImage => 'Selecciona unha imaxe';
+
+  @override
   String get continueFromHere => 'Continuar dende aquí';
 
   @override
@@ -4578,6 +4601,9 @@ class AppLocalizationsGl extends AppLocalizations {
 
   @override
   String get resume => 'Continuar';
+
+  @override
+  String get stop => 'Parar';
 
   @override
   String get youArePlaying => 'Estás xogando!';
@@ -5146,7 +5172,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get really => 'de verdade';
 
   @override
-  String get lichessUpdates => 'Actualizacións de Lichess';
+  String get lichessUpdates => 'Canle de Lichess';
 
   @override
   String get contribute => 'Contribuír';
@@ -5603,6 +5629,12 @@ class AppLocalizationsGl extends AppLocalizations {
   String get pieceSet => 'Estilo das pezas';
 
   @override
+  String get showLess => 'Amosar menos';
+
+  @override
+  String get showMore => 'Amosar máis';
+
+  @override
   String get embedInYourWebsite => 'Incrustar na túa páxina web';
 
   @override
@@ -6018,7 +6050,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get clickToRevealEmailAddress => '[Pincha para ver o correo electrónico]';
 
   @override
-  String get download => 'Descarga';
+  String get download => 'Descargar';
 
   @override
   String get coachManager => 'Adestrador';
@@ -6046,6 +6078,12 @@ class AppLocalizationsGl extends AppLocalizations {
 
   @override
   String get minimumRatedGames => 'Mínimo de partidas puntuadas';
+
+  @override
+  String get minimumAccountAge => 'Idade mínima da conta';
+
+  @override
+  String get titledPlayersBypassRestriction => 'Os xogadores titulados poden eludir esta restrición.';
 
   @override
   String get minimumRating => 'Puntuación mínima';
@@ -6218,6 +6256,11 @@ class AppLocalizationsGl extends AppLocalizations {
 
   @override
   String get clearSearch => 'Borrar a procura';
+
+  @override
+  String searchInX(String param) {
+    return 'Buscar en \"$param\"';
+  }
 
   @override
   String thereAreNoResultsForX(String param) {
@@ -6961,7 +7004,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get studyContributor => 'Colaborador';
 
   @override
-  String get studyKick => 'Expulsar';
+  String get studyRemove => 'Retirar';
 
   @override
   String get studyLeaveTheStudy => 'Deixar o estudo';
@@ -7235,13 +7278,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get studyGoodMove => 'Bo movemento';
 
   @override
-  String get studyMistake => 'Erro';
-
-  @override
   String get studyBrilliantMove => 'Movemento brillante';
-
-  @override
-  String get studyBlunder => 'Metida de zoca';
 
   @override
   String get studyInterestingMove => 'Movemento interesante';
@@ -7459,10 +7496,16 @@ class AppLocalizationsGl extends AppLocalizations {
   String get studyClearPublished => 'Eliminar a análise publicada?';
 
   @override
-  String get studyRequestAServerAnalysis => 'Solicitar unha análise dende o servidor';
+  String get studyRequestAServerAnalysis => 'Analizar dende o servidor';
 
   @override
   String get studyAnalyzeOnYourDevice => 'Analizar no teu dispositivo';
+
+  @override
+  String get studySearchChapters => 'Buscar capítulos';
+
+  @override
+  String get studySearchGames => 'Buscar partidas';
 
   @override
   String studyNbChapters(int count) {
@@ -7502,8 +7545,8 @@ class AppLocalizationsGl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Pega aquí o PGN das partidas: por cada unha créase un novo capítulo. O estudo pode conter ata $count capítulos.',
-      one: 'Pega o teu texto PGN aquí, ata $count partida',
+      other: 'Pega aquí o texto PGN das partidas: por cada unha créase un novo capítulo. O estudo pode conter ata $count capítulos.',
+      one: 'Pega o teu texto PGN aquí, ata $count partida.',
     );
     return '$_temp0';
   }
@@ -7541,6 +7584,12 @@ class AppLocalizationsGl extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'Autenticación en dous pasos';
+
+  @override
+  String get tfaAuthenticationCode => 'Código de autenticación';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Abre a aplicación de autenticación en dous pasos no teu dispositivo para ver o código de autenticación e verificar a túa identidade.';
 
   @override
   String get timeagoJustNow => 'axiña';
