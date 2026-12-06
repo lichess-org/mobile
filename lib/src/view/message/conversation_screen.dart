@@ -133,6 +133,9 @@ class const _Body({required final LightUser user}) extends ConsumerWidget {
             onTap: () => FocusScope.of(context).unfocus(),
             child: ListView.builder(
               reverse: true,
+              // In a navigation sheet, the primary scroll controller is the sheet's, which a
+              // reversed list would drag at its start (the newest messages) instead of scrolling.
+              primary: false,
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final item = items[index];
