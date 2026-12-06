@@ -1,0 +1,47 @@
+"af": 559 untranslated message(s).
+"az": 797 untranslated message(s).
+"be": 399 untranslated message(s).
+"bg": 287 untranslated message(s).
+"bn": 619 untranslated message(s).
+"bs": 276 untranslated message(s).
+"ca": 5 untranslated message(s).
+"cs": 103 untranslated message(s).
+"da": 1 untranslated message(s).
+"el": 44 untranslated message(s).
+"eo": 249 untranslated message(s).
+"et": 302 untranslated message(s).
+"eu": 5 untranslated message(s).
+"he": 453 untranslated message(s).
+"hi": 595 untranslated message(s).
+"hr": 406 untranslated message(s).
+"hu": 299 untranslated message(s).
+"hy": 662 untranslated message(s).
+"id": 420 untranslated message(s).
+"it": 119 untranslated message(s).
+"ja": 9 untranslated message(s).
+"kk": 504 untranslated message(s).
+"lt": 477 untranslated message(s).
+"lv": 631 untranslated message(s).
+"mk": 1011 untranslated message(s).
+"nb": 2 untranslated message(s).
+"nl": 3 untranslated message(s).
+"pt": 29 untranslated message(s).
+"pt_BR": 7 untranslated message(s).
+"sk": 266 untranslated message(s).
+"sl": 147 untranslated message(s).
+"sq": 173 untranslated message(s).
+"sr": 542 untranslated message(s).
+"sv": 325 untranslated message(s).
+"tr": 2 untranslated message(s).
+"uk": 2 untranslated message(s).
+"uz": 5 untranslated message(s).
+"vi": 14 untranslated message(s).
+To see a detailed report, use the untranslated-messages-file 
+option in the l10n.yaml file:
+untranslated-messages-file: desiredFileName.txt
+<other option>: <other selection> 
+
+
+This will generate a JSON format file containing all messages that 
+need to be translated.
+Launching lib/main.dart on iPhone 15 Pro in debug mode...

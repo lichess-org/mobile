@@ -1,16 +1,21 @@
+
 import 'package:dartchess/dartchess.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 
 /// A validated opening line replayed from the bundled UCI moves.
 class const OpeningLine({required final Position position, required final String pgn}) {
   factory fromOpening(FullOpening opening) {
-    final uciMoves = opening.uciMoves.trim().split(RegExp(r'\s+'));
-    if (uciMoves.isEmpty || uciMoves.single.isEmpty) {
+    final trimmedUci = opening.uciMoves.trim();
+
+    if (trimmedUci.isEmpty) {
       throw const FormatException('The opening has no moves.');
     }
 
+    final uciMoves = trimmedUci.split(RegExp(r'\s+'));
+
     Position position = Chess.fromSetup(Setup.standard);
     final pgnTokens = <String>[];
+
     for (final uci in uciMoves) {
       final move = Move.parse(uci);
       if (move == null || !position.isLegal(move)) {
@@ -20,10 +25,12 @@ class const OpeningLine({required final Position position, required final String
       final moveNumber = position.fullmoves;
       final isWhiteMove = position.turn == Side.white;
       final (nextPosition, san) = position.makeSan(move);
+
       pgnTokens.addAll([
         if (isWhiteMove) '$moveNumber.' else if (pgnTokens.isEmpty) '$moveNumber...',
         san,
       ]);
+
       position = nextPosition;
     }
 
