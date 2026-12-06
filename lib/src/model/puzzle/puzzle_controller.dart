@@ -94,6 +94,7 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
 
     final initialPath = UciPath.fromId(_gameTree.children.first.id);
 
+  // [MODE AVEUGLE]
     final prefs = ref.read(puzzlePreferencesProvider); // lit les préférences du joueur
     String? blindFen;               // FEN reculé (null si le mode aveugle est désactivé)
     IList<String>? hiddenMoves;     // coups retirés (null si le mode aveugle est désactivé)
@@ -490,6 +491,7 @@ sealed class const PuzzleState._() with _$PuzzleState {
     PuzzleContext? nextContext,
   }) = _PuzzleState;
 
+  /// [MODE AVEUGLE]
   /// Texte des coups cachés, par exemple "Qxh7, Kxh7".
   /// Renvoie null si le mode aveugle est désactivé (ou s'il n'y a rien à cacher).
   String? get hiddenMovesText {

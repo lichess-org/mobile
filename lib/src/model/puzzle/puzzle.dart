@@ -34,6 +34,7 @@ sealed class const Puzzle._() with _$Puzzle {
     return true;
   }
 
+  /// [MODE AVEUGLE]
   /// Calcule la position "à l'aveugle" : on recule de [nbMoves] coups complets
   /// (donc nbMoves * 2 demi-coups, un par joueur) par rapport au début du puzzle.
   /// Renvoie le FEN de cette position reculée et la liste des coups retirés.
