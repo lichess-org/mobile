@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
@@ -19,7 +21,10 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// This widget is meant to be embedded in the analysis, broadcast, and study screens.
 ///
-/// Network requests are debounced and cached to avoid unnecessary requests.
+/// Network requests are throttled: The position is requested immediately,
+/// unless the previous one was shown within a short waiting period. The waiting
+/// period depends on the kind of interaction (stepping through moves vs
+/// interacting directly with the explorer).
 class const OpeningExplorerView({
   required final Side pov,
   required final Position position,
@@ -34,15 +39,58 @@ class const OpeningExplorerView({
   ConsumerState<OpeningExplorerView> createState() => _OpeningExplorerState();
 }
 
+const _kThrottle = Duration(milliseconds: 350);
+const _kThrottleAfterExplorerMove = Duration(milliseconds: 50);
+
+typedef _Request = ({String fen, Variant variant});
+
+_Request _requestOf(Position position) =>
+    (fen: position.fen, variant: Variant.fromRule(position.rule));
+
 class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
   // Variant is part of the key because the same FEN string can be queried
   // against different explorer datasets.
   final Map<({String fen, Variant variant, OpeningExplorerPrefs prefs}), OpeningExplorerEntry>
   cache = {};
 
-  /// Last explorer content that was successfully loaded. This is used to
-  /// display a loading indicator while the new content is being fetched.
+  /// Last explorer content shown, displayed under a loading indicator while the new content is
+  /// being fetched.
   List<Widget>? lastExplorerWidgets;
+
+  /// The position requested from the explorer, which lags behind the shown one while throttled.
+  late _Request _requested = _requestOf(widget.position);
+
+  /// Active during the wait after a position was shown.
+  Timer? _throttleTimer;
+
+  /// Whether the last move was selected in the explorer.
+  bool _isExplorerMove = false;
+
+  @override
+  void didUpdateWidget(OpeningExplorerView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final request = _requestOf(widget.position);
+    if (request == _requestOf(oldWidget.position)) return;
+
+    final isThrottled = _throttleTimer?.isActive ?? false;
+    _throttleTimer?.cancel();
+    if (!isThrottled) _requested = request;
+    _throttleTimer = Timer(_isExplorerMove ? _kThrottleAfterExplorerMove : _kThrottle, () {
+      if (mounted && _requested != request) setState(() => _requested = request);
+    });
+    _isExplorerMove = false;
+  }
+
+  @override
+  void dispose() {
+    _throttleTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onExplorerMoveSelected(Move move) {
+    _isExplorerMove = true;
+    widget.onMoveSelected(move);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,11 +122,14 @@ class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
     final request = (fen: widget.position.fen, variant: variant);
     final cacheKey = (fen: widget.position.fen, variant: variant, prefs: prefs.copyWith(db: db));
     final cacheOpeningExplorer = cache[cacheKey];
+    final isThrottled = _requested != request;
     final openingExplorerAsync = cacheOpeningExplorer != null
         ? AsyncValue.data((entry: cacheOpeningExplorer, isIndexing: false))
+        : isThrottled
+        ? const AsyncValue<({OpeningExplorerEntry entry, bool isIndexing})?>.loading()
         : ref.watch(openingExplorerProvider(request));
 
-    if (cacheOpeningExplorer == null) {
+    if (cacheOpeningExplorer == null && !isThrottled) {
       ref.listen(openingExplorerProvider(request), (_, curAsync) {
         curAsync.whenData((cur) {
           if (cur != null && !cur.isIndexing) {
@@ -105,7 +156,7 @@ class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
             whiteWins: value.entry.white,
             draws: value.entry.draws,
             blackWins: value.entry.black,
-            onMoveSelected: widget.onMoveSelected,
+            onMoveSelected: _onExplorerMoveSelected,
             isIndexing: value.isIndexing,
           ),
           if (widget.shouldDisplayGames && topGames != null && topGames.isNotEmpty) ...[
@@ -140,8 +191,6 @@ class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
           ],
         ];
 
-        lastExplorerWidgets = children;
-
         return _buildListView(children: children);
       case AsyncError(:final error):
         debugPrint('SEVERE: [OpeningExplorerView] could not load opening explorer data; $error');
@@ -160,7 +209,11 @@ class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
 
   /// Builds the explorer list, always prepending the [OpeningNameHeader] (when
   /// an opening is known) so the opening name stays visible in every state.
+  ///
+  /// Unless [isLoading], the [children] are kept to be shown while the next position loads, whether
+  /// they show data, an error or a message.
   Widget _buildListView({required List<Widget> children, bool isLoading = false}) {
+    if (!isLoading) lastExplorerWidgets = children;
     return _ExplorerListView(
       scrollable: widget.scrollable,
       isLoading: isLoading,
@@ -184,7 +237,7 @@ class const _ExplorerListView({
       child: IgnorePointer(
         ignoring: !isLoading,
         child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 400),
+          duration: const Duration(milliseconds: 150),
           curve: Curves.fastOutSlowIn,
           opacity: isLoading ? 0.20 : 0.0,
           child: ColoredBox(color: brightness == Brightness.dark ? Colors.black : Colors.white),

@@ -11,7 +11,6 @@ import 'package:lichess_mobile/src/model/common/speed.dart';
 import 'package:lichess_mobile/src/model/explorer/opening_explorer.dart';
 import 'package:lichess_mobile/src/model/explorer/opening_explorer_preferences.dart';
 import 'package:lichess_mobile/src/network/http.dart';
-import 'package:lichess_mobile/src/utils/riverpod.dart';
 
 final openingExplorerProvider = AsyncNotifierProvider.autoDispose
     .family<
@@ -26,11 +25,11 @@ class OpeningExplorer(final String fen, final Variant variant)
 
   @override
   Future<({OpeningExplorerEntry entry, bool isIndexing})?> build() async {
+    final abort = Completer<void>();
     ref.onDispose(() {
+      abort.complete();
       _openingExplorerSubscription?.cancel();
     });
-
-    await ref.debounce(const Duration(milliseconds: 300));
 
     final prefs = ref.watch(openingExplorerPreferencesProvider);
     final isLoggedIn = ref.watch(isLoggedInProvider);
@@ -44,6 +43,7 @@ class OpeningExplorer(final String fen, final Variant variant)
           fen,
           since: prefs.masterDb.since,
           until: prefs.masterDb.until,
+          abortTrigger: abort.future,
         );
         return (entry: openingExplorer, isIndexing: false);
       case OpeningDatabase.lichess:
@@ -54,6 +54,7 @@ class OpeningExplorer(final String fen, final Variant variant)
           ratings: prefs.lichessDb.ratings,
           since: prefs.lichessDb.since,
           until: prefs.lichessDb.until,
+          abortTrigger: abort.future,
         );
         return (entry: openingExplorer, isIndexing: false);
       case OpeningDatabase.player:
@@ -67,6 +68,7 @@ class OpeningExplorer(final String fen, final Variant variant)
           gameModes: prefs.playerDb.gameModes,
           since: prefs.playerDb.since,
           until: prefs.playerDb.until,
+          abortTrigger: abort.future,
         );
 
         _openingExplorerSubscription = openingExplorerStream.listen(
@@ -101,6 +103,7 @@ class const OpeningExplorerRepository(final Client client) {
     DateTime? since,
     DateTime? until,
     bool withGames = true,
+    Future<void>? abortTrigger,
   }) {
     return client.readJson(
       _explorerUri('/masters', {
@@ -111,6 +114,7 @@ class const OpeningExplorerRepository(final Client client) {
         if (!withGames) ..._kNoGames,
       }),
       mapper: OpeningExplorerEntry.fromJson,
+      abortTrigger: abortTrigger,
     );
   }
 
@@ -122,6 +126,7 @@ class const OpeningExplorerRepository(final Client client) {
     DateTime? since,
     DateTime? until,
     bool withGames = true,
+    Future<void>? abortTrigger,
   }) {
     return client.readJson(
       _explorerUri('/lichess', {
@@ -135,6 +140,7 @@ class const OpeningExplorerRepository(final Client client) {
         if (!withGames) ..._kNoGames,
       }),
       mapper: OpeningExplorerEntry.fromJson,
+      abortTrigger: abortTrigger,
     );
   }
 
@@ -147,6 +153,7 @@ class const OpeningExplorerRepository(final Client client) {
     required ISet<GameMode> gameModes,
     DateTime? since,
     DateTime? until,
+    Future<void>? abortTrigger,
   }) {
     return client.readNdJsonStream(
       _explorerUri('/player', {
@@ -161,6 +168,7 @@ class const OpeningExplorerRepository(final Client client) {
         if (until != null) 'until': _explorerMonth(until),
       }),
       mapper: OpeningExplorerEntry.fromJson,
+      abortTrigger: abortTrigger,
     );
   }
 }
