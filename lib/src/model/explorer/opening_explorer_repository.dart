@@ -121,8 +121,8 @@ class const OpeningExplorerRepository(final Client client) {
         'source': 'mobile',
         'variant': _openingExplorerVariantKey(variant),
         'fen': fen,
-        if (speeds.isNotEmpty) 'speeds': speeds.map((speed) => speed.name).join(','),
-        if (ratings.isNotEmpty) 'ratings': ratings.join(','),
+        if (speeds.isNotEmpty) 'speeds': _joinNames(speeds),
+        if (ratings.isNotEmpty) 'ratings': ratings.toList(compare: Comparable.compare).join(','),
         if (since != null) 'since': _explorerMonth(since),
         if (until != null) 'until': _explorerMonth(until),
       }),
@@ -147,8 +147,8 @@ class const OpeningExplorerRepository(final Client client) {
         'fen': fen,
         'player': usernameOrId,
         'color': color.name,
-        if (speeds.isNotEmpty) 'speeds': speeds.map((speed) => speed.name).join(','),
-        if (gameModes.isNotEmpty) 'modes': gameModes.map((gameMode) => gameMode.name).join(','),
+        if (speeds.isNotEmpty) 'speeds': _joinNames(speeds),
+        if (gameModes.isNotEmpty) 'modes': _joinNames(gameModes),
         if (since != null) 'since': _explorerMonth(since),
         if (until != null) 'until': _explorerMonth(until),
       }),
@@ -156,6 +156,10 @@ class const OpeningExplorerRepository(final Client client) {
     );
   }
 }
+
+/// Consistent order for more request cache hits.
+String _joinNames(ISet<Enum> values) =>
+    values.toList(compare: Enum.compareByIndex).map((value) => value.name).join(',');
 
 /// Formats a month in the `YYYY-MM` format expected by the explorer API.
 String _explorerMonth(DateTime month) => '${month.year}-${month.month.toString().padLeft(2, '0')}';
