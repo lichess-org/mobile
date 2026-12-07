@@ -194,6 +194,24 @@ void main() {
       expect(await const AuthStorage().read(), fakeAuthUser);
     });
 
+    test('a profile is not applied to a later session of the same account', () async {
+      const newSession = AuthUser(
+        token: 'newTestToken',
+        user: LightUser(id: UserId('testuser'), name: 'testUser'),
+      );
+      final container = await _makeContainer(
+        others: IList(const [_anotherAuthUser]),
+        validTokens: {newSession.token, _anotherAuthUser.token},
+      );
+      final controller = container.read(authControllerProvider.notifier);
+
+      await controller.rememberProfile(_testUserProfile);
+      await controller.switchAccount(newSession);
+      await controller.switchAccount(_anotherAuthUser);
+
+      expect(await const AuthStorage().readOthers(), IList(const [newSession]));
+    });
+
     test('switchAccount stores the loaded profile of the account it leaves', () async {
       final container = await _makeContainer(
         others: IList(const [_anotherAuthUser]),

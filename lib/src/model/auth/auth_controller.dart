@@ -145,8 +145,9 @@ class AuthController() extends Notifier<AuthUser?> {
     }
   }
 
-  /// The last profile loaded for the active account, given by [rememberProfile].
-  User? _profile;
+  /// The last profile loaded for the active account, given by [rememberProfile], with the token of
+  /// the session it was loaded for.
+  ({String token, User profile})? _profile;
 
   /// Remembers the loaded [profile] of the active account, and stores it with its session.
   ///
@@ -155,21 +156,36 @@ class AuthController() extends Notifier<AuthUser?> {
   /// with the active session right away, so that the switcher shows it even if the account is left
   /// before its profile loads again, e.g. after a restart offline. Not applied to the state, which
   /// would make every provider that watches the session rebuild.
+  ///
+  /// Storing it is best effort: a failure is logged, the profile is applied when the account is left
+  /// anyway.
   Future<void> rememberProfile(User profile) {
-    _profile = profile;
+    final session = state;
+    if (session == null || session.user.id != profile.id) return Future.value();
+    _profile = (token: session.token, profile: profile);
+
     return _serialized(() async {
-      final current = state;
-      if (!ref.mounted || current == null || current.user.id != profile.id) return;
-      final updated = _withLoadedProfile(current);
-      if (updated != current) await ref.read(authStorageProvider).write(updated);
+      try {
+        final storage = ref.read(authStorageProvider);
+        // Compared with the stored session, not the state, which never gets the profile.
+        final stored = await storage.read();
+        if (stored == null || stored.token != session.token) return;
+        final updated = _withLoadedProfile(stored);
+        if (updated != stored) await storage.write(updated);
+      } catch (e, st) {
+        _logger.warning('Could not store the profile of the active session:', e, st);
+      }
     });
   }
 
-  /// The [session] of the active account, updated with its remembered profile if any.
+  /// The [session], updated with the remembered profile if it was loaded for that session.
   AuthUser _withLoadedProfile(AuthUser session) {
     final profile = _profile;
-    if (profile == null || profile.id != session.user.id) return session;
-    return session.copyWith(user: profile.lightUser, realName: profile.profile?.realName);
+    if (profile == null || profile.token != session.token) return session;
+    return session.copyWith(
+      user: profile.profile.lightUser,
+      realName: profile.profile.profile?.realName,
+    );
   }
 
   /// Signs out the user from the active account.
