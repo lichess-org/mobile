@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-// ignore: deprecated_member_use
 import 'package:chessground/chessground.dart';
+// ignore: deprecated_member_use
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoUiCompatibilityBridge;
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
