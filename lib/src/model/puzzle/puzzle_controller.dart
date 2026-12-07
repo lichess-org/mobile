@@ -94,19 +94,14 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
 
     final initialPath = UciPath.fromId(_gameTree.children.first.id);
 
-    // [MODE AVEUGLE]
-    final prefs = ref.read(puzzlePreferencesProvider); // lit les préférences du joueur
-    String? blindFen; // FEN reculé (null si le mode aveugle est désactivé)
-    IList<String>? hiddenMoves; // coups retirés (null si le mode aveugle est désactivé)
+    final prefs = ref.read(puzzlePreferencesProvider);
+    String? blindFen; // FEN x moves ago.
+    IList<String>? hiddenMoves; 
     if (prefs.blindMode) {
-      // Si le mode aveugle est activé, on calcule la position reculée
-      // du nombre de coups choisi dans les paramètres.
       final blind = context.puzzle.createBlindPosition(prefs.nbBlindMoves);
       blindFen = blind.blindFen;
       hiddenMoves = blind.hiddenMoves;
     }
-    // Plus bas, blindFen et hiddenMoves sont passés au PuzzleState,
-    // qui les garde en mémoire pour l'affichage.
 
     return PuzzleState(
       puzzle: context.puzzle,
@@ -400,8 +395,7 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
       node: newNode,
       lastMove: sanMove.move,
       shouldBlinkNextArrow: false,
-      // [MODE AVEUGLE] AJOUT : coups joués depuis le début du puzzle, recalculés à chaque
-      // changement de position (coup du joueur, réponse, retour en arrière, coup refusé).
+      // Moves played from the beginning of the puzzle.
       playedMoves: _gameTree
           .branchesOn(path)
           .skip(state.initialPath.size)
@@ -487,7 +481,7 @@ sealed class const PuzzleState._() with _$PuzzleState {
     required ViewNode root,
     String? blindFen,
     IList<String>? hiddenMoves,
-    IList<String>? playedMoves, // [MODE AVEUGLE] coups joués depuis le début du puzzle (SAN)
+    IList<String>? playedMoves, 
     Move? lastMove,
     PuzzleResult? result,
     PuzzleFeedback? feedback,
@@ -499,22 +493,17 @@ sealed class const PuzzleState._() with _$PuzzleState {
     PuzzleContext? nextContext,
   }) = _PuzzleState;
 
-  /// [MODE AVEUGLE]
-  /// Texte des coups cachés, par exemple "Qxh7, Kxh7".
-  /// Renvoie null si le mode aveugle est désactivé (ou s'il n'y a rien à cacher).
+  /// Text of hidden moves
   String? get hiddenMovesText {
-    final hidden = hiddenMoves; // on copie dans une variable locale
-    // (Dart ne peut garantir qu'un champ
-    // reste non-null qu'avec une variable locale)
-    if (hidden == null || hidden.isEmpty) return null; // rien à afficher
-    return hidden.join(', '); // ["Qxh7","Kxh7"] devient "Qxh7, Kxh7"
+    final hidden = hiddenMoves; 
+    if (hidden == null || hidden.isEmpty) return null; 
+    return hidden.join(', '); 
   }
 
-  /// [MODE AVEUGLE] Texte des coups cachés suivis des coups joués depuis le début du puzzle,
-  /// par exemple "Qxh7, Kxh7, Rh3, Kg8". Null si le mode aveugle est désactivé.
+  /// Text of hidden moves + played moves.
   String? get allMovesText {
     final hidden = hiddenMovesText;
-    if (hidden == null) return null; // mode aveugle désactivé : rien à afficher
+    if (hidden == null) return null; 
     final played = playedMoves;
     if (played == null || played.isEmpty) return hidden;
     return '$hidden, ${played.join(', ')}';
@@ -522,25 +511,16 @@ sealed class const PuzzleState._() with _$PuzzleState {
 
   Position get currentPosition => node.position;
 
-  /// Le plateau affiche la position reculée tant que le puzzle n'est pas terminé.
   bool get isBlindFrozen => blindFen != null && mode != PuzzleMode.view;
 
-  /// Message affiché en mode aveugle après un coup correct quand il reste des coups.
-  /// Null dans tous les autres cas.
   String? get blindFeedbackText {
-    // Seulement en mode aveugle et pendant que le puzzle est en cours.
     if (blindFen == null || mode != PuzzleMode.play) return null;
 
-    // Nombre de coups joués depuis le début du puzzle :
-    // 1 = le joueur vient de jouer, 2 = l'adversaire vient de répondre, 3 = le joueur rejoue...
+    // Number of moves played.
     final nbPlayed = currentPath.size - initialPath.size;
-
-    // On n'affiche le message que lorsque l'adversaire vient de répondre
-    // (nombre pair et supérieur à 0) et que le dernier coup du joueur était bon.
     if (nbPlayed <= 0 || nbPlayed.isOdd) return null;
     if (feedback != PuzzleFeedback.good) return null;
 
-    // node = dernier coup joué dans l'arbre = la réponse de l'adversaire ; .san = sa notation.
     return 'Correct move, there are still more moves. They replied with ${node.sanMove.san}';
   }
 

@@ -431,19 +431,13 @@ class _BodyState() extends ConsumerState<_Body> {
                             onStreak: false,
                           ),
                         ),
-                        // [MODE AVEUGLE] AJOUT (paysage) : la phrase avec les coups cachés
-                        // + le message "Correct move..." affichés à droite de l'échiquier.
-                        // movesText et feedbackText viennent des getters de PuzzleState
-                        // (puzzle_controller.dart). Si le mode aveugle est désactivé,
-                        // movesText vaut null et le widget n'affiche rien.
+                        // Hidden moves on the right of the chessboard
                         _BlindMovesText(
                           movesText: puzzleState.allMovesText,
                           feedbackText: puzzleState.blindFeedbackText,
                         ),
                         _PuzzleStatus(initialPuzzleContext: widget.initialPuzzleContext),
-                        // [MODE AVEUGLE] MODIFICATION (paysage) : on masque l'arbre des coups
-                        // tant que le plateau est figé, car il révélerait des coups. Ce "if"
-                        // est la seule ligne ajoutée ; l'Expanded en dessous est inchangé.
+                        // Hides the move tree when the position is frozen.
                         if (!puzzleState.isBlindFrozen)
                           Expanded(
                             child: Padding(
@@ -522,9 +516,7 @@ class _BodyState() extends ConsumerState<_Body> {
                     settings: defaultSettings,
                   ),
                 ),
-                // [MODE AVEUGLE] AJOUT (portrait) : la phrase avec les coups cachés
-                // + le message "Correct move..." juste SOUS l'échiquier.
-                // Même widget et mêmes paramètres qu'en paysage.
+                // Hidden moves under the chessboard.
                 _BlindMovesText(
                   movesText: puzzleState.allMovesText,
                   feedbackText: puzzleState.blindFeedbackText,
@@ -965,9 +957,6 @@ class const _PuzzleSettingsScreen(final PuzzleContext initialPuzzleContext) exte
                 trailing: Text('$nbBlindMoves'),
                 subtitle: Slider.adaptive(
                   value: nbBlindMoves.toDouble(),
-                  // [MODE AVEUGLE] MODIFICATION : le minimum passe de 0 à 1 (setNumberBlindMoves
-                  // force déjà la valeur entre 1 et 10), et divisions de 10 à 9
-                  // (9 intervalles entre 1 et 10 = un cran par entier).
                   min: 1,
                   max: 10,
                   divisions: 9,
@@ -992,45 +981,31 @@ class const _PuzzleSettingsScreen(final PuzzleContext initialPuzzleContext) exte
   }
 }
 
-// [MODE AVEUGLE] AJOUT : tout ce widget est nouveau (rien d'équivalent dans ton fichier
-// d'origine). Il affiche, sous l'échiquier en portrait ou à droite en paysage :
-//   1. la phrase "In this position, the following moves were played: ..."
-//   2. si besoin, le message "Correct move, there are still more moves. They replied with ..."
-// Il est utilisé deux fois dans _BodyState.build (une fois en paysage, une fois en portrait).
+// Shows the moves played in the position and the opponent's answer when the solution is played.
 class const _BlindMovesText({final String? movesText, final String? feedbackText})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    // Variable locale : Dart ne permet de tester null sur un champ qu'ainsi.
     final movesText = this.movesText;
 
-    // Mode aveugle désactivé : on renvoie un widget vide (taille zéro),
-    // donc l'écran du puzzle reste exactement comme avant.
     if (movesText == null) return const SizedBox.shrink();
 
     return Padding(
-      // Marges : 12 px sur les côtés, 8 px en haut et en bas.
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
       child: Column(
-        // La colonne prend juste la place nécessaire (pas toute la hauteur disponible).
         mainAxisSize: MainAxisSize.min,
         children: [
-          // La phrase avec les coups cachés. $movesText insère la variable dans le texte.
           Text(
             'In this position, the following moves were played: $movesText',
             textAlign: TextAlign.center,
           ),
-          // Le message de feedback, affiché seulement s'il existe.
-          // "...[" dans un "if" ajoute plusieurs widgets d'un coup à la liste.
           if (feedbackText != null) ...[
             const SizedBox(height: 8.0),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Icône "info" à la place du caractère 🛈 (absent de certaines polices).
                 const Icon(Icons.info_outline, size: 18.0),
                 const SizedBox(width: 6.0),
-                // Flexible : le texte passe à la ligne s'il est trop long pour l'écran.
                 Flexible(child: Text(feedbackText!)),
               ],
             ),
