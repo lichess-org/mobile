@@ -26,6 +26,7 @@ final accountServiceProvider = Provider<AccountService>((Ref ref) {
 
 class AccountService(final Ref _ref) {
   ProviderSubscription<AsyncValue<User?>>? _accountProviderSubscription;
+  ProviderSubscription<User?>? _profileSubscription;
   StreamSubscription<(NotificationResponse, LocalNotification)>? _notificationResponseSubscription;
   Timer? _refreshTimer;
 
@@ -39,6 +40,15 @@ class AccountService(final Ref _ref) {
 
   void start() {
     final prefs = LichessBinding.instance.sharedPreferences;
+
+    // The profile of the account the user switches away from is stored with its session, for the
+    // account switcher.
+    _profileSubscription = _ref.listen<User?>(accountProvider.select((account) => account.value), (
+      _,
+      profile,
+    ) {
+      if (profile != null) _ref.read(authControllerProvider.notifier).rememberProfile(profile);
+    }, fireImmediately: true);
 
     _accountProviderSubscription = _ref.listen(accountProvider, (_, account) {
       final playban = account.value?.playban;
@@ -83,6 +93,7 @@ class AccountService(final Ref _ref) {
   void dispose() {
     _refreshTimer?.cancel();
     _accountProviderSubscription?.close();
+    _profileSubscription?.close();
     _notificationResponseSubscription?.cancel();
     _bookmarkChangesController.close();
   }

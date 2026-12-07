@@ -62,7 +62,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                   leading: switch (account) {
-                    AsyncData(:final User value) => AccountAvatar(value),
+                    AsyncData(:final User value) => AccountAvatar(
+                      initials: value.initials,
+                      flair: value.flair,
+                    ),
                     _ => const Icon(Icons.manage_accounts_outlined),
                   },
                   trailing: Theme.of(context).platform == TargetPlatform.iOS

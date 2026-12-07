@@ -8,6 +8,7 @@ import 'package:lichess_mobile/src/model/auth/auth_repository.dart';
 import 'package:lichess_mobile/src/model/auth/auth_storage.dart';
 import 'package:lichess_mobile/src/model/auth/auth_user.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:logging/logging.dart';
 
 export 'auth_user.dart';
@@ -113,7 +114,7 @@ class AuthController() extends Notifier<AuthUser?> {
       );
       await storage.writeOthers(
         previous != null && previous.user.id != authUser.user.id
-            ? others.insert(0, previous)
+            ? others.insert(0, _withLoadedProfile(previous))
             : others,
       );
       await storage.write(authUser);
@@ -142,6 +143,26 @@ class AuthController() extends Notifier<AuthUser?> {
         }),
       );
     }
+  }
+
+  /// The last profile loaded for the active account, given by [rememberProfile].
+  User? _profile;
+
+  /// Remembers the loaded [profile] of the active account.
+  ///
+  /// When another account becomes active, it is applied to the session moved to the other accounts,
+  /// so that the account switcher shows its current name, flair and real name. Not applied to the
+  /// state, which would make every provider that watches the session rebuild.
+  // ignore: use_setters_to_change_properties
+  void rememberProfile(User profile) {
+    _profile = profile;
+  }
+
+  /// The [session] of the active account, updated with its remembered profile if any.
+  AuthUser _withLoadedProfile(AuthUser session) {
+    final profile = _profile;
+    if (profile == null || profile.id != session.user.id) return session;
+    return session.copyWith(user: profile.lightUser, realName: profile.profile?.realName);
   }
 
   /// Signs out the user from the active account.

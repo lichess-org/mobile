@@ -154,6 +154,38 @@ void main() {
       expect(await const AuthStorage().readOthers(), IList(const [fakeAuthUser, _otherAuthUser]));
     });
 
+    test('switchAccount stores the loaded profile of the account it leaves', () async {
+      final container = await _makeContainer(
+        others: IList(const [_anotherAuthUser]),
+        validTokens: {_anotherAuthUser.token},
+      );
+      final controller = container.read(authControllerProvider.notifier);
+
+      controller.rememberProfile(
+        User.fromServerJson({
+          'id': 'testuser',
+          'username': 'testUser',
+          'createdAt': 1290415680000,
+          'seenAt': 1290415680000,
+          'perfs': <String, dynamic>{},
+          'flair': 'nature.tree',
+          'profile': {'realName': 'Test User'},
+        }),
+      );
+      await controller.switchAccount(_anotherAuthUser);
+
+      expect(
+        await const AuthStorage().readOthers(),
+        IList(const [
+          AuthUser(
+            token: 'testToken',
+            user: LightUser(id: UserId('testuser'), name: 'testUser', flair: 'nature.tree'),
+            realName: 'Test User',
+          ),
+        ]),
+      );
+    });
+
     test('switchAccount drops the aggregated responses of the previous account', () async {
       final container = await _makeContainer(
         others: IList(const [_anotherAuthUser]),
