@@ -6,17 +6,16 @@ import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart' show Variant;
 import 'package:lichess_mobile/src/model/explorer/tablebase.dart';
 import 'package:lichess_mobile/src/network/http.dart';
-import 'package:lichess_mobile/src/utils/riverpod.dart';
 
 /// A provider for fetching tablebase entries.
 final tablebaseProvider = FutureProvider.autoDispose
-    .family<TablebaseEntry?, ({String fen, Variant variant})>((ref, request) async {
-      await ref.debounce(const Duration(milliseconds: 300));
+    .family<TablebaseEntry?, ({String fen, Variant variant})>((ref, request) {
+      final abort = Completer<void>();
+      ref.onDispose(abort.complete);
 
-      final tablebaseEntry = await ref
+      return ref
           .read(tablebaseRepositoryProvider)
-          .getTablebaseEntry(request.fen, request.variant);
-      return tablebaseEntry;
+          .getTablebaseEntry(request.fen, request.variant, abortTrigger: abort.future);
     }, name: 'TablebaseProvider');
 
 final tablebaseRepositoryProvider = Provider<TablebaseRepository>((ref) {
@@ -25,10 +24,15 @@ final tablebaseRepositoryProvider = Provider<TablebaseRepository>((ref) {
 }, name: 'TablebaseRepositoryProvider');
 
 class const TablebaseRepository(final Client client) {
-  Future<TablebaseEntry> getTablebaseEntry(String fen, Variant variant) {
+  Future<TablebaseEntry> getTablebaseEntry(
+    String fen,
+    Variant variant, {
+    Future<void>? abortTrigger,
+  }) {
     return client.readJson(
       Uri.https(kLichessTablebaseHost, _tablebasePath(variant), {'source': 'mobile', 'fen': fen}),
       mapper: TablebaseEntry.fromJson,
+      abortTrigger: abortTrigger,
     );
   }
 }

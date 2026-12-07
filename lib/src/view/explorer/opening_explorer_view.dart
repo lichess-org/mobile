@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
@@ -10,6 +8,7 @@ import 'package:lichess_mobile/src/model/explorer/opening_explorer_repository.da
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/theme.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
+import 'package:lichess_mobile/src/view/explorer/explorer_request_throttle.dart';
 import 'package:lichess_mobile/src/view/explorer/opening_explorer_widgets.dart';
 import 'package:lichess_mobile/src/widgets/shimmer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,10 +20,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// This widget is meant to be embedded in the analysis, broadcast, and study screens.
 ///
-/// Network requests are throttled: The position is requested immediately,
-/// unless the previous one was shown within a short waiting period. The waiting
-/// period depends on the kind of interaction (stepping through moves vs
-/// interacting directly with the explorer).
+/// Network requests are throttled ([ExplorerRequestThrottle]).
 class const OpeningExplorerView({
   required final Side pov,
   required final Position position,
@@ -39,15 +35,9 @@ class const OpeningExplorerView({
   ConsumerState<OpeningExplorerView> createState() => _OpeningExplorerState();
 }
 
-const _kThrottle = Duration(milliseconds: 350);
-const _kThrottleAfterExplorerMove = Duration(milliseconds: 50);
-
-typedef _Request = ({String fen, Variant variant});
-
-_Request _requestOf(Position position) =>
-    (fen: position.fen, variant: Variant.fromRule(position.rule));
-
-class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
+class _OpeningExplorerState()
+    extends ConsumerState<OpeningExplorerView>
+    with ExplorerRequestThrottle {
   // Variant is part of the key because the same FEN string can be queried
   // against different explorer datasets.
   final Map<({String fen, Variant variant, OpeningExplorerPrefs prefs}), OpeningExplorerEntry>
@@ -57,38 +47,11 @@ class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
   /// being fetched.
   List<Widget>? lastExplorerWidgets;
 
-  /// The position requested from the explorer, which lags behind the shown one while throttled.
-  late _Request _requested = _requestOf(widget.position);
-
-  /// Active during the wait after a position was shown.
-  Timer? _throttleTimer;
-
-  /// Whether the last move was selected in the explorer.
-  bool _isExplorerMove = false;
-
   @override
-  void didUpdateWidget(OpeningExplorerView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final request = _requestOf(widget.position);
-    if (request == _requestOf(oldWidget.position)) return;
-
-    final isThrottled = _throttleTimer?.isActive ?? false;
-    _throttleTimer?.cancel();
-    if (!isThrottled) _requested = request;
-    _throttleTimer = Timer(_isExplorerMove ? _kThrottleAfterExplorerMove : _kThrottle, () {
-      if (mounted && _requested != request) setState(() => _requested = request);
-    });
-    _isExplorerMove = false;
-  }
-
-  @override
-  void dispose() {
-    _throttleTimer?.cancel();
-    super.dispose();
-  }
+  Position positionOf(OpeningExplorerView widget) => widget.position;
 
   void _onExplorerMoveSelected(Move move) {
-    _isExplorerMove = true;
+    onExplorerMoveSelected();
     widget.onMoveSelected(move);
   }
 
@@ -122,7 +85,6 @@ class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
     final request = (fen: widget.position.fen, variant: variant);
     final cacheKey = (fen: widget.position.fen, variant: variant, prefs: prefs.copyWith(db: db));
     final cacheOpeningExplorer = cache[cacheKey];
-    final isThrottled = _requested != request;
     final openingExplorerAsync = cacheOpeningExplorer != null
         ? AsyncValue.data((entry: cacheOpeningExplorer, isIndexing: false))
         : isThrottled
