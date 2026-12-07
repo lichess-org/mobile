@@ -47,7 +47,9 @@ class AccountService(final Ref _ref) {
       _,
       profile,
     ) {
-      if (profile != null) _ref.read(authControllerProvider.notifier).rememberProfile(profile);
+      if (profile != null) {
+        unawaited(_ref.read(authControllerProvider.notifier).rememberProfile(profile));
+      }
     }, fireImmediately: true);
 
     _accountProviderSubscription = _ref.listen(accountProvider, (_, account) {

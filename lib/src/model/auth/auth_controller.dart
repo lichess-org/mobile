@@ -148,14 +148,21 @@ class AuthController() extends Notifier<AuthUser?> {
   /// The last profile loaded for the active account, given by [rememberProfile].
   User? _profile;
 
-  /// Remembers the loaded [profile] of the active account.
+  /// Remembers the loaded [profile] of the active account, and stores it with its session.
   ///
   /// When another account becomes active, it is applied to the session moved to the other accounts,
-  /// so that the account switcher shows its current name, flair and real name. Not applied to the
-  /// state, which would make every provider that watches the session rebuild.
-  // ignore: use_setters_to_change_properties
-  void rememberProfile(User profile) {
+  /// so that the account switcher shows its current name, flair and real name. It is also stored
+  /// with the active session right away, so that the switcher shows it even if the account is left
+  /// before its profile loads again, e.g. after a restart offline. Not applied to the state, which
+  /// would make every provider that watches the session rebuild.
+  Future<void> rememberProfile(User profile) {
     _profile = profile;
+    return _serialized(() async {
+      final current = state;
+      if (!ref.mounted || current == null || current.user.id != profile.id) return;
+      final updated = _withLoadedProfile(current);
+      if (updated != current) await ref.read(authStorageProvider).write(updated);
+    });
   }
 
   /// The [session] of the active account, updated with its remembered profile if any.
@@ -236,17 +243,20 @@ class AuthController() extends Notifier<AuthUser?> {
   ///
   /// The server revokes the account tokens and unregisters its devices from push notifications
   /// when it closes or deletes the account, so the sign out only clears the local session.
-  Future<void> _signOutTerminatedAccount() async {
-    try {
-      await ref.read(authStorageProvider).delete();
-    } catch (e, st) {
-      // The account is closed: a failure here must not be reported as a failure to close it. The
-      // stored session is dropped by the next token check, since its token is revoked.
-      _logger.severe('Could not delete the session of the closed account:', e, st);
-    }
-    if (!ref.mounted) return;
-    state = null;
-    _authEventsController.add(AuthEvent.signOut);
+  Future<void> _signOutTerminatedAccount() {
+    // Serialized, so that a profile stored by [rememberProfile] can't write the session back.
+    return _serialized(() async {
+      try {
+        await ref.read(authStorageProvider).delete();
+      } catch (e, st) {
+        // The account is closed: a failure here must not be reported as a failure to close it. The
+        // stored session is dropped by the next token check, since its token is revoked.
+        _logger.severe('Could not delete the session of the closed account:', e, st);
+      }
+      if (!ref.mounted) return;
+      state = null;
+      _authEventsController.add(AuthEvent.signOut);
+    });
   }
 
   /// Checks whether the token of [authUser], a session that got a 401 response, is still valid.

@@ -157,7 +157,7 @@ String accountInitials({required String username, String? realName}) {
       .split(' ')
       .where((word) => word.isNotEmpty)
       .take(2)
-      .map((word) => word[0])
+      .map((word) => word.characters.first)
       .join();
   return (initials.isNotEmpty ? initials : username[0]).toUpperCase();
 }

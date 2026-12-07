@@ -7,6 +7,7 @@ void main() {
       expect(accountInitials(username: 'kupggs', realName: 'Ian Martin'), 'IM');
       expect(accountInitials(username: 'kupggs', realName: 'jean paul sartre'), 'JP');
       expect(accountInitials(username: 'kupggs', realName: '  Ian   Martin '), 'IM');
+      expect(accountInitials(username: 'kupggs', realName: '😀 Bob'), '😀B');
     });
 
     test('are the first letter of the username without a real name', () {
