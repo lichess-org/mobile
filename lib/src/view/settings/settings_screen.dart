@@ -169,6 +169,16 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
           ),
           ListSection(
             hasLeading: true,
+            footer: Padding(
+              padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 8.0),
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(
+                  context.l10n.preferencesFrequentDisconnectsAdvice,
+                  style: TextTheme.of(context).bodySmall,
+                ),
+              ),
+            ),
             children: [
               SettingsListTile(
                 icon: const Icon(Icons.lan_outlined),
@@ -192,6 +202,11 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                   );
                 },
               ),
+            ],
+          ),
+          ListSection(
+            hasLeading: true,
+            children: [
               ListTile(
                 leading: const Icon(Icons.storage_outlined),
                 title: Text(context.l10n.mobileLocalDatabaseSize),
