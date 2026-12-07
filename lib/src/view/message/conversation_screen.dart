@@ -12,6 +12,7 @@ import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/view/chat/chat_context_menu.dart';
 import 'package:lichess_mobile/src/view/user/user_or_profile_screen.dart';
+import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
 import 'package:lichess_mobile/src/widgets/message_input.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:lichess_mobile/src/widgets/rich_link_text.dart';
@@ -133,7 +134,7 @@ class const _Body({required final LightUser user}) extends ConsumerWidget {
               reverse: true,
               // In a navigation sheet, the primary scroll controller is the sheet's, which a
               // reversed list would drag at its start (the newest messages) instead of scrolling.
-              primary: false,
+              primary: NavigationSheetScope.maybeOf(context) == null,
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final item = items[index];
