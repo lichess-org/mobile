@@ -1846,6 +1846,18 @@ abstract class AppLocalizations {
   /// **'Download all rounds'**
   String get broadcastDownloadAllRounds;
 
+  /// No description provided for @broadcastShareThisBroadcastByUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this broadcast by URL'**
+  String get broadcastShareThisBroadcastByUrl;
+
+  /// No description provided for @broadcastDownloadPgn.
+  ///
+  /// In en, this message translates to:
+  /// **'Download PGN'**
+  String get broadcastDownloadPgn;
+
   /// No description provided for @broadcastResetRound.
   ///
   /// In en, this message translates to:
@@ -2319,6 +2331,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'U{param}'**
   String broadcastUnderXEloTournament(String param);
+
+  /// No description provided for @broadcastMentionPositionInChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Mention this position in chat'**
+  String get broadcastMentionPositionInChat;
 
   /// No description provided for @broadcastNbBroadcasts.
   ///
@@ -4479,12 +4497,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move confirmation'**
   String get preferencesMoveConfirmation;
-
-  /// No description provided for @preferencesMultipleChoices.
-  ///
-  /// In en, this message translates to:
-  /// **'Multiple choices.'**
-  String get preferencesMultipleChoices;
 
   /// No description provided for @preferencesExplainCanThenBeTemporarilyDisabled.
   ///
@@ -8230,6 +8242,12 @@ abstract class AppLocalizations {
   /// **'Or upload a PGN file'**
   String get orUploadPgnFile;
 
+  /// No description provided for @selectImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select image'**
+  String get selectImage;
+
   /// No description provided for @continueFromHere.
   ///
   /// In en, this message translates to:
@@ -9619,7 +9637,7 @@ abstract class AppLocalizations {
   /// No description provided for @lichessUpdates.
   ///
   /// In en, this message translates to:
-  /// **'Lichess updates'**
+  /// **'Lichess feed'**
   String get lichessUpdates;
 
   /// No description provided for @contribute.
@@ -10461,6 +10479,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Piece set'**
   String get pieceSet;
+
+  /// No description provided for @showLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get showLess;
+
+  /// No description provided for @showMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get showMore;
 
   /// No description provided for @embedInYourWebsite.
   ///
@@ -12375,12 +12405,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contributor'**
   String get studyContributor;
-
-  /// No description provided for @studyKick.
-  ///
-  /// In en, this message translates to:
-  /// **'Kick'**
-  String get studyKick;
 
   /// No description provided for @studyRemove.
   ///

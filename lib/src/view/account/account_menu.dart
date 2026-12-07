@@ -156,7 +156,7 @@ class _AccountMenuScreenState()
                       AsyncData(:final value) =>
                         value == null
                             ? const Icon(Icons.account_circle_outlined, size: 30)
-                            : AccountAvatar(value),
+                            : AccountAvatar(initials: value.initials, flair: value.flair),
                       _ => const Icon(Icons.account_circle_outlined, size: 30),
                     },
                     trailing: AnimatedRotation(
@@ -446,7 +446,8 @@ class const AccountMenuButton({super.key}) extends ConsumerWidget {
               : Semantics(
                   label: value.username,
                   child: AccountAvatar(
-                    value,
+                    initials: value.initials,
+                    flair: value.flair,
                     radius: isIOS ? _cupertinoAvatarRadius : _materialAnonIconSize / 2 + 1,
                   ),
                 ),
@@ -631,7 +632,7 @@ class const _SwitchAccountTile({
   Widget build(BuildContext context) {
     return ListTile(
       // Icon sized, to line up with the icons of the other menu entries.
-      leading: UserAvatar(account.user, radius: 12),
+      leading: AccountAvatar(initials: account.initials, flair: account.user.flair, radius: 12),
       title: UserFullNameWidget(user: account.user, showFlair: false),
       enabled: enabled,
       onTap: onTap,

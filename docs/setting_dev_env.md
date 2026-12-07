@@ -151,10 +151,11 @@ It will run analysis continuously, watching the filesystem for changes. It is im
 Use the `flutter run` command to run the app on an emulator or a real device. If you need to change the lichess host you can do it like so:
 
 ```bash
-flutter run \
-  --dart-define=LICHESS_HOST=lichess.org \
-  --dart-define=LICHESS_WS_HOST=socket.lichess.org
+flutter run --dart-define=LICHESS_HOST=lichess.org
 ```
+
+The websocket hosts are given by the server (`/api/mobile/sockets`). Only pass
+`--dart-define=LICHESS_WS_HOST=...` to force one, such as a local development server.
 
 > [!WARNING]
 > Do not use any scheme (https:// or ws://) in url in host, since it's already handled by URI helper method

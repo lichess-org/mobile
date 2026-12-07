@@ -11,6 +11,7 @@
   <string name="challengeCreated" comment="Shown as a bottom banner when another player has been challenged.">Izziv ustvarjen: Obveščeni boste, ko se igra začne. Do njega lahko dostopate na zavihku Domov.</string>
   <string name="chessEngine" comment="Chess engine settings screen title.">Šahovski motor</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">Počisti</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">Počisti poteze</string>
   <string name="correspondenceClearSavedMove" comment="This is shown in the correspondence game screen. Will clear the saved move.">Počisti shranjeno potezo</string>
   <string name="customizeButton" comment="Text of a button, so translation should be short." maxLength="10">Prilagodi</string>
   <string name="customizeHomeTip" comment="Shown in a widget on the home screen to let the user know that they can customize their homescreen">Nasvet: Na začetni zaslon lahko dodate več pripomočkov ali pa odstranite tiste, ki jih ne potrebujete!</string>

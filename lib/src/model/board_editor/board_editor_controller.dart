@@ -75,8 +75,12 @@ class BoardEditorController(final BoardEditorControllerParams? params)
     }
   }
 
+  void setOrientation(Side orientation) {
+    state = state.copyWith(orientation: orientation);
+  }
+
   void flipBoard() {
-    state = state.copyWith(orientation: state.orientation.opposite);
+    setOrientation(state.orientation.opposite);
   }
 
   void setSideToPlay(Side side) {

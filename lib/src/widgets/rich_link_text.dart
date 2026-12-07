@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:lichess_mobile/src/widgets/network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef LinkCallback = void Function(LinkableElement link);
@@ -17,6 +18,10 @@ class const RichLinkText({
   final int? maxLines,
   final TextOverflow overflow = TextOverflow.clip,
   final TextScaler? textScaler,
+
+  /// Whether links to images hosted on imgur, giphy, postimg or ibb are shown as the image they
+  /// point to instead of as a link, as lichess.org does (see [embeddedImageUrl]).
+  final bool embedImages = false,
 
   /// Appended after the text, inside the same paragraph. For a caller that overlays something on
   /// the last line, such as a timestamp, and needs to reserve room for it.
@@ -77,20 +82,42 @@ class _RichLinkTextState() extends State<RichLinkText> {
   @override
   Widget build(BuildContext context) {
     final defaultStyle = widget.style ?? DefaultTextStyle.of(context).style;
+    final linkStyle =
+        widget.linkStyle ??
+        defaultStyle.copyWith(
+          color: ColorScheme.of(context).primary,
+          decoration: TextDecoration.none,
+        );
 
     final children = <InlineSpan>[];
     var recognizerIndex = 0;
     for (final element in _elements) {
-      if (element is LinkableElement) {
+      final imageUrl = widget.embedImages && element is UrlElement
+          ? embeddedImageUrl(element.url)
+          : null;
+      if (element is LinkableElement && imageUrl != null) {
+        final onTap = widget.onOpen != null ? _recognizers[recognizerIndex++].onTap : null;
+        children.add(
+          WidgetSpan(
+            child: GestureDetector(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: _kEmbeddedImageMaxHeight),
+                child: HttpNetworkImageWidget(
+                  imageUrl,
+                  fit: .contain,
+                  semanticLabel: element.url,
+                  errorBuilder: (_, _, _) => Text(element.text, style: linkStyle),
+                ),
+              ),
+            ),
+          ),
+        );
+      } else if (element is LinkableElement) {
         children.add(
           TextSpan(
             text: element.text,
-            style:
-                widget.linkStyle ??
-                defaultStyle.copyWith(
-                  color: ColorScheme.of(context).primary,
-                  decoration: TextDecoration.none,
-                ),
+            style: linkStyle,
             recognizer: widget.onOpen != null ? _recognizers[recognizerIndex++] : null,
           ),
         );
@@ -109,6 +136,32 @@ class _RichLinkTextState() extends State<RichLinkText> {
       textScaler: widget.textScaler,
     );
   }
+}
+
+const double _kEmbeddedImageMaxHeight = 300;
+
+// Same rules as lila's RawHtml.imgUrl.
+final _imgurRegex = RegExp(r'^https?://(?:i\.)?imgur\.com/(\w+)(?:\.jpe?g|\.png|\.gif)?$');
+final _giphyRegex = RegExp(
+  r'^https://(?:media\.giphy\.com/media/|giphy\.com/gifs/(?:\w+-)*)(\w+)(?:/giphy\.gif)?$',
+);
+final _postimgRegex = RegExp(r'^https://(?:i\.)?postimg\.cc/([\w/-]+)(?:\.jpe?g|\.png|\.gif)?$');
+final _ibbRegex = RegExp(r'^https?://i\.ibb\.co/\w+/\w+\.(?:jpe?g|png|gif|webp)$');
+
+/// The URL of the image to show in place of a link to [url], or `null` if [url] is not a link to an
+/// image on a host that lichess.org embeds (imgur, giphy, postimg and ibb).
+String? embeddedImageUrl(String url) {
+  if (_imgurRegex.firstMatch(url) case final match?) {
+    return 'https://i.imgur.com/${match.group(1)}.jpg';
+  }
+  if (_giphyRegex.firstMatch(url) case final match?) {
+    return 'https://media.giphy.com/media/${match.group(1)}/giphy.gif';
+  }
+  if (_postimgRegex.firstMatch(url) case final match?) {
+    return 'https://i.postimg.cc/${match.group(1)}.jpg';
+  }
+  if (_ibbRegex.hasMatch(url)) return url;
+  return null;
 }
 
 abstract class LinkifyElement(final String text, [String? originText]) {

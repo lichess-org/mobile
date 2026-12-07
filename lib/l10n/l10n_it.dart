@@ -1022,6 +1022,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Scarica tutti i round';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Reimposta questo turno';
 
   @override
@@ -1281,6 +1287,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2421,9 +2430,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Conferma della mossa';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Può essere disabilitato durante una partita dal menu della scacchiera';
@@ -4420,6 +4426,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get orUploadPgnFile => 'O carica un file PGN';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Continua da qui';
 
   @override
@@ -5163,7 +5172,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get really => 'completamente gratuito';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Contribuisci';
@@ -5618,6 +5627,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get pieceSet => 'Set pezzi';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Incorpora nel tuo sito Web';
@@ -6987,9 +7002,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get studyContributor => 'Partecipante';
-
-  @override
-  String get studyKick => 'Espelli';
 
   @override
   String get studyRemove => 'Remove';

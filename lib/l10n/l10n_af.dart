@@ -1022,6 +1022,12 @@ class AppLocalizationsAf extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Laai al die rondes af';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Herstel die ronde';
 
   @override
@@ -1281,6 +1287,9 @@ class AppLocalizationsAf extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2421,9 +2430,6 @@ class AppLocalizationsAf extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Skuif bevestiging';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Can be disabled during a game with the board menu';
@@ -4420,6 +4426,9 @@ class AppLocalizationsAf extends AppLocalizations {
   String get orUploadPgnFile => 'Of laai ‘n PGN-lêer op';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Gaan voort van hier af';
 
   @override
@@ -5163,7 +5172,7 @@ class AppLocalizationsAf extends AppLocalizations {
   String get really => 'regtig';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Dra by';
@@ -5618,6 +5627,12 @@ class AppLocalizationsAf extends AppLocalizations {
 
   @override
   String get pieceSet => 'Stuk stel';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Embed in jou webwerf';
@@ -6987,9 +7002,6 @@ class AppLocalizationsAf extends AppLocalizations {
 
   @override
   String get studyContributor => 'Bydraer';
-
-  @override
-  String get studyKick => 'Verwyder';
 
   @override
   String get studyRemove => 'Remove';

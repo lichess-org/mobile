@@ -64,8 +64,11 @@ class const BoardEditorScreen({super.key, final BoardEditorControllerParams? par
             onPressed: () => showBoardFromImageSheet(
               context,
               boardReader,
-              onPlacementRead: (placement) =>
-                  ref.read(boardEditorControllerProvider(params).notifier).loadFen(placement),
+              onBoardRead: (board) {
+                final notifier = ref.read(boardEditorControllerProvider(params).notifier);
+                notifier.loadFen(board.placement);
+                notifier.setOrientation(board.orientation);
+              },
             ),
           ),
           SemanticIconButton(

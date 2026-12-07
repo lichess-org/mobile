@@ -1041,6 +1041,12 @@ class AppLocalizationsLv extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Lejupielādēt visus raundus';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Atiestatīt šo raundu';
 
   @override
@@ -1300,6 +1306,9 @@ class AppLocalizationsLv extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2440,9 +2449,6 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Gājiena apstiprināšana';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Izslēdzams spēles laikā no galdiņa izvēlnes';
@@ -4444,6 +4450,9 @@ class AppLocalizationsLv extends AppLocalizations {
   String get orUploadPgnFile => 'Augšuplādēt PGN datni';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Turpināt no šejienes';
 
   @override
@@ -5187,7 +5196,7 @@ class AppLocalizationsLv extends AppLocalizations {
   String get really => 'patiešām';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Dot ieguldījumu';
@@ -5642,6 +5651,12 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String get pieceSet => 'Figūru komplekts';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Iegult savā mājaslapā';
@@ -7054,9 +7069,6 @@ class AppLocalizationsLv extends AppLocalizations {
 
   @override
   String get studyContributor => 'Ieguldītājs';
-
-  @override
-  String get studyKick => 'Izmest';
 
   @override
   String get studyRemove => 'Remove';

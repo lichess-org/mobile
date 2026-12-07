@@ -59,6 +59,7 @@ class const UserProfileWidget({required final User user, final int bioMaxLines =
                 maxLines: bioMaxLines,
                 overflow: TextOverflow.ellipsis,
                 linkStyle: Styles.linkStyle(context),
+                embedImages: true,
               ),
             if (userFullName != null || user.profile?.bio != null) const SizedBox(height: 10),
             if (user.profile?.fideRating != null)
