@@ -238,15 +238,17 @@ BroadcastRound _roundFromPick(RequiredPick pick) {
 
 BroadcastPhotos? _photosFromJson(Map<String, dynamic> json) {
   final rawPhotos = pick(json, 'photos').asMapOrNull<String, Map<String, dynamic>>();
-  return rawPhotos
-      ?.map(
-        (key, value) => MapEntry<FideId, BroadcastPhoto>(FideId(int.parse(key)), (
-          smallUrl: value['small']!,
-          mediumUrl: value['medium']!,
-          // credit: value['credit']!,
-        )),
-      )
-      .lock;
+  if (rawPhotos == null) return null;
+  return IMap.fromEntries([
+    for (final MapEntry(:key, :value) in rawPhotos.entries)
+      if (value['small'] case final String small)
+        if (value['medium'] case final String medium)
+          MapEntry<FideId, BroadcastPhoto>(FideId(int.parse(key)), (
+            smallUrl: small,
+            mediumUrl: medium,
+            // credit: value['credit']!,
+          )),
+  ]);
 }
 
 BroadcastRoundResponse _makeRoundWithGamesFromJson(Map<String, dynamic> json) {
