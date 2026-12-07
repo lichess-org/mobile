@@ -94,10 +94,10 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
 
     final initialPath = UciPath.fromId(_gameTree.children.first.id);
 
-  // [MODE AVEUGLE]
+    // [MODE AVEUGLE]
     final prefs = ref.read(puzzlePreferencesProvider); // lit les préférences du joueur
-    String? blindFen;               // FEN reculé (null si le mode aveugle est désactivé)
-    IList<String>? hiddenMoves;     // coups retirés (null si le mode aveugle est désactivé)
+    String? blindFen; // FEN reculé (null si le mode aveugle est désactivé)
+    IList<String>? hiddenMoves; // coups retirés (null si le mode aveugle est désactivé)
     if (prefs.blindMode) {
       // Si le mode aveugle est activé, on calcule la position reculée
       // du nombre de coups choisi dans les paramètres.
@@ -400,6 +400,13 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
       node: newNode,
       lastMove: sanMove.move,
       shouldBlinkNextArrow: false,
+      // [MODE AVEUGLE] AJOUT : coups joués depuis le début du puzzle, recalculés à chaque
+      // changement de position (coup du joueur, réponse, retour en arrière, coup refusé).
+      playedMoves: _gameTree
+          .branchesOn(path)
+          .skip(state.initialPath.size)
+          .map((e) => e.sanMove.san)
+          .toIList(),
     );
   }
 
@@ -480,6 +487,7 @@ sealed class const PuzzleState._() with _$PuzzleState {
     required ViewNode root,
     String? blindFen,
     IList<String>? hiddenMoves,
+    IList<String>? playedMoves, // [MODE AVEUGLE] coups joués depuis le début du puzzle (SAN)
     Move? lastMove,
     PuzzleResult? result,
     PuzzleFeedback? feedback,
@@ -495,11 +503,21 @@ sealed class const PuzzleState._() with _$PuzzleState {
   /// Texte des coups cachés, par exemple "Qxh7, Kxh7".
   /// Renvoie null si le mode aveugle est désactivé (ou s'il n'y a rien à cacher).
   String? get hiddenMovesText {
-    final hidden = hiddenMoves;                     // on copie dans une variable locale
-                                                    // (Dart ne peut garantir qu'un champ
-                                                    // reste non-null qu'avec une variable locale)
+    final hidden = hiddenMoves; // on copie dans une variable locale
+    // (Dart ne peut garantir qu'un champ
+    // reste non-null qu'avec une variable locale)
     if (hidden == null || hidden.isEmpty) return null; // rien à afficher
-    return hidden.join(', ');                       // ["Qxh7","Kxh7"] devient "Qxh7, Kxh7"
+    return hidden.join(', '); // ["Qxh7","Kxh7"] devient "Qxh7, Kxh7"
+  }
+
+  /// [MODE AVEUGLE] Texte des coups cachés suivis des coups joués depuis le début du puzzle,
+  /// par exemple "Qxh7, Kxh7, Rh3, Kg8". Null si le mode aveugle est désactivé.
+  String? get allMovesText {
+    final hidden = hiddenMovesText;
+    if (hidden == null) return null; // mode aveugle désactivé : rien à afficher
+    final played = playedMoves;
+    if (played == null || played.isEmpty) return hidden;
+    return '$hidden, ${played.join(', ')}';
   }
 
   Position get currentPosition => node.position;

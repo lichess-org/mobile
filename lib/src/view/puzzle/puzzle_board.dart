@@ -161,7 +161,8 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
 
     // Le coup est-il légal dans la VRAIE position ? (normalizeMove gère le roque
     // "roi de deux cases").
-    if (position.isLegal(position.normalizeMove(move))) {
+    final normalizedMove = position.normalizeMove(move);
+    if (position.isLegal(normalizedMove)) {
       setState(() => _blindSelected = null);
       if (isPromotionPawnMove(position, move)) {
         // [MODE AVEUGLE] MODIFICATION (promotion) : le sélecteur de Chessground ne s'affiche
@@ -169,7 +170,7 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
         // sélecteur (voir build) ; le coup sera envoyé dans _onBlindPromotionChosen.
         setState(() => _blindPromotion = move);
       } else {
-        ref.read(ctrlProvider.notifier).onUserMove(move);
+        ref.read(ctrlProvider.notifier).onUserMove(normalizedMove);
       }
       return;
     }
@@ -191,80 +192,6 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
         .onUserMove(NormalMove(from: promotion.from, to: promotion.to, promotion: role));
   }
 
-  // [MODE AVEUGLE] AJOUT (promotion) : construit le sélecteur de promotion, comme celui du
-  // plateau normal : un fond assombri et une colonne de 4 pièces alignée sur la case d'arrivée.
-  Widget _buildBlindPromotionSelector(
-    BuildContext context,
-    NormalMove promotion,
-    double cell,
-  ) {
-    final state = ref.read(puzzleControllerProvider(widget.initialPuzzleContext));
-    // Le camp qui promeut (celui dont c'est le tour).
-    final side = state.currentPosition.turn;
-    final isWhiteView = widget.orientation == Side.white;
-
-    // Colonne et rangée de la case d'arrivée À L'ÉCRAN (l'orientation compte :
-    // plateau retourné = colonnes et rangées inversées).
-    final file = promotion.to.file;
-    final rank = promotion.to.rank;
-    final col = isWhiteView ? file : 7 - file;
-    final row = isWhiteView ? 7 - rank : rank;
-
-    // Si la case est en haut de l'écran, la colonne descend depuis elle ;
-    // sinon (bord du bas), elle remonte depuis elle.
-    final top = row == 0 ? 0.0 : (8 - 4) * cell;
-
-    // Mêmes images de pièces que le plateau (le jeu de pièces choisi dans les
-    // réglages du plateau).
-    final assets = widget.settings.pieceAssets;
-
-    // Ordre des pièces : la dame doit toujours être la plus proche du bord.
-    final roles = row == 0
-        ? const [Role.queen, Role.knight, Role.rook, Role.bishop]
-        // Bord du bas : on inverse pour que la dame reste près du bord.
-        : const [Role.bishop, Role.rook, Role.knight, Role.queen];
-
-    return Positioned.fill(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        // Toucher en dehors des pièces annule la promotion.
-        onTap: () => setState(() => _blindPromotion = null),
-        child: ColoredBox(
-          color: Colors.black54, // fond assombri
-          child: Stack(
-            children: [
-              Positioned(
-                left: col * cell,
-                top: top,
-                width: cell,
-                child: Column(
-                  children: [
-                    for (final role in roles)
-                      GestureDetector(
-                        // Le joueur a choisi : on envoie le coup complet au contrôleur.
-                        onTap: () => _onBlindPromotionChosen(role),
-                        child: Container(
-                          width: cell,
-                          height: cell,
-                          decoration: const BoxDecoration(
-                            color: Colors.white70, // cercle clair derrière chaque pièce
-                            shape: BoxShape.circle,
-                          ),
-                          child: Image(
-                            image: assets[Piece(color: side, role: role).kind]!,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final ctrlProvider = puzzleControllerProvider(widget.initialPuzzleContext);
@@ -281,6 +208,11 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
           lastMoveUci: s.lastMove?.uci,
           side: _playerSide(s),
           ply: s.currentPosition.ply,
+          // [MODE AVEUGLE] AJOUT : le plateau doit aussi se mettre à jour quand il est
+          // débloqué à la fin du puzzle. Sans cette ligne, un puzzle terminé par un mat
+          // ne change aucune des valeurs ci-dessus (la partie est finie avant et après),
+          // et le plateau restait sur la position reculée.
+          blindFrozen: s.isBlindFrozen,
         ),
       ),
       (previous, next) {
@@ -342,6 +274,28 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
     // Le plateau reste le premier enfant : son état est conservé quand les autres apparaissent.
     final cell = widget.size / 8;
     final selected = _blindSelected;
+    final isWhiteView = widget.orientation == Side.white;
+
+    // [MODE AVEUGLE] MODIFICATION (promotion) : valeurs utilisées par le sélecteur de promotion
+    // affiché plus bas. Elles sont calculées ici car un "if" dans une liste d'enfants ne peut pas
+    // contenir de variables locales. On copie _blindPromotion dans une variable locale pour que
+    // Dart sache qu'elle n'est pas null à l'intérieur du "if" (plus besoin de "!").
+    final promotion = _blindPromotion;
+    // Colonne et rangée de la case d'arrivée À L'ÉCRAN (l'orientation compte).
+    final promotionCol = promotion == null
+        ? 0
+        : (isWhiteView ? promotion.to.file : 7 - promotion.to.file);
+    final promotionRow = promotion == null
+        ? 0
+        : (isWhiteView ? 7 - promotion.to.rank : promotion.to.rank);
+    // Ordre des pièces : la dame est toujours la plus proche du bord de l'écran.
+    // Case en haut : la colonne descend depuis elle ; case en bas : elle remonte.
+    final promotionRoles = promotionRow == 0
+        ? const [Role.queen, Role.knight, Role.rook, Role.bishop]
+        : const [Role.bishop, Role.rook, Role.knight, Role.queen];
+    // Le camp qui promeut (celui dont c'est le tour), pour choisir la couleur des pièces.
+    final promotionSide = ref.read(ctrlProvider).currentPosition.turn;
+
     return SizedBox(
       width: widget.size,
       height: widget.size,
@@ -352,8 +306,8 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
           // Surlignage de la case de départ sélectionnée.
           if (isBlind && selected != null)
             Positioned(
-              left: (widget.orientation == Side.white ? selected.file : 7 - selected.file) * cell,
-              top: (widget.orientation == Side.white ? 7 - selected.rank : selected.rank) * cell,
+              left: (isWhiteView ? selected.file : 7 - selected.file) * cell,
+              top: (isWhiteView ? 7 - selected.rank : selected.rank) * cell,
               width: cell,
               height: cell,
               child: IgnorePointer(
@@ -372,9 +326,53 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
               ),
             ),
           // [MODE AVEUGLE] MODIFICATION (promotion) : sélecteur de pièce, par-dessus tout le reste.
-          // Il remplace l'ancien bloc (Card + Row + InkWell avec symboles Unicode).
-          if (isBlind && _blindPromotion != null)
-            _buildBlindPromotionSelector(context, _blindPromotion!, cell),
+          // Il est écrit directement ici (et non dans un widget privé séparé) car il n'est utilisé
+          // qu'à cet endroit. Le fond assombri capte les touches : toucher à côté des pièces
+          // annule la promotion.
+          if (isBlind && promotion != null)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _blindPromotion = null),
+                child: ColoredBox(
+                  color: Colors.black54, // fond assombri
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: promotionCol * cell,
+                        top: promotionRow == 0 ? 0.0 : 4 * cell,
+                        width: cell,
+                        child: Column(
+                          children: [
+                            for (final role in promotionRoles)
+                              GestureDetector(
+                                // Le joueur a choisi : on envoie le coup complet au contrôleur.
+                                onTap: () => _onBlindPromotionChosen(role),
+                                child: Container(
+                                  width: cell,
+                                  height: cell,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white70, // cercle clair derrière chaque pièce
+                                    shape: BoxShape.circle,
+                                  ),
+                                  // Mêmes images de pièces que le plateau (jeu de pièces choisi
+                                  // dans les réglages du plateau).
+                                  child: Image(
+                                    image: widget.settings.pieceAssets[Piece(
+                                      color: promotionSide,
+                                      role: role,
+                                    ).kind]!,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

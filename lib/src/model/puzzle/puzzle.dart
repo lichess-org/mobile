@@ -1,4 +1,5 @@
 import 'dart:math' show min;
+
 import 'package:dartchess/dartchess.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -38,13 +39,13 @@ sealed class const Puzzle._() with _$Puzzle {
   /// Calcule la position "à l'aveugle" : on recule de [nbMoves] coups complets
   /// (donc nbMoves * 2 demi-coups, un par joueur) par rapport au début du puzzle.
   /// Renvoie le FEN de cette position reculée et la liste des coups retirés.
-  ({String? blindFen, IList<String>? hiddenMoves}) createBlindPosition(int nbMoves) {
+  ({String blindFen, IList<String>? hiddenMoves}) createBlindPosition(int nbMoves) {
     // game.pgn est une chaîne du type "e4 e5 Nf3 Nc6 ..." (uniquement les coups,
     // sans numéros). On la découpe sur les espaces pour avoir un coup par élément.
     // Le .where(...) enlève les éléments vides (qui apparaissent si le PGN est vide
     // ou s'il y a des espaces en trop). .toIList() convertit en liste immuable
     // (le type IList de fast_immutable_collections utilisé dans le projet).
-    final plies = game.pgn.split(' ').where((m) => m.isNotEmpty).toIList();
+    final plies = game.pgn.trim().split(RegExp(r'\s+')).where((move) => move.isNotEmpty).toIList();
 
     // Nombre de demi-coups à retirer. min(...) évite d'en retirer plus que la
     // partie n'en contient (par exemple si le puzzle arrive très tôt dans la partie).
@@ -69,7 +70,6 @@ sealed class const Puzzle._() with _$Puzzle {
     // Un "record" Dart : on renvoie deux valeurs d'un coup, avec leurs noms.
     return (blindFen: fen, hiddenMoves: hiddenMoves);
   }
-
 }
 
 @Freezed(fromJson: true, toJson: true)

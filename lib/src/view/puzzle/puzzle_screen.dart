@@ -437,7 +437,7 @@ class _BodyState() extends ConsumerState<_Body> {
                         // (puzzle_controller.dart). Si le mode aveugle est désactivé,
                         // movesText vaut null et le widget n'affiche rien.
                         _BlindMovesText(
-                          movesText: puzzleState.hiddenMovesText,
+                          movesText: puzzleState.allMovesText,
                           feedbackText: puzzleState.blindFeedbackText,
                         ),
                         _PuzzleStatus(initialPuzzleContext: widget.initialPuzzleContext),
@@ -526,7 +526,7 @@ class _BodyState() extends ConsumerState<_Body> {
                 // + le message "Correct move..." juste SOUS l'échiquier.
                 // Même widget et mêmes paramètres qu'en paysage.
                 _BlindMovesText(
-                  movesText: puzzleState.hiddenMovesText,
+                  movesText: puzzleState.allMovesText,
                   feedbackText: puzzleState.blindFeedbackText,
                 ),
                 Expanded(
@@ -998,8 +998,7 @@ class const _PuzzleSettingsScreen(final PuzzleContext initialPuzzleContext) exte
 //   2. si besoin, le message "Correct move, there are still more moves. They replied with ..."
 // Il est utilisé deux fois dans _BodyState.build (une fois en paysage, une fois en portrait).
 class const _BlindMovesText({final String? movesText, final String? feedbackText})
-  extends StatelessWidget {
-
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Variable locale : Dart ne permet de tester null sur un champ qu'ainsi.

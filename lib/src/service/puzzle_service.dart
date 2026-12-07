@@ -65,6 +65,8 @@ sealed class PuzzleContext with _$PuzzleContext {
   }) = _PuzzleContext;
 }
 
+const kMaxSolvedPerBatch = 99;
+
 class PuzzleService(
   final Ref _ref, {
   required final PuzzleBatchStorage batchStorage,
@@ -173,8 +175,12 @@ class PuzzleService(
       final batchResponse = _ref.withClient(
         (client) => Result.capture(
           isSolving
-              ? PuzzleRepository(client)
-                    .solveBatch(nb: deficit, solved: solved, angle: angle, difficulty: difficulty)
+              ? PuzzleRepository(client).solveBatch(
+                  nb: deficit,
+                  solved: IList(solved.take(kMaxSolvedPerBatch)),
+                  angle: angle,
+                  difficulty: difficulty,
+                )
               : PuzzleRepository(client)
                     .selectBatch(nb: deficit, angle: angle, difficulty: difficulty),
         ),
@@ -184,7 +190,7 @@ class PuzzleService(
           .fold(
             (value) => Result.value((
               PuzzleBatch(
-                solved: IList(const []),
+                solved: isSolving ? IList(solved.skip(kMaxSolvedPerBatch)) : IList(const []),
                 unsolved: IList([...unsolved, ...value.puzzles]),
               ),
               value.glicko,
