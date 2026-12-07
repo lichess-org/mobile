@@ -2,7 +2,7 @@ name: lichess_mobile
 description: Lichess mobile app V2
 publish_to: "none"
 
-version: 0.32.1+003201 # See README.md for details about versioning
+version: 0.32.2+003202 # See README.md for details about versioning
 
 environment:
   sdk: ^3.14.0
