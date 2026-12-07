@@ -12,6 +12,7 @@ import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:lichess_mobile/src/service/account_service.dart';
 import 'package:lichess_mobile/src/view/account/account_menu.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,11 +24,14 @@ import '../../test_provider_scope.dart';
 const _bobby = AuthUser(
   token: 'bobbyToken',
   user: LightUser(id: UserId('bobby'), name: 'Bobby'),
+  realName: 'Robert Smith',
 );
 
 final _accounts = {
   for (final a in [fakeAuthUser, _bobby]) a.token: a.user,
 };
+
+final _realNames = {fakeAuthUser.token: 'Test User', _bobby.token: 'Robert Smith'};
 
 /// Answers each request as the account owning the token it is signed with.
 ///
@@ -55,7 +59,8 @@ Future<Widget> _makeApp(
                 final user = account.value;
                 return mockResponse(
                   '{"id":"${user.id}","username":"${user.name}","createdAt":1290415680000,'
-                  '"seenAt":1290415680000,"perfs":{},"kid":${kidTokens.contains(account.key)}}',
+                  '"seenAt":1290415680000,"perfs":{},"kid":${kidTokens.contains(account.key)},'
+                  '"profile":{"realName":"${_realNames[account.key]}"}}',
                   200,
                 );
               case '/api/token/test':
@@ -123,6 +128,34 @@ void main() {
     await _switchToBobby(tester);
 
     expect(_activeUserId(tester), const UserId('bobby'));
+  });
+
+  testWidgets('the avatars of the accounts show the initials of their real name', (tester) async {
+    await tester.pumpWidget(await _makeApp(tester));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('testUser'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('TU'), findsOneWidget);
+    expect(find.text('RS'), findsOneWidget);
+  });
+
+  testWidgets('the account switched away from shows the real name of its profile', (tester) async {
+    // A session stored without its real name, which only the profile of the account has.
+    await tester.pumpWidget(await _makeApp(tester));
+    // Started by the app: it gives the loaded profile to the auth controller.
+    final service = ProviderScope.containerOf(tester.element(find.byType(AccountMenuScreen)))
+        .read(accountServiceProvider);
+    service.start();
+    addTearDown(service.dispose);
+    await tester.pumpAndSettle();
+    expect(fakeAuthUser.realName, isNull);
+
+    await _switchToBobby(tester);
+
+    expect(find.text('TU'), findsOneWidget);
+    expect((await const AuthStorage().readOthers()).map((a) => a.realName), ['Test User']);
   });
 
   group('parental PIN', () {

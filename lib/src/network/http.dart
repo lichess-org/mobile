@@ -514,6 +514,9 @@ class LichessClient(final Client _inner, final Ref _ref) implements Client {
   final BaseDeviceInfo _cachedDeviceInfo = _ref.read(preloadedDataProvider).requireValue.deviceInfo;
   final String _cachedSri = _ref.read(preloadedDataProvider).requireValue.sri;
 
+  /// The id of the signed in account, whose token the requests are signed with.
+  UserId? get signedInUserId => _ref.read(authControllerProvider)?.user.id;
+
   @override
   Future<StreamedResponse> send(BaseRequest request) async {
     final authUser = _ref.read(authControllerProvider);

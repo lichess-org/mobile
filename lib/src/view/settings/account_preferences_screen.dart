@@ -335,7 +335,7 @@ class _AccountPreferencesScreenState()
           mainAxisSize: .min,
           children: [
             if (ref.watch(accountProvider) case AsyncData(value: final User account)) ...[
-              AccountAvatar(account, radius: 14.0),
+              AccountAvatar(initials: account.initials, flair: account.flair, radius: 14.0),
               const SizedBox(width: 8.0),
             ],
             Flexible(child: Text(context.l10n.mobileAccountPreferences, overflow: .ellipsis)),
