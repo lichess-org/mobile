@@ -130,7 +130,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mobileFilters => 'Bộ lọc';
 
   @override
-  String get mobileFlipClock => 'Flip clock';
+  String get mobileFlipClock => 'Xoay đồng hồ';
 
   @override
   String get mobileFlipPiecesAfterMove => 'Đảo chiều quân cờ và thông tin đối thủ sau mỗi nước đi';
@@ -178,7 +178,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mobileLocalDatabaseSize => 'Kích thước CSDL cục bộ';
 
   @override
-  String get mobileMoveOnRelease => 'Move on release';
+  String get mobileMoveOnRelease => 'Di chuyển khi thả tay';
 
   @override
   String get mobileMoveOnReleaseSubtitle => 'Khi di chuyển một quân cờ bằng cách chạm, thao tác di chuyển được thực hiện khi bạn nhấc ngón tay lên, cho phép bạn trượt ngón tay để thay đổi ô đích.';
@@ -441,7 +441,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mobileSignInWithEmail => 'Đăng nhập bằng email';
 
   @override
-  String get mobileSimpleDelay => 'Simple delay';
+  String get mobileSimpleDelay => 'Độ trễ đơn giản';
 
   @override
   String get mobileSmallBoard => 'Bàn cờ nhỏ';
@@ -465,7 +465,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mobileTheme => 'Giao diện';
 
   @override
-  String get mobileToBeAnnounced => 'To be announced';
+  String get mobileToBeAnnounced => 'Sẽ được thông báo sau';
 
   @override
   String get mobileTooManyLoginAttempts => 'Quá nhiều lần thử. Vui lòng thử lại sau.';
@@ -482,7 +482,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get mobileUseSymmetricPieces => 'Use symmetric pieces';
+  String get mobileUseSymmetricPieces => 'Dùng kiểu quân cờ đối xứng';
 
   @override
   String get mobileViewGame => 'Xem Trận Gốc';

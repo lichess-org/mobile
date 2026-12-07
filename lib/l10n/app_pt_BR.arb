@@ -20,6 +20,7 @@
   "mobileChessEngine": "Engine de xadrez",
   "mobileChooseCustomBackground": "Escolha um fundo personalizado",
   "mobileClearButton": "Limpar",
+  "mobileClearMoves": "Limpar lances",
   "mobileCodeExpiresMessage": "O código expira em 5 minutos e só pode ser usado uma vez.",
   "mobileCodeFieldLabel": "Código",
   "mobileCodeLengthMessage": "O código deve ter {param} caracteres.",

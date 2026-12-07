@@ -9,7 +9,7 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get mobileAcceptDraw => 'Accepter la nulle?';
+  String get mobileAcceptDraw => 'Accepter la nulle ?';
 
   @override
   String get mobileAccount => 'Compte';
@@ -33,14 +33,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mobileAppLogs => 'Entrées de journal de l\'appli';
 
   @override
-  String get mobileAmoledBlack => 'Noir Amoled';
+  String get mobileAmoledBlack => 'Noir AMOLED';
 
   @override
   String get mobileAreYouSure => 'Êtes-vous sûr ?';
 
   @override
   String mobileAreYouSureDownloadNnue(String param) {
-    return 'Êtes-vous sûr de vouloir télécharger le fichier NNUE ($param)?';
+    return 'Êtes-vous sûr de vouloir télécharger le fichier NNUE ($param) ?';
   }
 
   @override
@@ -84,7 +84,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String mobileCodeLengthMessage(String param) {
-    return 'Le code a $param caractères.';
+    return 'Le code comporte $param caractères.';
   }
 
   @override
@@ -97,16 +97,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mobileCustomizeButton => 'Personnaliser';
 
   @override
-  String get mobileCustomizeHomeTip => 'Astuce : Vous pouvez ajouter des widgets à l\'écran d\'accueil ou supprimer ceux dont vous n\'avez pas besoin.';
+  String get mobileCustomizeHomeTip => 'Astuce : Vous pouvez ajouter des widgets à l\'écran d\'accueil ou supprimer ceux dont vous n\'avez pas besoin !';
 
   @override
   String get mobileCustomizeHomeTipDismiss => 'Ignorer';
 
   @override
-  String get mobileDeleteAllLogsConfirmation => 'Voulez-vous supprimer toutes les entrées du journal?';
+  String get mobileDeleteAllLogsConfirmation => 'Voulez-vous supprimer toutes les entrées du journal ?';
 
   @override
-  String get mobileDangerZone => 'Attention!';
+  String get mobileDangerZone => 'Zone de danger';
 
   @override
   String get mobileDeleteYourAccount => 'Supprimer votre compte';
@@ -118,7 +118,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mobileDisplayModeDetailed => 'Affichage détaillé';
 
   @override
-  String get mobileDoYouAcceptChallenge => 'Acceptez-vous le défi?';
+  String get mobileDoYouAcceptChallenge => 'Acceptez-vous le défi ?';
 
   @override
   String get mobileDownloadMyGames => 'Télécharger mes parties';

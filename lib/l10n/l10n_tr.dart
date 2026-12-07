@@ -208,7 +208,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get mobileOpeningExplorerNotAvailableOffline => 'Açılış Kaşifi çevrimdışı kullanılamaz.';
 
   @override
-  String get mobileOrImportPgnFile => 'Veya bir PGN dosyası aktar';
+  String get mobileOrImportPgnFile => 'Veya bir PGN dosyası yükle';
 
   @override
   String get mobileOverTheBoard => 'Tahta üzerinde çevrimdışı oyna';

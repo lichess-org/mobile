@@ -7904,6 +7904,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get mobileClearButton => 'Limpar';
 
   @override
+  String get mobileClearMoves => 'Limpar lances';
+
+  @override
   String get mobileCodeExpiresMessage => 'O código expira em 5 minutos e só pode ser usado uma vez.';
 
   @override
