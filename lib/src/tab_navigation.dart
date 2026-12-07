@@ -344,17 +344,6 @@ extension TabBarHidingNavigator on NavigatorState {
     return push(route);
   }
 
-  /// On the navigator of a navigation sheet ([showAdaptiveNavigationSheet]), pushes [route] as a
-  /// page of the sheet. Elsewhere, pushes it hiding the tab bar while it is shown
-  /// ([pushHidingTabBar]).
-  ///
-  /// For screens that hide the tab bar but can be a page of a sheet (e.g. a conversation), unlike
-  /// board screens, which always cover the whole screen.
-  Future<T?> pushHidingTabBarOrInSheet<T extends Object?>(Route<T> route) {
-    final inSheet = widget.observers.whereType<NavigationSheetObserver>().isNotEmpty;
-    return inSheet ? push(route) : pushHidingTabBar(route);
-  }
-
   /// Replaces the current route with [newRoute], hiding the tab bar while it is shown. See
   /// [pushReplacement].
   ///

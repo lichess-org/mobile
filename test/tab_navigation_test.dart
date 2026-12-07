@@ -68,16 +68,6 @@ void main() {
       expect(observer.tabBarVisibility.value, 1.0);
     });
 
-    testWidgets('pushHidingTabBarOrInSheet hides the tab bar outside a sheet', (tester) async {
-      await pumpNavigator(tester);
-
-      final route = _TestRoute(const Text('conversation'));
-      navigatorKey.currentState!.pushHidingTabBarOrInSheet(route);
-      await tester.pumpAndSettle();
-      expect(observer.routeHidesTabBar(route), isTrue);
-      expect(observer.tabBarVisibility.value, 0.0);
-    });
-
     testWidgets('a route replacing a route hiding the tab bar keeps it hidden', (tester) async {
       await pumpNavigator(tester);
 

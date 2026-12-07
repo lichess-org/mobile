@@ -11,6 +11,7 @@ import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/utils/rate_limit.dart';
 import 'package:lichess_mobile/src/view/message/conversation_screen.dart';
+import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
 import 'package:lichess_mobile/src/widgets/haptic_refresh_indicator.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
@@ -56,8 +57,12 @@ class _ContactsScreenState() extends ConsumerState<ContactsScreen> {
   }
 
   Future<void> pushConversationScreen(LightUser user) async {
-    await Navigator.of(context)
-        .pushHidingTabBarOrInSheet(ConversationScreen.buildRoute(user: user));
+    final navigator = Navigator.of(context);
+    final route = ConversationScreen.buildRoute(user: user);
+    // In the account menu sheet, the conversation is a page of the sheet.
+    await (NavigationSheetScope.maybeOf(context) != null
+        ? navigator.push(route)
+        : navigator.pushHidingTabBar(route));
     if (!mounted) return;
     ref.invalidate(contactsProvider);
     ref.read(messageSearchQueryProvider.notifier).state = '';

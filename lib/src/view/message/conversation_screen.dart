@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lichess_mobile/src/model/message/conversation_controller.dart';
@@ -6,7 +7,6 @@ import 'package:lichess_mobile/src/model/message/message_repository.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/service/app_links_service.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
-import 'package:lichess_mobile/src/tab_navigation.dart';
 import 'package:lichess_mobile/src/utils/l10n.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
@@ -44,28 +44,26 @@ class const ConversationScreen({super.key, required final LightUser user})
   ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
 }
 
-class _ConversationScreenState() extends ConsumerState<ConversationScreen> with RouteAware {
-  RouteObserver<PageRoute<void>>? _pageRouteObserver;
+class _ConversationScreenState() extends ConsumerState<ConversationScreen> {
+  // `ref` can't be used in dispose.
+  late final ProviderContainer _container;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    if (route != null && route is PageRoute) {
-      _pageRouteObserver = pageRouteObserverOf(context)..subscribe(this, route);
-    }
+  void initState() {
+    super.initState();
+    _container = ProviderScope.containerOf(context, listen: false);
   }
 
   @override
   void dispose() {
-    _pageRouteObserver?.unsubscribe(this);
+    // Refreshes the unread count in dispose rather than when the route is popped: in a navigation
+    // sheet, closing the sheet disposes the screen without popping it. After the frame, as the
+    // widget tree is locked during dispose.
+    final container = _container;
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => container.invalidate(unreadMessagesProvider),
+    );
     super.dispose();
-  }
-
-  @override
-  void didPop() {
-    ref.invalidate(unreadMessagesProvider);
-    super.didPop();
   }
 
   @override
