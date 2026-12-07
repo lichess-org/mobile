@@ -183,7 +183,7 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
           lastMoveUci: s.lastMove?.uci,
           side: _playerSide(s),
           ply: s.currentPosition.ply,
-          // Updates the board when the puzzle finishes by a checkmate (otherwise checkmate 
+          // Updates the board when the puzzle finishes by a checkmate (otherwise checkmate
           // positions were not updated).
           blindFrozen: s.isBlindFrozen,
         ),
@@ -258,7 +258,7 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
       width: widget.size,
       height: widget.size,
       child: Stack(
-        clipBehavior: Clip.none, 
+        clipBehavior: Clip.none,
         children: [
           board,
           // Highlight of the square selected.
@@ -289,7 +289,7 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => setState(() => _blindPromotion = null),
                 child: ColoredBox(
-                  color: Colors.black54, 
+                  color: Colors.black54,
                   child: Stack(
                     children: [
                       Positioned(
@@ -305,14 +305,13 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
                                   width: cell,
                                   height: cell,
                                   decoration: const BoxDecoration(
-                                    color: Colors.white70, 
+                                    color: Colors.white70,
                                     shape: BoxShape.circle,
                                   ),
                                   child: Image(
-                                    image: widget.settings.pieceAssets[Piece(
-                                      color: promotionSide,
-                                      role: role,
-                                    ).kind]!,
+                                    image: widget
+                                        .settings
+                                        .pieceAssets[Piece(color: promotionSide, role: role).kind]!,
                                   ),
                                 ),
                               ),

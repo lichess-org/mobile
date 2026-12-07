@@ -50,11 +50,11 @@ class PuzzlePreferences()
     return save(state.copyWith(rated: rated));
   }
 
-  Future<void> setBlindMode(bool blindMode){
+  Future<void> setBlindMode(bool blindMode) {
     return save(state.copyWith(blindMode: blindMode));
   }
 
-  Future<void> setNumberBlindMoves(int nbBlindMoves){
+  Future<void> setNumberBlindMoves(int nbBlindMoves) {
     return save(state.copyWith(nbBlindMoves: nbBlindMoves.clamp(1, 10)));
   }
 

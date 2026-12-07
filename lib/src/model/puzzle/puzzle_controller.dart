@@ -96,7 +96,7 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
 
     final prefs = ref.read(puzzlePreferencesProvider);
     String? blindFen; // FEN x moves ago.
-    IList<String>? hiddenMoves; 
+    IList<String>? hiddenMoves;
     if (prefs.blindMode) {
       final blind = context.puzzle.createBlindPosition(prefs.nbBlindMoves);
       blindFen = blind.blindFen;
@@ -481,7 +481,7 @@ sealed class const PuzzleState._() with _$PuzzleState {
     required ViewNode root,
     String? blindFen,
     IList<String>? hiddenMoves,
-    IList<String>? playedMoves, 
+    IList<String>? playedMoves,
     Move? lastMove,
     PuzzleResult? result,
     PuzzleFeedback? feedback,
@@ -495,15 +495,15 @@ sealed class const PuzzleState._() with _$PuzzleState {
 
   /// Text of hidden moves
   String? get hiddenMovesText {
-    final hidden = hiddenMoves; 
-    if (hidden == null || hidden.isEmpty) return null; 
-    return hidden.join(', '); 
+    final hidden = hiddenMoves;
+    if (hidden == null || hidden.isEmpty) return null;
+    return hidden.join(', ');
   }
 
   /// Text of hidden moves + played moves.
   String? get allMovesText {
     final hidden = hiddenMovesText;
-    if (hidden == null) return null; 
+    if (hidden == null) return null;
     final played = playedMoves;
     if (played == null || played.isEmpty) return hidden;
     return '$hidden, ${played.join(', ')}';
