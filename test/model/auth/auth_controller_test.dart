@@ -274,6 +274,32 @@ void main() {
       expect(await const AuthStorage().read(), _otherAuthUser);
     });
 
+    test('closeAccount signs out if the session was cleared meanwhile', () async {
+      final closeResponseSent = Completer<void>();
+      final container = await _makeContainer(closeResponseSent: closeResponseSent.future);
+      final controller = container.read(authControllerProvider.notifier);
+      final events = <AuthEvent>[];
+      final subscription = authEventsStream.listen(events.add);
+      addTearDown(subscription.cancel);
+
+      final closing = controller.closeAccount(
+        username: 'testUser',
+        password: 'secret',
+        token: '',
+        forever: false,
+      );
+      // A request made with the revoked token gets a 401 response before the close one returns,
+      // and there is no other account to make active.
+      await controller.checkToken(fakeAuthUser);
+      closeResponseSent.complete();
+      await closing;
+      // The events are delivered asynchronously.
+      await Future<void>.delayed(Duration.zero);
+
+      expect(container.read(authControllerProvider), isNull);
+      expect(events, [AuthEvent.signOut]);
+    });
+
     test('switchAccount drops the aggregated responses of the previous account', () async {
       final container = await _makeContainer(
         others: IList(const [_anotherAuthUser]),

@@ -262,12 +262,13 @@ class AuthController() extends Notifier<AuthUser?> {
   /// The server revokes the account tokens and unregisters its devices from push notifications
   /// when it closes or deletes the account, so the sign out only clears the local session.
   ///
-  /// Does nothing if [terminated] is not the active session anymore: the token check of a 401
-  /// response, which the revoked token gets, already replaced it with another account.
+  /// Does nothing if another account replaced [terminated] meanwhile, by the token check of a 401
+  /// response, which the revoked token gets. If that check signed the user out instead, the sign
+  /// out event is still emitted, since the check does not emit it.
   Future<void> _signOutTerminatedAccount(AuthUser? terminated) {
     // Serialized, so that a profile stored by [rememberProfile] can't write the session back.
     return _serialized(() async {
-      if (ref.mounted && state?.token != terminated?.token) return;
+      if (ref.mounted && state != null && state?.token != terminated?.token) return;
       try {
         await ref.read(authStorageProvider).delete();
       } catch (e, st) {
