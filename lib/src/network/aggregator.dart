@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/utils/cache.dart';
 import 'package:lichess_mobile/src/utils/json.dart';
@@ -34,7 +35,11 @@ final Map<Uri, ISet<({String key, RegExp pathRegexp})>> _targetUris = {
 typedef CachedAggregatorRequest = ({Uri targetGroupUri, Future<Map<String, dynamic>> future});
 
 /// A provider for the [Aggregator] service.
+///
+/// The aggregator caches the aggregated responses, which hold the data of the signed in account, so
+/// it is recreated when the user signs in to, out of, or switches to another account.
 final aggregatorProvider = Provider<Aggregator>((ref) {
+  ref.watch(authControllerProvider.select((authUser) => authUser?.user.id));
   return Aggregator(ref.watch(lichessClientProvider));
 }, name: 'AggregatorProvider');
 

@@ -9,6 +9,7 @@ import 'package:lichess_mobile/src/model/auth/auth_storage.dart';
 import 'package:lichess_mobile/src/model/auth/bearer.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
+import 'package:lichess_mobile/src/network/aggregator.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 
 import '../../network/fake_http_client_factory.dart';
@@ -151,6 +152,18 @@ void main() {
       expect(container.read(authControllerProvider), _anotherAuthUser);
       expect(await const AuthStorage().read(), _anotherAuthUser);
       expect(await const AuthStorage().readOthers(), IList(const [fakeAuthUser, _otherAuthUser]));
+    });
+
+    test('switchAccount drops the aggregated responses of the previous account', () async {
+      final container = await _makeContainer(
+        others: IList(const [_anotherAuthUser]),
+        validTokens: {_anotherAuthUser.token},
+      );
+      final aggregator = container.read(aggregatorProvider);
+
+      await container.read(authControllerProvider.notifier).switchAccount(_anotherAuthUser);
+
+      expect(container.read(aggregatorProvider), isNot(same(aggregator)));
     });
 
     test('switchAccount to an expired session forgets the account', () async {
