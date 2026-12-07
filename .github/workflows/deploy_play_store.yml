@@ -28,10 +28,10 @@ jobs:
     # Signing and uploading to both stores is slow; 90 minutes is generous.
     timeout-minutes: 90
     steps:
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v6.3.0
         with:
-          java-version: 17
+          java-version: 21
           distribution: temurin
 
       - name: Checkout mobile code

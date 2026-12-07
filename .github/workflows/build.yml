@@ -96,11 +96,11 @@ jobs:
       - name: Checkout mobile code
         uses: actions/checkout@v7.0.1
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         if: matrix.os == 'ubuntu-latest'
         uses: actions/setup-java@v6.3.0
         with:
-          java-version: 17
+          java-version: 21
           distribution: temurin
           cache: gradle
 
