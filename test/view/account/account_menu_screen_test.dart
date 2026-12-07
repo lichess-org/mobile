@@ -145,9 +145,10 @@ void main() {
     // A session stored without its real name, which only the profile of the account has.
     await tester.pumpWidget(await _makeApp(tester));
     // Started by the app: it gives the loaded profile to the auth controller.
-    ProviderScope.containerOf(tester.element(find.byType(AccountMenuScreen)))
-        .read(accountServiceProvider)
-        .start();
+    final service = ProviderScope.containerOf(tester.element(find.byType(AccountMenuScreen)))
+        .read(accountServiceProvider);
+    service.start();
+    addTearDown(service.dispose);
     await tester.pumpAndSettle();
     expect(fakeAuthUser.realName, isNull);
 

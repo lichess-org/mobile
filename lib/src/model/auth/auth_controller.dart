@@ -157,8 +157,8 @@ class AuthController() extends Notifier<AuthUser?> {
   /// before its profile loads again, e.g. after a restart offline. Not applied to the state, which
   /// would make every provider that watches the session rebuild.
   ///
-  /// Storing it is best effort: a failure is logged, the profile is applied when the account is left
-  /// anyway.
+  /// Storing it is best effort: a failure is logged, the profile is applied when the account is
+  /// left anyway.
   Future<void> rememberProfile(User profile) {
     final session = state;
     if (session == null || session.user.id != profile.id) return Future.value();
@@ -243,25 +243,31 @@ class AuthController() extends Notifier<AuthUser?> {
     required String token,
     required bool forever,
   }) async {
+    final terminated = state;
     await ref
         .read(accountRepositoryProvider)
         .closeAccount(username: username, password: password, token: token, forever: forever);
-    await _signOutTerminatedAccount();
+    await _signOutTerminatedAccount(terminated);
   }
 
   /// Schedules the deletion of the account of the signed in user, then signs them out of the app.
   Future<void> deleteAccount({required String username, required String password}) async {
+    final terminated = state;
     await ref.read(accountRepositoryProvider).deleteAccount(username: username, password: password);
-    await _signOutTerminatedAccount();
+    await _signOutTerminatedAccount(terminated);
   }
 
-  /// Signs out of a closed or deleted account.
+  /// Signs out of the [terminated] session of a closed or deleted account.
   ///
   /// The server revokes the account tokens and unregisters its devices from push notifications
   /// when it closes or deletes the account, so the sign out only clears the local session.
-  Future<void> _signOutTerminatedAccount() {
+  ///
+  /// Does nothing if [terminated] is not the active session anymore: the token check of a 401
+  /// response, which the revoked token gets, already replaced it with another account.
+  Future<void> _signOutTerminatedAccount(AuthUser? terminated) {
     // Serialized, so that a profile stored by [rememberProfile] can't write the session back.
     return _serialized(() async {
+      if (ref.mounted && state?.token != terminated?.token) return;
       try {
         await ref.read(authStorageProvider).delete();
       } catch (e, st) {

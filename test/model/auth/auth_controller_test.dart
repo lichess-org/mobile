@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +52,7 @@ Future<ProviderContainer> _makeContainer({
   Set<String> validTokens = const {},
   List<http.Request>? requests,
   String Function(String token)? homeResponse,
+  Future<void>? closeResponseSent,
 }) async {
   final container = await makeContainer(
     authUser: authUser,
@@ -74,6 +77,8 @@ Future<ProviderContainer> _makeContainer({
                 );
               case '/api/token':
                 return mockResponse('', 204);
+              case '/account/close' when closeResponseSent != null:
+                return closeResponseSent.then((_) => http.Response('', 200));
               default:
                 return Future.value(http.Response('', 200));
             }
@@ -243,6 +248,30 @@ void main() {
 
       expect(container.read(authControllerProvider), isNull);
       expect(await const AuthStorage().read(), isNull);
+    });
+
+    test('closeAccount keeps the account that replaced the closed one meanwhile', () async {
+      final closeResponseSent = Completer<void>();
+      final container = await _makeContainer(
+        others: IList(const [_otherAuthUser]),
+        validTokens: {_otherAuthUser.token},
+        closeResponseSent: closeResponseSent.future,
+      );
+      final controller = container.read(authControllerProvider.notifier);
+
+      final closing = controller.closeAccount(
+        username: 'testUser',
+        password: 'secret',
+        token: '',
+        forever: false,
+      );
+      // A request made with the revoked token gets a 401 response before the close one returns.
+      await controller.checkToken(fakeAuthUser);
+      closeResponseSent.complete();
+      await closing;
+
+      expect(container.read(authControllerProvider), _otherAuthUser);
+      expect(await const AuthStorage().read(), _otherAuthUser);
     });
 
     test('switchAccount drops the aggregated responses of the previous account', () async {
