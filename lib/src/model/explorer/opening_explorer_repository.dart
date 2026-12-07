@@ -96,13 +96,19 @@ Uri _explorerUri(String path, [Map<String, dynamic>? queryParameters]) =>
     : Uri.https(kLichessOpeningExplorerHost, path, queryParameters);
 
 class const OpeningExplorerRepository(final Client client) {
-  Future<OpeningExplorerEntry> getMasterDatabase(String fen, {DateTime? since, DateTime? until}) {
+  Future<OpeningExplorerEntry> getMasterDatabase(
+    String fen, {
+    DateTime? since,
+    DateTime? until,
+    bool withGames = true,
+  }) {
     return client.readJson(
       _explorerUri('/masters', {
         'source': 'mobile',
         'fen': fen,
         if (since != null) 'since': since.year.toString(),
         if (until != null) 'until': until.year.toString(),
+        if (!withGames) ..._kNoGames,
       }),
       mapper: OpeningExplorerEntry.fromJson,
     );
@@ -115,6 +121,7 @@ class const OpeningExplorerRepository(final Client client) {
     required ISet<int> ratings,
     DateTime? since,
     DateTime? until,
+    bool withGames = true,
   }) {
     return client.readJson(
       _explorerUri('/lichess', {
@@ -125,6 +132,7 @@ class const OpeningExplorerRepository(final Client client) {
         if (ratings.isNotEmpty) 'ratings': ratings.toList(compare: Comparable.compare).join(','),
         if (since != null) 'since': _explorerMonth(since),
         if (until != null) 'until': _explorerMonth(until),
+        if (!withGames) ..._kNoGames,
       }),
       mapper: OpeningExplorerEntry.fromJson,
     );
@@ -156,6 +164,8 @@ class const OpeningExplorerRepository(final Client client) {
     );
   }
 }
+
+const _kNoGames = {'topGames': '0', 'recentGames': '0'};
 
 /// Consistent order for more request cache hits.
 String _joinNames(ISet<Enum> values) =>
