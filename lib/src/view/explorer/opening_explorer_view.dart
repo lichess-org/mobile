@@ -46,11 +46,6 @@ class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
 
   @override
   Widget build(BuildContext context) {
-    final isLoggedIn = ref.watch(isLoggedInProvider);
-    if (!isLoggedIn) {
-      return Center(child: Text(context.l10n.youNeedAnAccountToDoThat));
-    }
-
     if (widget.position.ply >= 50) {
       return _buildListView(children: [ExplorerMessage(context.l10n.maxDepthReached)]);
     }
@@ -63,16 +58,21 @@ class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
     }
 
     final prefs = ref.watch(openingExplorerPreferencesProvider);
+    final isLoggedIn = ref.watch(isLoggedInProvider);
     final variant = Variant.fromRule(widget.position.rule);
 
-    if (prefs.db == OpeningDatabase.player && prefs.playerDb.username == null) {
+    final db = prefs.effectiveDb(isLoggedIn: isLoggedIn, variant: variant);
+    if (db == null) {
+      return _buildListView(children: [ExplorerMessage(context.l10n.youNeedAnAccountToDoThat)]);
+    }
+    if (db == OpeningDatabase.player && prefs.playerDb.username == null) {
       return _buildListView(
         children: [const ExplorerMessage('Select a Lichess player in the settings.')],
       );
     }
 
     final request = (fen: widget.position.fen, variant: variant);
-    final cacheKey = (fen: widget.position.fen, variant: variant, prefs: prefs);
+    final cacheKey = (fen: widget.position.fen, variant: variant, prefs: prefs.copyWith(db: db));
     final cacheOpeningExplorer = cache[cacheKey];
     final openingExplorerAsync = cacheOpeningExplorer != null
         ? AsyncValue.data((entry: cacheOpeningExplorer, isIndexing: false))

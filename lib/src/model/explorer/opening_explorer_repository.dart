@@ -5,6 +5,7 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart';
 import 'package:lichess_mobile/src/constants.dart';
+import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart' show Variant;
 import 'package:lichess_mobile/src/model/common/speed.dart';
 import 'package:lichess_mobile/src/model/explorer/opening_explorer.dart';
@@ -32,9 +33,12 @@ class OpeningExplorer(final String fen, final Variant variant)
     await ref.debounce(const Duration(milliseconds: 300));
 
     final prefs = ref.watch(openingExplorerPreferencesProvider);
-    final db = _openingExplorerDatabaseFor(prefs.db, variant);
+    final isLoggedIn = ref.watch(isLoggedInProvider);
+    final db = prefs.effectiveDb(isLoggedIn: isLoggedIn, variant: variant);
     final repository = ref.read(openingExplorerRepositoryProvider);
     switch (db) {
+      case null:
+        return null;
       case OpeningDatabase.master:
         final openingExplorer = await repository.getMasterDatabase(
           fen,
@@ -160,14 +164,3 @@ String _explorerMonth(DateTime month) => '${month.year}-${month.month.toString()
 // Other variants must be explicit or the API falls back to standard data.
 String _openingExplorerVariantKey(Variant variant) =>
     variant == Variant.fromPosition ? Variant.standard.name : variant.name;
-
-OpeningDatabase _openingExplorerDatabaseFor(OpeningDatabase db, Variant variant) {
-  // The masters endpoint has no variant parameter. For variants, fall back to
-  // Lichess DB instead of asking users to change their persisted setting.
-  if (db == OpeningDatabase.master &&
-      variant != Variant.standard &&
-      variant != Variant.fromPosition) {
-    return OpeningDatabase.lichess;
-  }
-  return db;
-}

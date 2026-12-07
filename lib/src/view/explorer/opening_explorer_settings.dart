@@ -5,6 +5,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/perf.dart';
 import 'package:lichess_mobile/src/model/common/speed.dart';
@@ -24,6 +25,9 @@ class const OpeningExplorerSettings() extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(openingExplorerPreferencesProvider);
+    final isLoggedIn = ref.watch(isLoggedInProvider);
+    // Only the masters database is available without an account.
+    final db = isLoggedIn ? prefs.db : OpeningDatabase.master;
     final notifier = ref.read(openingExplorerPreferencesProvider.notifier);
 
     Widget speedLabel(Speed speed) => Text(
@@ -164,20 +168,34 @@ class const OpeningExplorerSettings() extends ConsumerWidget {
       children: [
         Padding(
           padding: _kGroupPadding,
-          child: Filter<OpeningDatabase>(
-            filterName: context.l10n.database,
-            filterType: FilterType.singleChoice,
-            choices: OpeningDatabase.values,
-            choiceLabel: (db) => Text(switch (db) {
-              OpeningDatabase.master => 'Masters',
-              OpeningDatabase.lichess => 'Lichess',
-              OpeningDatabase.player => context.l10n.player,
-            }),
-            choiceSelected: (db) => prefs.db == db,
-            onSelected: (db, _) => notifier.setDatabase(db),
+          child: Column(
+            crossAxisAlignment: .start,
+            children: [
+              Filter<OpeningDatabase>(
+                filterName: context.l10n.database,
+                filterType: FilterType.singleChoice,
+                choices: OpeningDatabase.values,
+                choiceLabel: (choice) => Text(switch (choice) {
+                  OpeningDatabase.master => 'Masters',
+                  OpeningDatabase.lichess => 'Lichess',
+                  OpeningDatabase.player => context.l10n.player,
+                }),
+                choiceSelected: (choice) => choice == db,
+                choiceEnabled: (choice) => isLoggedIn || choice == OpeningDatabase.master,
+                onSelected: (choice, _) => notifier.setDatabase(choice),
+              ),
+              if (!isLoggedIn)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8.0),
+                  child: Text(
+                    'Sign in to use the Lichess and player databases.',
+                    style: TextTheme.of(context).bodySmall,
+                  ),
+                ),
+            ],
           ),
         ),
-        ...switch (prefs.db) {
+        ...switch (db) {
           OpeningDatabase.master => masterDbSettings,
           OpeningDatabase.lichess => lichessDbSettings,
           OpeningDatabase.player => playerDbSettings,
