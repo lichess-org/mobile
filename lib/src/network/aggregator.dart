@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/utils/cache.dart';
 import 'package:lichess_mobile/src/utils/json.dart';
@@ -61,6 +62,9 @@ class Aggregator(
     defaultExpiry: const Duration(seconds: 5),
   );
 
+  /// The signed in account whose data [_groupRequests] holds.
+  UserId? _groupRequestsUserId;
+
   Future<T> readJson<T>(
     Uri url, {
     Map<String, String>? headers,
@@ -120,6 +124,16 @@ class Aggregator(
     }
 
     await _pending!.$1;
+
+    // The aggregated responses hold the data of the signed in account: drop them when the user
+    // signs in to, out of, or switches to another account. The provider can't instead recreate the
+    // aggregator by watching the account: the auth controller reads providers that use it, which
+    // would make a circular dependency.
+    final userId = client.signedInUserId;
+    if (userId != _groupRequestsUserId) {
+      _groupRequests.invalidate();
+      _groupRequestsUserId = userId;
+    }
 
     // aggregating time has elapsed, process the pending requests once
     if (_pending != null) {

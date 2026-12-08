@@ -21,6 +21,7 @@
   <string name="chessEngine" comment="Chess engine settings screen title.">国际象棋引擎</string>
   <string name="chooseCustomBackground" comment="Theme settings entry that opens the custom background picker.">选择自定义背景</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">清空</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">清空着法记录</string>
   <string name="codeExpiresMessage" comment="Shown below the login code field in the email sign in flow.">验证码 5 分钟后过期，且只能使用一次。</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">验证码</string>
   <string name="codeLengthMessage" comment="Validation error when the entered login code has the wrong length. %s is the expected length, e.g. 6.">验证码长度为 %s 个字符。</string>

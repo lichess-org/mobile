@@ -21,6 +21,7 @@
   <string name="chessEngine" comment="Chess engine settings screen title.">Satranç motoru</string>
   <string name="chooseCustomBackground" comment="Theme settings entry that opens the custom background picker.">Özel bir arkaplan seçin</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">Temizle</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">Hamleleri temizle</string>
   <string name="codeExpiresMessage" comment="Shown below the login code field in the email sign in flow.">Kodun geçerlilik süresi 5 dakikadır ve yalnızca bir kez kullanılabilir.</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">Kod</string>
   <string name="codeLengthMessage" comment="Validation error when the entered login code has the wrong length. %s is the expected length, e.g. 6.">Kod %s karakter uzunluğundadır.</string>
@@ -62,7 +63,7 @@
   <string name="notFollowingAnyUser" comment="This is shown in the list that contains user followed by the user. Displayed if the user does not follow any users.">Hiçbir kullanıcıyı takip etmiyorsunuz.</string>
   <string name="okButton" comment="This is used in varius confirmations dialogs. Translation should be short." maxLength="10">Tamam</string>
   <string name="openingExplorerNotAvailableOffline" comment="Shown in the opening explorer when the device is offline.">Açılış Kaşifi çevrimdışı kullanılamaz.</string>
-  <string name="orImportPgnFile" comment="Button text to import a PGN file from the device">Veya bir PGN dosyası aktar</string>
+  <string name="orImportPgnFile" comment="Button text to import a PGN file from the device">Veya bir PGN dosyası yükle</string>
   <string name="overTheBoard" comment="Used in the main play menu to launch the Over the board game mode.">Tahta üzerinde çevrimdışı oyna</string>
   <string name="pasteFromClipboard" comment="Tooltip of the paste button in study chapter creation.">Panodan yapıştır</string>
   <string name="perfShortAntichess" comment="Short label for the Antichess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Anti</string>
@@ -130,7 +131,7 @@
   <string name="shareChallengeUrl" comment="Bottom bar button that shares the open challenge URL.">Meydan okuma bağlantısını paylaşın</string>
   <string name="shareGamePGN" comment="Menu action that shares the PGN of a game">PGN\'yi paylaş</string>
   <string name="shareGameURL" comment="Menu action that shares the URL of the current game">Oyun linkini paylaş</string>
-  <string name="shareLocalAnalysisPgn" comment="Menu action that shares the local analysis PGN from the analysis screen.">Yerel analiz PGN\'sini paylaşın</string>
+  <string name="shareLocalAnalysisPgn" comment="Menu action that shares the local analysis PGN from the analysis screen.">Yerel analiz PGN\'sini paylaş</string>
   <string name="sharePositionAsFEN" comment="Menu action that shares the current position as a FEN string">Konumu FEN olarak paylaş</string>
   <string name="sharePuzzle" comment="This is shown in the puzzle screen. When pressed, the user can share the puzzle.">Bulmacayı paylaş</string>
   <string name="showComments" comment="Shown in the analysis screen.">Yorumları göster</string>
@@ -141,7 +142,7 @@
   <string name="signInWithEmail" comment="Sign in option and screen title for the email login code flow.">E-posta ile giriş yap</string>
   <string name="simpleDelay" comment="Name of the simple delay chess clock time control type.">Basit gecikme</string>
   <string name="smallBoard" comment="Analysis/broadcast/study settings switch that uses a smaller board.">Küçük tahta</string>
-  <string name="somethingWentWrong" comment="This is a generic text to be shown when something unexpected happens, e.g. failing to load data from the server.">Birşeyler ters gitti.</string>
+  <string name="somethingWentWrong" comment="This is a generic text to be shown when something unexpected happens, e.g. failing to load data from the server.">Bir şeyler ters gitti.</string>
   <string name="sortFriends" comment="Accessibility label of the sort button on the friends screen.">Arkadaşları sıralayın</string>
   <string name="stopShowingThreat" comment="This disables the 'Show Treat' mode in analysis.">Tehtidi göstermeyi durdur</string>
   <string name="systemColors" comment="The title of the system colors setting. When enabling this, tha app's colors will match those of the operating system.">Sistem renkleri</string>

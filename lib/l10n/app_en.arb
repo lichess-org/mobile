@@ -545,6 +545,8 @@
   "broadcastStartDateHelp": "Optional, if you know when the event starts",
   "broadcastCurrentGameUrl": "Current game URL",
   "broadcastDownloadAllRounds": "Download all rounds",
+  "broadcastShareThisBroadcastByUrl": "Share this broadcast by URL",
+  "broadcastDownloadPgn": "Download PGN",
   "broadcastResetRound": "Reset this round",
   "broadcastDeleteRound": "Delete this round",
   "broadcastPermanentlyDeleteRound": "Permanently delete this round and all its games?",
@@ -708,6 +710,7 @@
       }
     }
   },
+  "broadcastMentionPositionInChat": "Mention this position in chat",
   "broadcastNbBroadcasts": "{count, plural, =1{{count} broadcast} other{{count} broadcasts}}",
   "@broadcastNbBroadcasts": {
     "placeholders": {
@@ -1248,7 +1251,6 @@
   "preferencesClaimDrawOnThreefoldRepetitionAutomatically": "Claim draw on threefold repetition automatically",
   "preferencesWhenTimeRemainingLessThanThirtySeconds": "When time remaining < 30 seconds",
   "preferencesMoveConfirmation": "Move confirmation",
-  "preferencesMultipleChoices": "Multiple choices.",
   "preferencesExplainCanThenBeTemporarilyDisabled": "Can be disabled during a game with the board menu",
   "preferencesInCorrespondenceGames": "Correspondence games",
   "preferencesCorrespondenceAndUnlimited": "Correspondence and unlimited",
@@ -2210,6 +2212,7 @@
   "pasteTheFenStringHere": "Paste the FEN text here",
   "pasteThePgnStringHere": "Paste the PGN text here",
   "orUploadPgnFile": "Or upload a PGN file",
+  "selectImage": "Select image",
   "continueFromHere": "Continue from here",
   "toStudy": "Study",
   "importGame": "Import game",
@@ -2646,7 +2649,7 @@
     }
   },
   "really": "really",
-  "lichessUpdates": "Lichess updates",
+  "lichessUpdates": "Lichess feed",
   "contribute": "Contribute",
   "changelog": "Changelog",
   "termsOfService": "Terms of Service",
@@ -2933,6 +2936,8 @@
   "hue": "Hue",
   "boardReset": "Reset colours to default",
   "pieceSet": "Piece set",
+  "showLess": "Show less",
+  "showMore": "Show more",
   "embedInYourWebsite": "Embed in your website",
   "usernameAlreadyUsed": "This username is already in use, please try another one.",
   "usernamePrefixInvalid": "The username must start with a letter.",
@@ -3818,7 +3823,6 @@
   "studySearchByUsername": "Search by username",
   "studySpectator": "Spectator",
   "studyContributor": "Contributor",
-  "studyKick": "Kick",
   "studyRemove": "Remove",
   "studyLeaveTheStudy": "Leave the study",
   "studyYouAreNowAContributor": "You are now a contributor",

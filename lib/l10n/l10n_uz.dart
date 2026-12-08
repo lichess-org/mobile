@@ -74,7 +74,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get mobileClearButton => 'Tozalaş';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Yurişlarni tozalaş';
 
   @override
   String get mobileCodeExpiresMessage => 'Kodning amal qiliş muddati 5 daqiqadan söng tugaydi va undan faqat bir marta foydalaniş mumkin.';
@@ -288,7 +288,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get mobilePreviousPage => 'Oldingi';
 
   @override
-  String get mobilePuzzleHistoryDescription => 'Review your past puzzle attempts.';
+  String get mobilePuzzleHistoryDescription => 'Oldingi masalalardagi urinişlaringizni körib çiqing.';
 
   @override
   String get mobilePuzzleStormConfirmEndRun => 'Urinişni yakunlamoqçimisiz?';
@@ -465,7 +465,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get mobileTheme => 'Tema';
 
   @override
-  String get mobileToBeAnnounced => 'To be announced';
+  String get mobileToBeAnnounced => 'Eʼlon qilinadi';
 
   @override
   String get mobileTooManyLoginAttempts => 'Urinişlar soni juda köp. Iltimos, keyinroq urinib köring.';
@@ -800,10 +800,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get arenaNewTeamBattle => 'Yangi jamoalar jangi';
 
   @override
-  String get arenaStartDate => 'Start date';
+  String get arenaStartDate => 'Boşlaniş sanasi';
 
   @override
-  String get arenaEntryConditions => 'Entry conditions';
+  String get arenaEntryConditions => 'Kiriş şartlari';
 
   @override
   String get arenaCustomStartDate => 'Boşlaniş sanasini tanlaş';
@@ -916,11 +916,11 @@ class AppLocalizationsUz extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'Ligalar va strimerlar janglari';
 
   @override
-  String get arenaAllowBotAccounts => 'Allow bot accounts';
+  String get arenaAllowBotAccounts => 'Bot akkauntlarga ruxsat beriş';
 
   @override
   String arenaAllowBotAccountsDescription(String param) {
-    return 'Let <a href=\'$param\' target=\'_blank\'>bots</a> join the tournament and play with their engines. This often repels human players.';
+    return '<a href=\'$param\' target=\'_blank\'>Botlarga</a> turnirga qöşiliş va öz dvigatellari yordamida öynaşga ruxsat bering. Bu köpinça inson öyinçilarni çöçitadi.';
   }
 
   @override
@@ -1020,6 +1020,12 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Barça turlarni yuklab oling';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Uşbu translyatsiyani URL manzil orqali ulaşiş';
+
+  @override
+  String get broadcastDownloadPgn => 'PGN yuklab oliş';
 
   @override
   String get broadcastResetRound => 'Uşbu turni qayta sozlaş';
@@ -1281,6 +1287,9 @@ class AppLocalizationsUz extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Uşbu pozitsiyani çatda eslatib ötiş';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2408,7 +2417,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'Piyoda avtomatik ravişda farzinga aylanadi';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => 'Hold the ctrl key while promoting to temporarily disable auto-promotion';
+  String get preferencesExplainPromoteToQueenAutomatically => 'Piyodani boşqa donaga aylantiriş çoğida avtomatik aylantirişni vaqtinça öçirib turiş uçun Ctrl tugmasini bosib turing';
 
   @override
   String get preferencesWhenPremoving => 'Oldindan yurilganda';
@@ -2421,9 +2430,6 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Yurişni tasdiqlaş';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Öyin vaqtida taxta menyusi orqali vaqtinçalik öçirib turiş mumkin';
@@ -4420,6 +4426,9 @@ class AppLocalizationsUz extends AppLocalizations {
   String get orUploadPgnFile => 'Yoki PGN fayl yuklang';
 
   @override
+  String get selectImage => 'Rasm tanlaş';
+
+  @override
   String get continueFromHere => 'Şu pozitsiyadan davom etiş';
 
   @override
@@ -4594,7 +4603,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get resume => 'Davom etiş';
 
   @override
-  String get stop => 'Stop';
+  String get stop => 'Töxtatiş';
 
   @override
   String get youArePlaying => 'Siz öyindasiz!';
@@ -5620,6 +5629,12 @@ class AppLocalizationsUz extends AppLocalizations {
   String get pieceSet => 'Şaxmat donalari';
 
   @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
   String get embedInYourWebsite => 'Öz veb‑saytingizga joylaştiring';
 
   @override
@@ -5653,7 +5668,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get invalidFen => 'FEN yaroqsiz';
 
   @override
-  String get custom => 'Boshqa';
+  String get custom => 'Maxsus';
 
   @override
   String get notifications => 'Bildirişnomalar';
@@ -6065,10 +6080,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get minimumRatedGames => 'Reytingli öyinlar minimal soni';
 
   @override
-  String get minimumAccountAge => 'Minimum account age';
+  String get minimumAccountAge => 'Akkaunlarning minimal yoşi';
 
   @override
-  String get titledPlayersBypassRestriction => 'Titled players bypass this restriction.';
+  String get titledPlayersBypassRestriction => 'Unvonli öyinçilar uçun bu çeklov amal qilmaydi.';
 
   @override
   String get minimumRating => 'Minimum reyting';
@@ -6244,7 +6259,7 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String searchInX(String param) {
-    return 'Search in \"$param\"';
+    return '“$param”da qidiriş';
   }
 
   @override
@@ -6989,9 +7004,6 @@ class AppLocalizationsUz extends AppLocalizations {
   String get studyContributor => 'Hammuallif';
 
   @override
-  String get studyKick => 'Haydaş';
-
-  @override
   String get studyRemove => 'Remove';
 
   @override
@@ -7490,10 +7502,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get studyAnalyzeOnYourDevice => 'Qurilmangizda tahlil qiliş';
 
   @override
-  String get studySearchChapters => 'Search chapters';
+  String get studySearchChapters => 'Boblarni qidiriş';
 
   @override
-  String get studySearchGames => 'Search games';
+  String get studySearchGames => 'Öyinlarni qidiriş';
 
   @override
   String studyNbChapters(int count) {

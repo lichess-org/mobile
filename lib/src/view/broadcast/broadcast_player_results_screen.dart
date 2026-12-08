@@ -421,7 +421,7 @@ class const _OverallStatPlayer({
                                 children: [
                                   if (performances.length > 1) Icon(tc.icon, size: 16),
                                   Text(
-                                    '$p${games.count((g) => g.fideTC == tc) < 4 ? '?' : ''}',
+                                    '${p.rating}${p.isUncertain ? '?' : ''}',
                                     style: const TextStyle(fontSize: 16),
                                   ),
                                 ],

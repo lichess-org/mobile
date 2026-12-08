@@ -74,7 +74,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get mobileClearButton => 'Borrar';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Borrar os movementos';
 
   @override
   String get mobileCodeExpiresMessage => 'O código caduca ós 5 minutos e só se pode empregar unha vez.';
@@ -1022,6 +1022,12 @@ class AppLocalizationsGl extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Descargar todas as roldas';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Compartir esta emisión mediante unha ligazón';
+
+  @override
+  String get broadcastDownloadPgn => 'Descargar o PGN';
+
+  @override
   String get broadcastResetRound => 'Restablecer esta rolda';
 
   @override
@@ -1281,6 +1287,9 @@ class AppLocalizationsGl extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'Sub$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Cita esta posición na sala de conversa';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2423,9 +2432,6 @@ class AppLocalizationsGl extends AppLocalizations {
   String get preferencesMoveConfirmation => 'Confirmación do movemento';
 
   @override
-  String get preferencesMultipleChoices => 'Pódense escoller varias opcións.';
-
-  @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Pode ser desactivado durante a partida dende o menú do taboleiro';
 
   @override
@@ -3321,7 +3327,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get puzzleThemePlayerGames => 'Partidas de xogadores';
 
   @override
-  String get puzzleThemePlayerGamesDescription => 'Exercicios xerados a partir das túas partidas ou dende partidas doutros xogadores.';
+  String get puzzleThemePlayerGamesDescription => 'Crebacabezas xerados a partir das túas partidas ou das doutros xogadores';
 
   @override
   String puzzleThemePuzzleDownloadInformation(String param) {
@@ -4420,6 +4426,9 @@ class AppLocalizationsGl extends AppLocalizations {
   String get orUploadPgnFile => 'Ou sube un ficheiro PGN';
 
   @override
+  String get selectImage => 'Selecciona unha imaxe';
+
+  @override
   String get continueFromHere => 'Continuar dende aquí';
 
   @override
@@ -5163,7 +5172,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get really => 'de verdade';
 
   @override
-  String get lichessUpdates => 'Actualizacións de Lichess';
+  String get lichessUpdates => 'Canle de Lichess';
 
   @override
   String get contribute => 'Contribuír';
@@ -5620,6 +5629,12 @@ class AppLocalizationsGl extends AppLocalizations {
   String get pieceSet => 'Estilo das pezas';
 
   @override
+  String get showLess => 'Amosar menos';
+
+  @override
+  String get showMore => 'Amosar máis';
+
+  @override
   String get embedInYourWebsite => 'Incrustar na túa páxina web';
 
   @override
@@ -6035,7 +6050,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get clickToRevealEmailAddress => '[Pincha para ver o correo electrónico]';
 
   @override
-  String get download => 'Descarga';
+  String get download => 'Descargar';
 
   @override
   String get coachManager => 'Adestrador';
@@ -6987,9 +7002,6 @@ class AppLocalizationsGl extends AppLocalizations {
 
   @override
   String get studyContributor => 'Colaborador';
-
-  @override
-  String get studyKick => 'Expulsar';
 
   @override
   String get studyRemove => 'Retirar';

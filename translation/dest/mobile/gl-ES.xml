@@ -21,6 +21,7 @@
   <string name="chessEngine" comment="Chess engine settings screen title.">Motor de xadrez</string>
   <string name="chooseCustomBackground" comment="Theme settings entry that opens the custom background picker.">Elixir un fondo personalizado</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">Borrar</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">Borrar os movementos</string>
   <string name="codeExpiresMessage" comment="Shown below the login code field in the email sign in flow.">O código caduca ós 5 minutos e só se pode empregar unha vez.</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">Código</string>
   <string name="codeLengthMessage" comment="Validation error when the entered login code has the wrong length. %s is the expected length, e.g. 6.">O código ten unha lonxitude de %s caracteres.</string>

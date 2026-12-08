@@ -1022,6 +1022,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'सभी राउंड डाउनलोड करें';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'इस फॉर्म को रीसेट करें';
 
   @override
@@ -1281,6 +1287,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2421,9 +2430,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'चाल की पुष्टि करें';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'बोर्ड मेनू के साथ गेम के दौरान अक्षम किया जा सकता है';
@@ -4418,6 +4424,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get orUploadPgnFile => 'या PGN अपलोड करे|';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'यहाँ से जारी करें';
 
   @override
@@ -5161,7 +5170,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get really => 'सचमुच';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'सहयोग करें';
@@ -5616,6 +5625,12 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get pieceSet => 'मोहरे';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'अपनी वेबसाइट में एम्बेड करें';
@@ -6985,9 +7000,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get studyContributor => 'योगदानकर्ता';
-
-  @override
-  String get studyKick => 'बाहर निकालें';
 
   @override
   String get studyRemove => 'Remove';

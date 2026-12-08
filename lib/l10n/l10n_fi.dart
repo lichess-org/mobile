@@ -74,7 +74,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get mobileClearButton => 'Tyhjennä';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Tyhjennä siirrot';
 
   @override
   String get mobileCodeExpiresMessage => 'Koodi vanhenee 5 minuutissa ja on kertakäyttöinen.';
@@ -1022,6 +1022,12 @@ class AppLocalizationsFi extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Lataa kaikki kierrokset';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Jaa tämän lähetyksen URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Lataa PGN';
+
+  @override
   String get broadcastResetRound => 'Nollaa tämä kierros';
 
   @override
@@ -1281,6 +1287,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'Alle $param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mainitse tämä asema chatissa';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -1832,7 +1841,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get learnTheGameIsADraw => 'Peli päättyy tasan';
 
   @override
-  String get learnStalemateIntro => 'Kun pelaaja ei ole shakissa mutta hänellä ei ole laillista siirtoa, tilanne on patti. Peli päätty tasan, kumpikaan ei voita, kumpikaan ei häviä.';
+  String get learnStalemateIntro => 'Kun pelaaja ei ole shakissa mutta hänellä ei ole laillista siirtoa, tilanne on patti. Peli päättyy tasan; kumpikaan ei voita, kumpikaan ei häviä.';
 
   @override
   String get learnStalemateGoal => 'Mustan patittaminen:\n- Musta ei voi liikkua minnekään\n- Musta ei ole shakissa.';
@@ -2421,9 +2430,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Siirron vahvistus';
-
-  @override
-  String get preferencesMultipleChoices => 'Monivalinta.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Voidaan poistaa käytöstä pelin aikana lautavalikon kautta';
@@ -4420,6 +4426,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get orUploadPgnFile => 'Tai lataa PGN-tiedosto';
 
   @override
+  String get selectImage => 'Valitse kuva';
+
+  @override
   String get continueFromHere => 'Jatka tästä';
 
   @override
@@ -4770,7 +4779,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get descPrivate => 'Yksityinen kuvaus';
 
   @override
-  String get descPrivateHelp => 'Teksti, jonka vain joukkueen jäsenet näkevät. Tähän laadittu kuvaus korvaa joukkueen jäseneiden kohdalla julkisen kuvauksen.';
+  String get descPrivateHelp => 'Teksti, jonka vain joukkueen jäsenet näkevät. Tähän laadittu kuvaus korvaa joukkueen jäsenten kohdalla julkisen kuvauksen.';
 
   @override
   String get no => 'Ei';
@@ -5163,7 +5172,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get really => 'oikeasti';
 
   @override
-  String get lichessUpdates => 'Lichessin päivitykset';
+  String get lichessUpdates => 'Lichess-syöte';
 
   @override
   String get contribute => 'Osallistu';
@@ -5618,6 +5627,12 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get pieceSet => 'Nappuloiden tyyli';
+
+  @override
+  String get showLess => 'Näytä vähemmän';
+
+  @override
+  String get showMore => 'Näytä lisää';
 
   @override
   String get embedInYourWebsite => 'Upota sivustollesi';
@@ -6987,9 +7002,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get studyContributor => 'Osallistuja';
-
-  @override
-  String get studyKick => 'Poista';
 
   @override
   String get studyRemove => 'Poista';

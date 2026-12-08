@@ -1022,6 +1022,12 @@ class AppLocalizationsEl extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Λήψη όλων των γύρων';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Επαναφορά αυτού του γύρου';
 
   @override
@@ -1281,6 +1287,9 @@ class AppLocalizationsEl extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'Κ$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2421,9 +2430,6 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Επιβεβαίωση κίνησης';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Μπορεί να απενεργοποιηθεί κατά τη διάρκεια μιας παρτίδας από το μενού της σκακιέρας';
@@ -4420,6 +4426,9 @@ class AppLocalizationsEl extends AppLocalizations {
   String get orUploadPgnFile => 'Ή μεταφορτώστε ένα αρχείο PGN';
 
   @override
+  String get selectImage => 'Επιλέξτε εικόνα';
+
+  @override
   String get continueFromHere => 'Συνέχεια από εδώ';
 
   @override
@@ -5163,7 +5172,7 @@ class AppLocalizationsEl extends AppLocalizations {
   String get really => 'πραγματικά';
 
   @override
-  String get lichessUpdates => 'Ενημερώσεις Lichess';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Συνεισφέρετε';
@@ -5618,6 +5627,12 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get pieceSet => 'Επιλογή κομματιών';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Ενσωματώστε στην ιστοσελίδα σας';
@@ -6987,9 +7002,6 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get studyContributor => 'Συνεισφέρων';
-
-  @override
-  String get studyKick => 'Αποβολή';
 
   @override
   String get studyRemove => 'Remove';

@@ -74,7 +74,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mobileClearButton => '지우기';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => '수 지우기';
 
   @override
   String get mobileCodeExpiresMessage => '코드는 5분 뒤 만료되고 한 번만 사용할 수 있습니다.';
@@ -1002,6 +1002,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get broadcastDownloadAllRounds => '모든 라운드 다운로드받기';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'URL로 이 방송 공유';
+
+  @override
+  String get broadcastDownloadPgn => 'PGN 다운로드';
+
+  @override
   String get broadcastResetRound => '라운드 초기화';
 
   @override
@@ -1261,6 +1267,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U-$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => '채팅에 이 포지션 언급하기';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2399,9 +2408,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => '수 확인';
-
-  @override
-  String get preferencesMultipleChoices => '복수 선택.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => '경기 도중 보드 메뉴에서 비활성화할 수 있습니다.';
@@ -4392,6 +4398,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get orUploadPgnFile => '또는 PGN 파일을 업로드하세요';
 
   @override
+  String get selectImage => '이미지 선택';
+
+  @override
   String get continueFromHere => '여기서부터 시작';
 
   @override
@@ -5135,7 +5144,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get really => '정말입니다!';
 
   @override
-  String get lichessUpdates => 'Lichess 업데이트';
+  String get lichessUpdates => 'Lichess 피드';
 
   @override
   String get contribute => '기여하기';
@@ -5590,6 +5599,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pieceSet => '기물 세트';
+
+  @override
+  String get showLess => '간단히';
+
+  @override
+  String get showMore => '더보기';
 
   @override
   String get embedInYourWebsite => '웹사이트에 공유하기';
@@ -6916,9 +6931,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get studyContributor => '기여자';
-
-  @override
-  String get studyKick => '강제 퇴장';
 
   @override
   String get studyRemove => '삭제';
