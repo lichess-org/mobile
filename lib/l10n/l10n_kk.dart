@@ -1022,6 +1022,12 @@ class AppLocalizationsKk extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Барлық айналымдарды жүктеп алу';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Бұл айналымды жаңарту';
 
   @override
@@ -1281,6 +1287,9 @@ class AppLocalizationsKk extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return '$paramдейін';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2421,9 +2430,6 @@ class AppLocalizationsKk extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Жүрісті растау';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Ойын кезінде тақта баптаулары арқылы өшіруге болады';
@@ -4420,6 +4426,9 @@ class AppLocalizationsKk extends AppLocalizations {
   String get orUploadPgnFile => 'Не PGN файлын жүктеп салыңыз';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Осы жерден жалғастыру';
 
   @override
@@ -5163,7 +5172,7 @@ class AppLocalizationsKk extends AppLocalizations {
   String get really => 'шынымен';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Үлес қосу';
@@ -5618,6 +5627,12 @@ class AppLocalizationsKk extends AppLocalizations {
 
   @override
   String get pieceSet => 'Тастар келбеті';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Өз сайтыңызға енгізу';
@@ -6987,9 +7002,6 @@ class AppLocalizationsKk extends AppLocalizations {
 
   @override
   String get studyContributor => 'Қолдаушы';
-
-  @override
-  String get studyKick => 'Шығару';
 
   @override
   String get studyRemove => 'Remove';

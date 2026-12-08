@@ -23,36 +23,61 @@ import 'package:pub_semver/pub_semver.dart';
 
 final _logger = Logger('Init');
 
-/// Run initialization tasks only once on first app launch or after an update.
-Future<void> initializeApp() async {
+/// Write the preferences that depend on the first app launch, and return whether this is the first
+/// launch.
+///
+/// This must complete before the app reads any preferences: the preference providers read the
+/// stored values once when they are built, so a later write would not be picked up.
+///
+/// On android, this must run after [loadSystemColors], which it uses to pick the default board
+/// theme.
+Future<bool> initializePreferences() async {
   final prefs = LichessBinding.instance.sharedPreferences;
+  final isFirstRun = prefs.getBool('first_run') ?? true;
 
   try {
-    final isFirstRun = prefs.getBool('first_run') ?? true;
-
-    if (!isFirstRun && prefs.getString(PrefCategory.board.storageKey) == null) {
+    if (isFirstRun) {
+      // on android 12+ set board theme to system colors
+      if (getSystemCorePalettes() != null) {
+        final boardPrefs = BoardPrefs.defaults.copyWith(boardTheme: BoardTheme.system);
+        await prefs.setString(PrefCategory.board.storageKey, jsonEncode(boardPrefs.toJson()));
+      }
+    } else if (prefs.getString(PrefCategory.board.storageKey) == null) {
       final boardPrefs = BoardPrefs.defaults.copyWith(dimInDarkMode: false);
       await prefs.setString(PrefCategory.board.storageKey, jsonEncode(boardPrefs.toJson()));
     }
+  } catch (e, st) {
+    _logger.severe('Error during preferences initialization:', e, st);
+    LichessBinding.instance.firebaseCrashlytics.recordError(
+      e,
+      st,
+      reason: 'Error during preferences initialization',
+    );
+  }
 
+  return isFirstRun;
+}
+
+/// Run initialization tasks only once on first app launch or after an update.
+///
+/// [isFirstRun] is the value returned by [initializePreferences].
+Future<void> initializeApp({required bool isFirstRun}) async {
+  final prefs = LichessBinding.instance.sharedPreferences;
+
+  try {
     final pInfo = await PackageInfo.fromPlatform();
     final appVersion = Version.parse(pInfo.version);
     final installedVersion = prefs.getString('installed_version');
 
     if (isFirstRun) {
       // Clear secure storage on first run because it is not deleted on app uninstall
+      _logger.info('First run, clearing secure storage.');
       await SecureStorage.instance.deleteAll();
 
       // Generate a socket random identifier and store it for the app lifetime
       final sri = genRandomString(12);
       _logger.info('Generated new SRI: $sri');
       await SecureStorage.instance.write(key: kSRIStorageKey, value: sri);
-
-      // on android 12+ set board theme to system colors
-      if (getSystemCorePalettes() != null) {
-        final boardPrefs = BoardPrefs.defaults.copyWith(boardTheme: BoardTheme.system);
-        await prefs.setString(PrefCategory.board.storageKey, jsonEncode(boardPrefs.toJson()));
-      }
 
       _logger.info('First run initialization completed.');
     }

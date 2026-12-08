@@ -74,7 +74,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get mobileClearButton => 'Resetare';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Șterge mutările';
 
   @override
   String get mobileCodeExpiresMessage => 'Codul expiră după 5 minute și poate fi folosit o singură dată.';
@@ -1042,6 +1042,12 @@ class AppLocalizationsRo extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Descarcă toate rundele';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Distribuie această transmisiune prin URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Descarcă PGN';
+
+  @override
   String get broadcastResetRound => 'Resetează această rundă';
 
   @override
@@ -1301,6 +1307,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Menționează această poziție în chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2443,9 +2452,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Confirmare mutare';
-
-  @override
-  String get preferencesMultipleChoices => 'Alegere multiplă.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Poate fi dezactivat în timpul unui joc cu meniul de tablă';
@@ -4448,6 +4454,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get orUploadPgnFile => 'Sau încarcă un fișier PGN';
 
   @override
+  String get selectImage => 'Selectare imagine';
+
+  @override
   String get continueFromHere => 'Continuați de aici';
 
   @override
@@ -5191,7 +5200,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get really => 'pe bune';
 
   @override
-  String get lichessUpdates => 'Actualizări Lichess';
+  String get lichessUpdates => 'Noutăți Lichess';
 
   @override
   String get contribute => 'Contribuie';
@@ -5646,6 +5655,12 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get pieceSet => 'Set de piese';
+
+  @override
+  String get showLess => 'Arată mai puțin';
+
+  @override
+  String get showMore => 'Arată mai mult';
 
   @override
   String get embedInYourWebsite => 'Incorporează în site-ul tău';
@@ -7058,9 +7073,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get studyContributor => 'Contribuitor';
-
-  @override
-  String get studyKick => 'Înlătură';
 
   @override
   String get studyRemove => 'Șterge';

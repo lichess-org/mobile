@@ -6,6 +6,7 @@ import 'package:lichess_mobile/src/model/team/team.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/view/team/team_channel_screen.dart';
 import 'package:lichess_mobile/src/view/team/team_updates_screen.dart';
+import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
 import 'package:lichess_mobile/src/widgets/network_image.dart';
 import 'package:lichess_mobile/src/widgets/team.dart';
 import 'package:material_ui/material_ui.dart';
@@ -179,6 +180,69 @@ void main() {
       // Back on TeamUpdatesScreen
       expect(find.text('Team updates'), findsOneWidget);
     });
+
+    testWidgets(
+      'opens a channel as a page of the navigation sheet it is in',
+      variant: kPlatformVariant,
+      (WidgetTester tester) async {
+        final mockClient = MockClient((request) {
+          if (request.url.path == '/team/updates') {
+            return mockResponse(allUpdatesJson, 200);
+          }
+          if (request.url.path == '/team/updates/coders') {
+            return mockResponse(singleTeamUpdatesJson, 200);
+          }
+          return mockResponse('', 404);
+        });
+
+        final app = await makeTestProviderScopeApp(
+          tester,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Center(
+                child: ElevatedButton(
+                  onPressed: () => showAdaptiveNavigationSheet<void>(
+                    context: context,
+                    builder: (_) => const TeamUpdatesScreen(),
+                  ),
+                  child: const Text('Show'),
+                ),
+              ),
+            ),
+          ),
+          overrides: {
+            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+              return FakeHttpClientFactory(() => mockClient);
+            }),
+          },
+        );
+
+        await tester.pumpWidget(app);
+        await tester.tap(find.text('Show'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.textContaining('Coders'));
+        await tester.pumpAndSettle();
+
+        // The channel is pushed in the sheet, which stays open.
+        expect(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.textContaining('Coders dedicated update'),
+          ),
+          findsOneWidget,
+        );
+
+        // Going back shows the channels again, still in the sheet.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(TeamChannelScreen), findsNothing);
+        expect(
+          find.descendant(of: find.byType(BottomSheet), matching: find.text('Team updates')),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('paginates on scroll without duplicating requests', (WidgetTester tester) async {
       int page2Requests = 0;

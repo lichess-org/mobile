@@ -1022,6 +1022,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Összes játszma letöltése';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'A forduló újrakezdése';
 
   @override
@@ -1281,6 +1287,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2421,9 +2430,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Lépés jóváhagyatása';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Játék közben a tábla melletti menüvel kikapcsolható';
@@ -4420,6 +4426,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get orUploadPgnFile => 'Vagy tölts fel egy PGN fájlt';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Folytatás innen';
 
   @override
@@ -5163,7 +5172,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get really => 'tényleg';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Hozzájárul';
@@ -5618,6 +5627,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get pieceSet => 'Figurakészlet';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Beágyazás weboldalba';
@@ -6987,9 +7002,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get studyContributor => 'Szerkesztő';
-
-  @override
-  String get studyKick => 'Eltávolítás';
 
   @override
   String get studyRemove => 'Remove';

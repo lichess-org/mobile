@@ -8,13 +8,13 @@
   <string name="materialDifference">Materialunderschid</string>
   <string name="boardHighlights">Markierige uf em Brätt (g\'machte Zug und Schach)</string>
   <string name="pieceDestinations">Figure Zilfälder (gültigi Züg und Voruszüg)</string>
-  <string name="boardCoordinates">Brätt Koordinate (A - H / 1 - 8)</string>
+  <string name="boardCoordinates">Koordinate (A - H/1 - 8)</string>
   <string name="moveListWhilePlaying">Zugslischte während em Schpil zeige</string>
   <string name="pgnPieceNotation">Zugsnotazion</string>
   <string name="chessPieceSymbol">Figure Symbol</string>
   <string name="pgnLetter">Buechschtabe (K - Q - R - B - N)</string>
   <string name="zenMode" comment="zenMode&#10;&#10;This is not the religious meaning. Turning this option on takes away make elements of the user interface.&#10;&#10;Can also translate as 'Focus mode' as one example.">Zen Modus</string>
-  <string name="showPlayerRatings">Zeig Schpiler Wertige</string>
+  <string name="showPlayerRatings">Zeig Schpiler*ine Wertige</string>
   <string name="showFlairs">Benutzer Emojis azeige</string>
   <string name="explainShowPlayerRatings">Erlaubt s\'Usblände vu allne Wertige und hilft, sich ufs Schach z\'konzentriere. Es gaht nur um das, was du gsehsch. G\'werteti Schpil beiflussed immer no dini Wertig.</string>
   <string name="displayBoardResizeHandle">Zeig de Brättgrössi Regler</string>
@@ -35,13 +35,12 @@
   <string name="premovesPlayingDuringOpponentTurn">Voruszüg (premoves), wänn de/d\'Gägner*i dra isch</string>
   <string name="takebacksWithOpponentApproval">Zugsrücknahme (mit Erlaubnis vom/vu de Gägner*i)</string>
   <string name="inCasualGamesOnly">Nur bi nöd g\'wertete Schpil</string>
-  <string name="promoteToQueenAutomatically">Automatischi Umwandlig ine Dame</string>
+  <string name="promoteToQueenAutomatically">Umwandlig zur Dame automatisch</string>
   <string name="explainPromoteToQueenAutomatically">Ctrl Taschte bim Umwandle truckt lah - das deaktiviert churz die automatisch Umwandlig</string>
   <string name="whenPremoving">Bim Voruszieh</string>
-  <string name="claimDrawOnThreefoldRepetitionAutomatically">Automatischs Remis bi 3 Mal glicher Stellig</string>
+  <string name="claimDrawOnThreefoldRepetitionAutomatically">Automatischs Remis bi 3 Mal glicher Schtellig</string>
   <string name="whenTimeRemainingLessThanThirtySeconds">Bi Reschtzit vu &lt; 30 Sekunde</string>
   <string name="moveConfirmation">Zugs Beschtätigung</string>
-  <string name="multipleChoices">Mehrfachi Uswahle.</string>
   <string name="explainCanThenBeTemporarilyDisabled">Chan während em Schpil im Brättmenü deaktiviert werde</string>
   <string name="inCorrespondenceGames">Bi Fernschach</string>
   <string name="correspondenceAndUnlimited">Bi Fernschach und ohni Uhr</string>

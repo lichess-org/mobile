@@ -1,5 +1,7 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lichess_mobile/src/model/board_editor/board_vision.dart';
 
@@ -15,6 +17,11 @@ Float32List _logitsFor(List<int> labels) {
     }
   }
   return logits;
+}
+
+Float32List _directionFromDegrees(double degrees) {
+  final radians = degrees * math.pi / 180;
+  return Float32List.fromList([math.cos(radians), math.sin(radians)]);
 }
 
 void main() {
@@ -44,6 +51,26 @@ void main() {
       labels[5] = 1; // f8: white pawn
       labels[63] = 6; // h1: white king
       expect(placementFromLogits(_logitsFor(labels)), '1k3P2/8/8/8/8/8/8/7K');
+    });
+  });
+
+  group('orientationFromDirection', () {
+    test('straight up puts White at the bottom', () {
+      expect(orientationFromDirection(_directionFromDegrees(0)), Side.white);
+    });
+
+    test('both 100 degree boundaries put White at the bottom', () {
+      expect(orientationFromDirection(_directionFromDegrees(-100)), Side.white);
+      expect(orientationFromDirection(_directionFromDegrees(100)), Side.white);
+    });
+
+    test('just beyond the boundaries puts Black at the bottom', () {
+      expect(orientationFromDirection(_directionFromDegrees(-100.001)), Side.black);
+      expect(orientationFromDirection(_directionFromDegrees(100.001)), Side.black);
+    });
+
+    test('upside down puts Black at the bottom', () {
+      expect(orientationFromDirection(Float32List.fromList([-1.0, 0.0])), Side.black);
     });
   });
 

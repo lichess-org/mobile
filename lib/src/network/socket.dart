@@ -14,10 +14,14 @@ import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/auth/bearer.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/common/socket.dart';
+import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
+import 'package:lichess_mobile/src/network/cupertino_web_socket.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:lichess_mobile/src/network/socket_host.dart';
 import 'package:logging/logging.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:web_socket_channel/adapter_web_socket_channel.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -61,21 +65,25 @@ final _globalStreamController = StreamController<SocketEvent>.broadcast();
 final socketGlobalStream = _globalStreamController.stream;
 
 /// Creates a WebSocket URI for the lichess server.
-Uri lichessWSUri(String unencodedPath, [Map<String, String>? queryParameters]) =>
-    guessIsUnsecureSchemeFromHost(kLichessWSHost)
-    ? Uri(
-        scheme: 'ws',
-        host: kLichessWSHost.split(':')[0],
-        port: int.parse(kLichessWSHost.split(':')[1]),
-        path: unencodedPath,
-        queryParameters: queryParameters,
-      )
-    : Uri(
-        scheme: 'wss',
-        host: kLichessWSHost,
-        path: unencodedPath,
-        queryParameters: queryParameters,
-      );
+///
+/// [host] is the one [SocketHostResolver] resolves for each connection.
+Uri lichessWSUri(
+  String unencodedPath, {
+  Map<String, String>? queryParameters,
+  String host = kLichessWSHost,
+}) {
+  // The host may come with a port.
+  final authority = Uri.parse('//$host');
+  return Uri(
+    scheme: guessIsUnsecureSchemeFromHost(host) ? 'ws' : 'wss',
+    host: authority.host,
+    port: authority.hasPort ? authority.port : null,
+    path: unencodedPath,
+    queryParameters: queryParameters,
+  );
+}
+
+String _directSocketHost() => kLichessWSHost;
 
 /// A lichess WebSocket client.
 ///
@@ -98,6 +106,18 @@ class SocketClient(
 
   /// The Socket Random Identifier.
   required final String sri,
+
+  /// Resolves the host to connect to, called on each connection attempt.
+  final FutureOr<String> Function() resolveHost = _directSocketHost,
+
+  /// Called with the host of a connection that failed: it could not be reached, or it broke or
+  /// timed out before it answered a ping.
+  ///
+  /// Not called when the host answered: an upgrade it refused (a route it doesn't know, a rate
+  /// limit), a connection it closed. Nor for a connection that had answered pings and then stops
+  /// (a server restart, a device moving to another network). None of these is a sign that the host
+  /// is broken.
+  final void Function(String host)? onHostFailure,
 
   /// Called when the first listener is added to the socket stream.
   final VoidCallback? onStreamListen,
@@ -195,6 +215,9 @@ class SocketClient(
   /// client may have been closed or reconnected.
   int _connectionEpoch = 0;
 
+  /// The host of the current connection attempt, once resolved.
+  String? _host;
+
   /// Gets the current WebSocket sink
   WebSocketSink? get _sink => _channel?.sink;
 
@@ -245,22 +268,34 @@ class SocketClient(
 
     final authUser = getSession();
 
-    final queryParameters = Map<String, String>.of(route.queryParameters);
-    if (version != null) {
-      queryParameters['v'] = version.toString();
-    }
-    final uri = lichessWSUri(route.path, queryParameters.isNotEmpty ? queryParameters : null);
-
-    final Map<String, String> headers = authUser != null
-        ? {'Authorization': 'Bearer ${signBearerToken(authUser.token)}'}
-        : {};
-    WebSocket.userAgent = makeUserAgent(packageInfo, deviceInfo, sri, authUser?.user);
-
-    _logger.info('Creating WebSocket connection to $route');
+    final headers = {
+      'User-Agent': makeUserAgent(packageInfo, deviceInfo, sri, authUser?.user),
+      if (authUser != null) 'Authorization': 'Bearer ${signBearerToken(authUser.token)}',
+    };
 
     nbConnectionAttempts++;
 
     try {
+      _host = null;
+      final hostOrFuture = resolveHost();
+      final host = hostOrFuture is Future<String> ? await hostOrFuture : hostOrFuture;
+
+      // The client was disposed, closed or reconnected while the host was being resolved.
+      if (isDisposed || epoch != _connectionEpoch) return;
+      _host = host;
+
+      final queryParameters = Map<String, String>.of(route.queryParameters);
+      if (version != null) {
+        queryParameters['v'] = version.toString();
+      }
+      final uri = lichessWSUri(
+        route.path,
+        queryParameters: queryParameters.isNotEmpty ? queryParameters : null,
+        host: host,
+      );
+
+      _logger.info('Creating WebSocket connection to $route on $host');
+
       final channel = await channelFactory.create(
         uri.toString(),
         headers: headers,
@@ -291,11 +326,11 @@ class SocketClient(
           .listen(
             _handleEvent,
             onError: (Object error, StackTrace stackTrace) =>
-                _onChannelGone(epoch, error, stackTrace),
-            onDone: () => _onChannelGone(epoch),
+                _onChannelGone(epoch, error: error, stackTrace: stackTrace),
+            onDone: () => _onChannelGone(epoch, closeCode: channel.closeCode),
           );
 
-      _logger.fine('WebSocket connection to $route established.');
+      _logger.fine('WebSocket connection to $route on ${uri.host} established.');
 
       nbConnectionSuccess++;
 
@@ -348,6 +383,7 @@ class SocketClient(
       // sink that is already gone. This cancels the timers of the failed attempt along with it.
       unawaited(_disconnect());
       _startFailing();
+      if (isSocketHostFailure(e)) _reportHostFailure();
 
       final delay = _reconnectDelay;
       final message =
@@ -540,8 +576,9 @@ class SocketClient(
   /// already known to be dead only delays the reconnect, and everything watching the lag.
   ///
   /// [epoch] is the connection this subscription belonged to, so that a channel closing after the
-  /// client has moved on to another one is ignored.
-  void _onChannelGone(int epoch, [Object? error, StackTrace? stackTrace]) {
+  /// client has moved on to another one is ignored. The channel ended on [error], or was closed
+  /// with [closeCode].
+  void _onChannelGone(int epoch, {Object? error, StackTrace? stackTrace, int? closeCode}) {
     if (isDisposed || epoch != _connectionEpoch) return;
 
     // The peer is gone, but the channel is still there to be closed, and its timers to be
@@ -550,11 +587,19 @@ class SocketClient(
 
     _averageLag.value = Duration.zero;
     _startFailing();
+    // Neither dart:io nor [CupertinoWebSocket] lets a broken connection end on an error: they close
+    // it, with [WebSocketStatus.protocolError] when the socket failed, and
+    // [WebSocketStatus.abnormalClosure] when it went away without a close frame. Any other code
+    // comes from a close frame the host sent, which says that it is up. So does an [error], which
+    // can only come from decoding a frame the host sent.
+    final isBroken =
+        closeCode == WebSocketStatus.protocolError || closeCode == WebSocketStatus.abnormalClosure;
+    if (_pongCount == 0 && isBroken) _reportHostFailure();
 
     final delay = _reconnectDelay;
     final message =
-        'WebSocket connection to $route was closed (failing for ${_failingFor.inSeconds}s now), '
-        'reconnecting in ${delay.inMilliseconds}ms.';
+        'WebSocket connection to $route was closed${closeCode != null ? ' ($closeCode)' : ''} '
+        '(failing for ${_failingFor.inSeconds}s now), reconnecting in ${delay.inMilliseconds}ms.';
 
     if (error == null || _isTransportUnavailable(error)) {
       // A peer that hangs up, or a network that goes away under the socket: both are ordinary, and
@@ -602,6 +647,9 @@ class SocketClient(
     _averageLag.value = Duration.zero;
 
     final delay = _startFailing() ? Duration.zero : _reconnectDelay;
+    // A connection that had answered pings and stops (one the device left behind when it moved to
+    // another network, say) is no sign that its host is broken.
+    if (_pongCount == 0) _reportHostFailure();
     _logger.fine(
       'No pong from $route in ${pingMaxLag.inMilliseconds}ms (failing for '
       '${_failingFor.inSeconds}s now), reconnecting in ${delay.inMilliseconds}ms.',
@@ -639,6 +687,11 @@ class SocketClient(
     _failingSince ??= clock_package.clock.now();
     _isFailing.value = true;
     return startsRun;
+  }
+
+  void _reportHostFailure() {
+    final host = _host;
+    if (host != null) onHostFailure?.call(host);
   }
 
   /// Ends the current run of failures.
@@ -732,6 +785,8 @@ class SocketPool(
     final client = SocketClient(
       _currentRoute,
       sri: _ref.read(preloadedDataProvider).requireValue.sri,
+      resolveHost: _ref.read(socketHostResolverProvider).resolve,
+      onHostFailure: _ref.read(socketHostResolverProvider).reportFailure,
       channelFactory: _ref.read(webSocketChannelFactoryProvider),
       getSession: () => _ref.read(authControllerProvider),
       packageInfo: _ref.read(preloadedDataProvider).requireValue.packageInfo,
@@ -855,6 +910,20 @@ class SocketPool(
     }
   }
 
+  /// Call when the routing preference changes: the socket has to be reopened on a host of the new
+  /// route.
+  ///
+  /// A socket closed in the background stays closed; it will connect to the new route whenever it
+  /// is opened again.
+  @visibleForTesting
+  void onRoutingChanged() {
+    // The other clients of the pool are closed: they will resolve a host of the new route when
+    // they are opened again.
+    if (currentClient.isActive) {
+      currentClient.connect();
+    }
+  }
+
   /// Reflects [client]'s connection state in the pool's own, for as long as it is the current one.
   void _mirrorCurrentClientState(SocketClient client) {
     client.averageLag.addListener(() {
@@ -910,6 +979,8 @@ class SocketPool(
         packageInfo: _ref.read(preloadedDataProvider).requireValue.packageInfo,
         deviceInfo: _ref.read(preloadedDataProvider).requireValue.deviceInfo,
         sri: _ref.read(preloadedDataProvider).requireValue.sri,
+        resolveHost: _ref.read(socketHostResolverProvider).resolve,
+        onHostFailure: _ref.read(socketHostResolverProvider).reportFailure,
         onStreamListen: () {
           if (_isDisposed) return;
           _disposeTimers[route]?.cancel();
@@ -978,6 +1049,11 @@ final socketPoolProvider = Provider<SocketPool>((Ref ref) {
 
   // force reconnect to the current socket with the new token
   final subscription = authEventsStream.listen((_) => pool.onAuthChanged());
+
+  ref.listen(
+    generalPreferencesProvider.select((prefs) => prefs.socketRouting),
+    (_, _) => pool.onRoutingChanged(),
+  );
 
   // Observing the app lifecycle here rather than in [SocketPool], because an
   // [AppLifecycleListener] needs a [WidgetsBinding], which the pool must not require of the tests
@@ -1076,9 +1152,30 @@ final webSocketChannelFactoryProvider = Provider<WebSocketChannelFactory>((Ref r
 
 /// Whether [error] is the network simply not being there.
 ///
-/// These are the two [WebSocketChannelFactory.create] documents, and the only two that say nothing
-/// beyond that. Anything else means the server answered.
-bool _isTransportUnavailable(Object error) => error is SocketException || error is TimeoutException;
+/// These are the exceptions [WebSocketChannelFactory.create] documents that say nothing beyond
+/// that, along with the [CupertinoWebSocketException]s that mean the same. Anything else means the
+/// server answered.
+bool _isTransportUnavailable(Object error) => switch (error) {
+  SocketException() || TimeoutException() => true,
+  CupertinoWebSocketException(:final isTransportUnavailable) => isTransportUnavailable,
+  _ => false,
+};
+
+/// Whether [error], thrown while connecting, says that the host could not be reached: what a host
+/// that is down, or blocked on the user's network, looks like.
+///
+/// An [HttpException] is a connection closed before the host answered the upgrade request, which
+/// is how a middlebox blocking the host may cut it. Unlike a [WebSocketException], for an upgrade
+/// the host refused. On iOS, [CupertinoWebSocketException.isHostFailure] makes the same split.
+bool isSocketHostFailure(Object error) => switch (error) {
+  CupertinoWebSocketException(:final isHostFailure) => isHostFailure,
+  _ => _isTransportUnavailable(error) || error is TlsException || error is HttpException,
+};
+
+/// Whether to open the WebSocket connections with `NSURLSession` on iOS rather than with `dart:io`.
+///
+/// On by default; `--dart-define=CUPERTINO_WEBSOCKET=false` turns it off, to compare the two.
+const _useCupertinoWebSocket = bool.fromEnvironment('CUPERTINO_WEBSOCKET', defaultValue: true);
 
 /// A factory to create a [WebSocketChannel].
 ///
@@ -1086,14 +1183,32 @@ bool _isTransportUnavailable(Object error) => error is SocketException || error 
 class const WebSocketChannelFactory() {
   /// Creates a [WebSocketChannel] from the given [url].
   ///
+  /// On iOS the connection goes through `NSURLSession` (see [CupertinoWebSocket]), so that it
+  /// follows the system proxy and VPN settings; elsewhere it is a `dart:io` [WebSocket].
+  ///
   /// Throws a [TimeoutException] if the connection takes too long.
-  /// Throws a [SocketException] if the connection fails.
+  /// Throws a [SocketException] (`dart:io`) or a [CupertinoWebSocketException] (iOS) if the
+  /// connection fails.
   Future<WebSocketChannel> create(
     String url, {
-    Map<String, dynamic>? headers,
+    Map<String, String> headers = const {},
     Duration timeout = const Duration(seconds: 10),
   }) async {
-    final socket = await WebSocket.connect(url, headers: headers).timeout(timeout);
+    if (_useCupertinoWebSocket && Platform.isIOS) {
+      final socket = await CupertinoWebSocket.connect(
+        Uri.parse(url),
+        headers: headers,
+        timeout: timeout,
+      );
+      return AdapterWebSocketChannel(socket);
+    }
+
+    // `dart:io` adds a `User-Agent` header to its own rather than replacing it.
+    final ioHeaders = Map.of(headers);
+    if (ioHeaders.remove('User-Agent') case final userAgent?) {
+      WebSocket.userAgent = userAgent;
+    }
+    final socket = await WebSocket.connect(url, headers: ioHeaders).timeout(timeout);
 
     return IOWebSocketChannel(socket);
   }

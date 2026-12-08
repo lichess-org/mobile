@@ -21,6 +21,7 @@ import 'package:lichess_mobile/src/model/puzzle/puzzle_session.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_solve_limit.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_storage.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_theme.dart';
+import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/service/puzzle_service.dart';
 import 'package:lichess_mobile/src/utils/string.dart';
@@ -129,6 +130,33 @@ void main() {
       expect(find.byType(Chessboard), findsOneWidget);
       expect(find.text('Your turn'), findsOneWidget);
     });
+
+    testWidgets('Moves the puzzle board to the preferred side in landscape', (tester) async {
+      when(() => mockHistoryStorage.fetch(puzzleId: puzzle.puzzle.id))
+          .thenAnswer((_) async => puzzle);
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: PuzzleScreen(
+          angle: const PuzzleTheme(PuzzleThemeKey.mix),
+          puzzleId: puzzle.puzzle.id,
+        ),
+        surfaceSize: const Size(1280, 800),
+        overrides: {
+          puzzleStorageProvider: puzzleStorageProvider.overrideWith((ref) => mockHistoryStorage),
+        },
+      );
+
+      await tester.pumpWidget(app);
+      await tester.pump(const Duration(milliseconds: 200));
+      final board = find.byType(Chessboard);
+      final feedback = find.text('Your turn');
+      expect(tester.getRect(board).right, lessThan(tester.getRect(feedback).left));
+
+      final container = ProviderScope.containerOf(tester.element(board));
+      await container.read(boardPreferencesProvider.notifier).setLandscapeBoardPosition(.right);
+      await tester.pump();
+      expect(tester.getRect(board).left, greaterThan(tester.getRect(feedback).right));
+    }, variant: kPlatformVariant);
 
     testWidgets('Warns the user when the server rate-limits solve submissions', (tester) async {
       final app = await makeTestProviderScopeApp(
