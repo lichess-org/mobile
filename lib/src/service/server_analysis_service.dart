@@ -32,8 +32,6 @@ sealed class const ServerAnalysisSource._() with _$ServerAnalysisSource {
       _StudyChapterServerAnalysisSource;
 }
 
-const Duration kMaxWaitForServerAnalysis = Duration(minutes: 1);
-
 /// Raised when the server refused to start an analysis, carrying the reason.
 class ServerAnalysisRequestException(
   /// The reason the server refused.
@@ -198,10 +196,6 @@ class ServerAnalysisService(final Ref ref) {
               _socketClient!.send('requestAnalysis', chapterId);
             });
     }
-
-    _analysisCompleter?.future.timeout(kMaxWaitForServerAnalysis).whenComplete(() {
-      _cancelAnalysis();
-    });
   }
 
   /// Work out why the server refused to start an analysis, from the plain-text body it sends

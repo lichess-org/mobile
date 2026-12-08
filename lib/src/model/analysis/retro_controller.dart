@@ -88,7 +88,7 @@ class RetroController(final RetroOptions options)
 
   final Completer<void> _serverAnalysisCompleter = Completer<void>();
 
-  Timer? _serverAnalysisTimeout;
+  bool _serverAnalysisStarted = false;
 
   Timer? _incorrectMoveTimer;
 
@@ -104,7 +104,7 @@ class RetroController(final RetroOptions options)
   Future<RetroState> build() async {
     ref.onDispose(() {
       _incorrectMoveTimer?.cancel();
-      _serverAnalysisTimeout?.cancel();
+      currentServerAnalysis.removeListener(_onCurrentServerAnalysisChanged);
     });
 
     socketClient = ref.watch(socketPoolProvider).open(AnalysisController.socketUri);
@@ -138,23 +138,16 @@ class RetroController(final RetroOptions options)
 
       state = AsyncValue.data(retroState);
 
-      if (currentServerAnalysis.value != ServerAnalysisSource.game(gameId: options.id)) {
+      _serverAnalysisStarted =
+          currentServerAnalysis.value == ServerAnalysisSource.game(gameId: options.id);
+      currentServerAnalysis.addListener(_onCurrentServerAnalysisChanged);
+
+      if (!_serverAnalysisStarted) {
         requestServerAnalysis().catchError((Object e, StackTrace st) {
           _logger.warning('Failed to request server analysis', e, st);
-          _serverAnalysisTimeout?.cancel();
           state = AsyncError(e, st);
         });
       }
-
-      _serverAnalysisTimeout = Timer(kMaxWaitForServerAnalysis, () {
-        _logger.warning(
-          'Server analysis did not finish within $kMaxWaitForServerAnalysis for game ${options.id}',
-        );
-        state = AsyncError(
-          Exception('Server analysis did not finish within $kMaxWaitForServerAnalysis'),
-          StackTrace.current,
-        );
-      });
 
       return state.requireValue;
     }
@@ -471,12 +464,20 @@ class RetroController(final RetroOptions options)
     state = AsyncValue.data(state.requireValue.copyWith(serverAnalysisProgress: progress));
 
     if (event.isAnalysisComplete) {
-      _serverAnalysisTimeout?.cancel();
       if (_serverAnalysisCompleter.isCompleted == false) {
         _serverAnalysisCompleter.complete();
       }
       state = AsyncData(await _computeMistakes(options.initialSide));
       requestEval();
+    }
+  }
+
+  void _onCurrentServerAnalysisChanged() {
+    if (currentServerAnalysis.value == ServerAnalysisSource.game(gameId: options.id)) {
+      _serverAnalysisStarted = true;
+    } else if (_serverAnalysisStarted && !_serverAnalysisCompleter.isCompleted) {
+      _logger.warning('Server analysis was interrupted for game ${options.id}');
+      state = AsyncError(Exception('Server analysis was interrupted'), StackTrace.current);
     }
   }
 }

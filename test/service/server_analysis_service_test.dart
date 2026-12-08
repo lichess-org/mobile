@@ -1,4 +1,5 @@
 import 'package:dartchess/dartchess.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -45,6 +46,21 @@ void main() {
       await service.requestAnalysis(_source);
 
       expect(service.currentAnalysis.value, _source);
+    });
+    test('keeps listening past the old one minute timeout', () {
+      fakeAsync((async) {
+        late ServerAnalysisService service;
+        _makeService(200, '').then((s) {
+          service = s;
+          s.requestAnalysis(_source);
+        });
+        async.flushMicrotasks();
+        expect(service.currentAnalysis.value, _source);
+
+        async.elapse(const Duration(minutes: 2));
+
+        expect(service.currentAnalysis.value, _source);
+      });
     });
 
     // The account daily limit message is a prefix of the IP one, so both are needed to check that
