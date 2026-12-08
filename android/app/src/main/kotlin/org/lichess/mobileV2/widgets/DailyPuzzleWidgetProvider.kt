@@ -228,13 +228,7 @@ class DailyPuzzleWidgetProvider : AppWidgetProvider() {
       val boardSizePx = boardSizePx(context, appWidgetManager.getAppWidgetOptions(appWidgetId))
 
       val theme = readBoardTheme(context)
-      val drawStart = System.nanoTime()
       val boardBitmap = getBoardBitmap(context,theme, boardSizePx, puzzle.fen, puzzle.lastMove)
-      Log.d(
-        "DailyPuzzleWidget",
-        "PoC: board in ${(System.nanoTime() - drawStart) / 1_000_000} ms " +
-        "(boardImage=${theme.boardImage}, pieces=${theme.pieceAssets.size}"
-      )
       val roundBoard = getRoundedCornerBitmap(boardBitmap, cornerRadiusPx)
       boardBitmap.recycle()
       remoteViews.setImageViewBitmap(R.id.puzzle_board_image, roundBoard)
