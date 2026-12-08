@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,12 +30,21 @@ class SharedPgnService(final Ref ref) {
   StreamSubscription<dynamic>? _subscription;
 
   Future<void> start() async {
+    // Only the Android and iOS hosts implement the native share channels.
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS) {
+      return;
+    }
+
     // Handle the PGN the app was cold-started with (if any) after the first
     // frame so the navigator is ready.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         final pgn = await _methods.invokeMethod<String>('getInitialPgn');
         if (pgn != null) _handlePgn(pgn);
+      } on MissingPluginException {
+        // The native share implementation is not registered in this engine:
+        // nothing to handle, the app keeps working without shared PGN support.
       } catch (e, st) {
         _logger.severe('Error handling initial shared PGN:', e, st);
       }
