@@ -10,7 +10,6 @@ import 'package:lichess_mobile/src/model/analysis/analysis_preferences.dart';
 import 'package:lichess_mobile/src/model/analysis/retro_controller.dart';
 import 'package:lichess_mobile/src/model/common/eval.dart';
 import 'package:lichess_mobile/src/model/common/node.dart';
-import 'package:lichess_mobile/src/model/engine/evaluation_preferences.dart';
 import 'package:lichess_mobile/src/model/engine/position_evaluator.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
 import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
@@ -20,8 +19,9 @@ import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_board.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_layout.dart';
+import 'package:lichess_mobile/src/view/analysis/analysis_screen.dart';
 import 'package:lichess_mobile/src/view/analysis/retro_settings_screen.dart';
-import 'package:lichess_mobile/src/view/engine/engine_button.dart';
+import 'package:lichess_mobile/src/view/engine/engine_button.dart' show MicroChipPainter;
 import 'package:lichess_mobile/src/view/engine/engine_gauge.dart';
 import 'package:lichess_mobile/src/view/puzzle/puzzle_feedback_widget.dart';
 import 'package:lichess_mobile/src/widgets/bottom_bar.dart';
@@ -40,7 +40,6 @@ class const RetroScreen({required final RetroOptions options, super.key}) extend
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final enginePrefs = ref.watch(engineEvaluationPreferencesProvider);
     final asyncState = ref.watch(retroControllerProvider(options));
     final isSoundEnabled = ref.watch(
       generalPreferencesProvider.select((prefs) => prefs.isSoundEnabled),
@@ -70,14 +69,7 @@ class const RetroScreen({required final RetroOptions options, super.key}) extend
               )
             : AppBarTitleText(context.l10n.learnFromYourMistakes),
         actions: [
-          if (value != null) ...[
-            if (value.isEngineAvailable(enginePrefs) == true)
-              EngineButton(
-                filters: (context: value.evaluationContext, path: value.currentPath),
-                savedEval: value.currentNode.eval,
-                goDeeper: () =>
-                    ref.read(retroControllerProvider(options).notifier).requestEval(goDeeper: true),
-              ),
+          if (value != null)
             ContextMenuIconButton(
               icon: const Icon(Icons.more_horiz),
               semanticsLabel: context.l10n.menu,
@@ -96,7 +88,6 @@ class const RetroScreen({required final RetroOptions options, super.key}) extend
                 ),
               ],
             ),
-          ],
         ],
       ),
       body: switch (asyncState) {
@@ -276,6 +267,22 @@ class const _BottomBar(final RetroOptions options) extends ConsumerWidget {
               showLabel: true,
               onTap: ref.read(retroControllerProvider(options).notifier).restart,
             ),
+          if (state.feedback case RetroFeedback.correct || RetroFeedback.viewingSolution)
+            BottomBarButton(
+              icon: Icons.biotech,
+              label: context.l10n.analysis,
+              onTap: () =>
+                  Navigator.of(context)
+                      .push(AnalysisScreen.buildRoute(state.currentMistakeAnalysisOptions)),
+            ),
+          if (state.feedback != RetroFeedback.done)
+            BottomBarButton(
+              icon: Icons.play_arrow,
+              label: context.l10n.mobileNextMistake,
+              showLabel: true,
+              blink: true,
+              onTap: ref.read(retroControllerProvider(options).notifier).nextMistake,
+            ),
           BottomBarGroup(
             navigation: true,
             children: [
@@ -303,14 +310,6 @@ class const _BottomBar(final RetroOptions options) extends ConsumerWidget {
               ),
             ],
           ),
-          if (state.feedback != RetroFeedback.done)
-            BottomBarButton(
-              icon: Icons.play_arrow,
-              label: context.l10n.mobileNextMistake,
-              showLabel: true,
-              blink: true,
-              onTap: ref.read(retroControllerProvider(options).notifier).nextMistake,
-            ),
         ],
       ],
     );
