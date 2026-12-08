@@ -33,6 +33,7 @@ import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/aggregator.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/network/server_status.dart';
+import 'package:lichess_mobile/src/utils/execmem.dart';
 import 'package:lichess_mobile/src/utils/json.dart';
 import 'package:lichess_mobile/src/utils/riverpod.dart';
 import 'package:logging/logging.dart';
@@ -82,14 +83,20 @@ class const HttpClientFactory({
     const userAgent = 'Lichess Mobile';
     try {
       if (Platform.isAndroid) {
-        final engine = CronetEngine.build(
-          cacheMode: diskCacheDirectory != null ? .disk : .memory,
-          cacheMaxSize: diskCacheDirectory != null ? _maxDiskCacheSize : _maxCacheSize,
-          storagePath: diskCacheDirectory?.path,
-          userAgent: userAgent,
-          enableHttp2: true,
-        );
-        return CronetClient.fromCronetEngine(engine);
+        if (ExecmemRestriction.isRestricted) {
+          _logger.info(
+            'Executable memory is restricted (DCL via memory): using the dart:io HTTP client.',
+          );
+        } else {
+          final engine = CronetEngine.build(
+            cacheMode: diskCacheDirectory != null ? .disk : .memory,
+            cacheMaxSize: diskCacheDirectory != null ? _maxDiskCacheSize : _maxCacheSize,
+            storagePath: diskCacheDirectory?.path,
+            userAgent: userAgent,
+            enableHttp2: true,
+          );
+          return CronetClient.fromCronetEngine(engine);
+        }
       } else if (Platform.isIOS || Platform.isMacOS) {
         // An ephemeral session never writes its cache to disk.
         final config = diskCacheDirectory != null
