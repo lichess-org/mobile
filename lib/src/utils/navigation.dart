@@ -30,6 +30,11 @@ class MaterialScreenRoute<T extends Object?>({
 
   @override
   Duration get transitionDuration => overrideTransitionDuration ?? super.transitionDuration;
+
+  // A covered tab can still have a current route that would claim the back gesture.
+  @override
+  bool get popGestureEnabled =>
+      super.popGestureEnabled && ModalRoute.isCurrentOf(navigator!.context) != false;
 }
 
 /// Builds a new route for the [screen].
