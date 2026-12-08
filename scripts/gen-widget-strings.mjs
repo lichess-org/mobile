@@ -125,7 +125,8 @@ const UNTRANSLATED_ANDROID_STRINGS = {
   community_description: 'Shows news from the Community',
   no_community_news: 'No community news available',
   blog_title: "Lichess's Blog",
-  blog_description: 'Shows blog news',
+  blog_name: 'Official Blog',
+  blog_description: 'Latest posts from the Lichess official blog.',
   no_blog_news: 'No blog news',
 };
 

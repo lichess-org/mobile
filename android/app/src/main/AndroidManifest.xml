@@ -204,7 +204,7 @@
         </receiver>
 
         <receiver android:name=".widgets.BlogWidgetProvider"
-          android:label="@string/blog_title"
+          android:label="@string/blog_name"
           android:exported="true"
           android:permission="android.permission.BIND_APPWIDGET">
           <intent-filter>

@@ -236,13 +236,16 @@ class BlogWidgetProvider : AppWidgetProvider() {
             itemViews.setViewVisibility(R.id.item_thumbnail_container, View.GONE)
           }
 
-          val intent = Intent(Intent.ACTION_VIEW, Uri.parse(item.link)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-          }
           val pendingIntent = if (item.link.isBlank()) {
             homePendingIntent
           } else {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(item.link)).apply {
+            val deeplink = Uri.Builder()
+              .scheme("org.lichess.mobile")
+              .authority("open-web")
+              .appendQueryParameter("uri", item.link)
+              .build()
+            val intent = Intent(Intent.ACTION_VIEW, deeplink).apply {
+              setClass(context, MainActivity:: class.java)
               addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             PendingIntent.getActivity(
