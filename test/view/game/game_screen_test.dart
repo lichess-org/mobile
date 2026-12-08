@@ -2739,7 +2739,14 @@ void main() {
 
       final dropExpectation = expectLater(
         socketFactory.outgoingMessages(testGameSocketUri),
-        emitsThrough('{"t":"drop","d":{"role":"pawn","pos":"c4","s":"0","a":1}}'),
+        emitsThrough(
+          predicate<String>(
+            (message) =>
+                message.startsWith('{"t":"drop","d":{"role":"pawn","pos":"c4"') &&
+                !message.contains('"s":'),
+            'drop message without move time',
+          ),
+        ),
       );
 
       expect(find.byType(Chessboard), findsOneWidget);
