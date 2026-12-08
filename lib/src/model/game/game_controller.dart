@@ -187,7 +187,7 @@ class GameController(final GameFullId gameFullId)
       );
       if (game.clock!.running) {
         final pos = game.lastPosition;
-        if (pos.fullmoves > 1) {
+        if (game.steps.length > 1) {
           _clock!.startSide(pos.turn);
         }
       }
@@ -1265,12 +1265,14 @@ sealed class const GameState._() with _$GameState, ChatMixinState {
   }
 
   Side? get activeClockSide {
-    if (game.clock == null && game.correspondenceClock == null) {
+    final clock = game.clock;
+    if (clock == null && game.correspondenceClock == null) {
       return null;
     }
     if (game.status == GameStatus.started) {
       final pos = game.lastPosition;
-      if (pos.fullmoves > 1) {
+      // The live clock starts after the first move, not after the first full move.
+      if (clock != null ? game.steps.length > 1 : pos.fullmoves > 1) {
         return pos.turn;
       }
     }

@@ -2176,20 +2176,26 @@ void main() {
       );
     }, variant: kPlatformVariant);
 
+    testWidgets('ticks for black after white first move', (WidgetTester tester) async {
+      await createTestGame(tester, youAre: Side.black);
+      sendServerSocketMessages(testGameSocketUri, [
+        '{"t": "move", "v": 1, "d": {"ply": 1, "uci": "e2e4", "san": "e4", "clock": {"white": 180, "black": 180}}}',
+      ]);
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(tester.widget<Clock>(findClock(Side.black)).active, true);
+      final timeBefore = tester.widget<Clock>(findClock(Side.black)).timeLeft;
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.widget<Clock>(findClock(Side.black)).timeLeft, lessThan(timeBefore));
+    }, variant: kPlatformVariant);
+
     testWidgets('ticks after the first full move', (WidgetTester tester) async {
       await createTestGame(tester);
       expect(findClockWithTime(Side.white, '3:00'), findsOneWidget);
       expect(findClockWithTime(Side.black, '3:00'), findsOneWidget);
       await playMove(tester, 'e2', 'e4');
-      // at that point clock is not yet started
-      expect(
-        tester
-            .widgetList<Clock>(find.byType(Clock))
-            .where((widget) => widget.active == false)
-            .length,
-        2,
-        reason: 'clocks are not active yet',
-      );
+      // black is active but not ticking until the server acknowledges the move
+      expect(tester.widget<Clock>(findClock(Side.white)).active, false);
+      expect(tester.widget<Clock>(findClock(Side.black)).active, true);
       sendServerSocketMessages(testGameSocketUri, [
         '{"t": "move", "v": 1, "d": {"ply": 1, "uci": "e2e4", "san": "e4", "clock": {"white": 180, "black": 180}}}',
         '{"t": "move", "v": 2, "d": {"ply": 2, "uci": "e7e5", "san": "e5", "clock": {"white": 180, "black": 180}}}',
@@ -2222,6 +2228,26 @@ void main() {
       expect(findClockWithTime(Side.black, '2:53'), findsOneWidget);
       await tester.pump(const Duration(seconds: 1));
       expect(findClockWithTime(Side.black, '2:52'), findsOneWidget);
+    }, variant: kPlatformVariant);
+
+    testWidgets('ticks immediately when resuming game after first move', (
+      WidgetTester tester,
+    ) async {
+      await createTestGame(
+        tester,
+        pgn: 'e4',
+        clock: const (
+          running: true,
+          initial: Duration(minutes: 3),
+          increment: Duration(seconds: 2),
+          white: Duration(minutes: 3),
+          black: Duration(minutes: 3),
+          emerg: Duration(seconds: 30),
+        ),
+      );
+      expect(tester.widget<Clock>(findClock(Side.black)).active, true);
+      await tester.pump(const Duration(seconds: 1));
+      expect(findClockWithTime(Side.black, '2:59'), findsOneWidget);
     }, variant: kPlatformVariant);
 
     testWidgets('switch timer side after a move', (WidgetTester tester) async {
