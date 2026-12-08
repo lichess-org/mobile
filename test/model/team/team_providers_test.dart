@@ -57,4 +57,25 @@ void main() {
 
     expect(await container.read(unreadTeamUpdatesCountProvider.future), 41);
   });
+
+  test('teamUpdatesProvider does not request team updates when signed out', () async {
+    var requests = 0;
+    final container = await makeContainer(
+      overrides: {
+        httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+          return FakeHttpClientFactory(
+            () => MockClient((request) {
+              requests++;
+              return mockResponse('Login required', 401);
+            }),
+          );
+        }),
+      },
+    );
+
+    final updates = await container.read(teamUpdatesProvider.future);
+
+    expect(updates.byTeam, isEmpty);
+    expect(requests, 0);
+  });
 }

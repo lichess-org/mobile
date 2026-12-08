@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
@@ -11,6 +12,10 @@ const _kTeamUpdatesCacheDuration = Duration(minutes: 1);
 
 /// A provider that fetches team updates (channels overview)
 final teamUpdatesProvider = FutureProvider.autoDispose<TeamUpdates>((ref) {
+  final authUser = ref.watch(authControllerProvider);
+  if (authUser == null) {
+    return const TeamUpdates(byTeam: IListConst([]));
+  }
   return ref.withClientCacheFor(
     (client) => ref.read(teamRepositoryProvider).getTeamUpdates(),
     _kTeamUpdatesCacheDuration,
