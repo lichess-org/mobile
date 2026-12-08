@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:lichess_mobile/src/tab_navigation.dart'
     show TabBarHidingNavigator, TabRoutePage, isTabBarHiddenAt;
 import 'package:lichess_mobile/src/utils/navigation.dart';
@@ -150,29 +151,42 @@ Future<T?> showAdaptiveNavigationSheet<T>({
     // Snaps back to the full height, or down to nothing: the modal sheet is dismissed once the
     // sheet reaches its minimum size.
     builder: (sheetContext) => LayoutBuilder(
-      builder: (context, constraints) => DraggableScrollableSheet(
-        initialChildSize: 1.0,
-        minChildSize: 0.0,
-        snap: true,
-        expand: false,
-        builder: (context, scrollController) {
-          // Dragged down, the sheet gets shorter: its content keeps the full height and is cut at
-          // the bottom of the screen, so that the sheet looks moved down, not squeezed.
-          final content = ClipRect(
-            child: OverflowBox(
-              alignment: Alignment.topCenter,
-              minHeight: constraints.maxHeight,
-              maxHeight: constraints.maxHeight,
-              child: _SheetNavigator(
-                scrollController: scrollController,
-                sheetNavigator: Navigator.of(sheetContext),
-                sheetRoute: ModalRoute.of(sheetContext)!,
-                builder: builder,
-              ),
-            ),
-          );
-          return isIOS ? OpaqueBottomSheetFrame(layout: .fullHeight, child: content) : content;
+      builder: (context, constraints) => NotificationListener<DraggableScrollableNotification>(
+        // Closes the sheet itself, whatever page it shows: the modal bottom sheet would maybe pop
+        // its route, which the NavigatorPopHandler of the sheet's navigator turns into popping the
+        // current page while there is one below it.
+        onNotification: (notification) {
+          if ((notification.extent - notification.minExtent).abs() < precisionErrorTolerance) {
+            final route = ModalRoute.of(sheetContext)!;
+            if (route.isCurrent) Navigator.of(sheetContext).pop();
+            return true;
+          }
+          return false;
         },
+        child: DraggableScrollableSheet(
+          initialChildSize: 1.0,
+          minChildSize: 0.0,
+          snap: true,
+          expand: false,
+          builder: (context, scrollController) {
+            // Dragged down, the sheet gets shorter: its content keeps the full height and is cut at
+            // the bottom of the screen, so that the sheet looks moved down, not squeezed.
+            final content = ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.topCenter,
+                minHeight: constraints.maxHeight,
+                maxHeight: constraints.maxHeight,
+                child: _SheetNavigator(
+                  scrollController: scrollController,
+                  sheetNavigator: Navigator.of(sheetContext),
+                  sheetRoute: ModalRoute.of(sheetContext)!,
+                  builder: builder,
+                ),
+              ),
+            );
+            return isIOS ? OpaqueBottomSheetFrame(layout: .fullHeight, child: content) : content;
+          },
+        ),
       ),
     ),
   );
