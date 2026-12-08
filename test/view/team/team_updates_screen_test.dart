@@ -210,6 +210,7 @@ void main() {
               ),
             ),
           ),
+          authUser: fakeAuthUser,
           overrides: {
             httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
               return FakeHttpClientFactory(() => mockClient);

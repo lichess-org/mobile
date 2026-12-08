@@ -10,6 +10,7 @@ import 'package:lichess_mobile/src/network/http.dart';
 import '../../network/fake_http_client_factory.dart';
 import '../../test_container.dart';
 import '../../test_helpers.dart';
+import '../auth/fake_auth_storage.dart';
 
 void main() {
   group('TeamRepository', () {
@@ -286,7 +287,7 @@ void main() {
         return mockResponse('Not found', 404);
       });
 
-      final container = await lichessClientContainer(mockClient);
+      final container = await lichessClientContainer(mockClient, authUser: fakeAuthUser);
 
       final res1 = await container.read(teamUpdatesProvider.future);
       final res2 = await container.read(teamUpdatesProvider.future);
