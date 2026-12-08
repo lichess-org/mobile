@@ -5,9 +5,9 @@ publish_to: "none"
 version: 0.32.2+003202 # See README.md for details about versioning
 
 environment:
-  sdk: ^3.14.0
+  sdk: ^3.14.2
   # this should be updated with every new flutter stable release
-  flutter: 3.50.1
+  flutter: 3.50.2
 
 dependencies:
   app_links: ^7.2.2
