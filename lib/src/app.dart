@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:chessground/chessground.dart';
 // ignore: deprecated_member_use
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoUiCompatibilityBridge;
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -132,16 +134,43 @@ class _AppState() extends ConsumerState<Application> {
           }
         }
       }, fireImmediately: true);
-      ref.listenManual(boardPreferencesProvider, (prev, state) {
+      ref.listenManual(boardPreferencesProvider, (prev, state) async {
         if (prev == null ||
             prev.boardTheme != state.boardTheme ||
             prev.pieceSet != state.pieceSet) {
-          Future.wait([
-            HomeWidget.saveWidgetData<String>('boardTheme', state.boardTheme.name),
-            HomeWidget.saveWidgetData<String>('pieceSet', state.pieceSet.name),
-          ]).then((_) {
-            HomeWidget.updateWidget(iOSName: 'DailyPuzzleLargeWidget');
-          });
+          final scheme = state.boardTheme.colors;
+          final background = scheme.background;
+          try {
+            await Future.wait([
+              // used by the ios widget (unchaged)
+              HomeWidget.saveWidgetData<String>('boardTheme', state.boardTheme.name),
+              HomeWidget.saveWidgetData<String>('pieceSet', state.pieceSet.name),
+              // Poc: resolved values for the android widget
+              HomeWidget.saveWidgetData<int>('lightSquare', scheme.lightSquare.toARGB32()),
+              HomeWidget.saveWidgetData<int>('darkSquare', scheme.darkSquare.toARGB32()),
+              HomeWidget.saveWidgetData<int>('lastMove', scheme.lastMove.solidColor?.toARGB32()),
+              HomeWidget.saveWidgetData<String>(
+                'boardImage',
+                background is ImageChessboardBackground ? background.image.keyName : null,
+              ),
+              HomeWidget.saveWidgetData<String>(
+                'pieceAssets',
+                jsonEncode({
+                  for (final entry in state.pieceSet.assets.entries)
+                    entry.key.name: entry.value.keyName,
+                }),
+              ),
+            ]);
+            await Future.wait([
+              if (Platform.isIOS) HomeWidget.updateWidget(iOSName: 'DailyPuzzleLargeWidget'),
+              if (Platform.isAndroid)
+                HomeWidget.updateWidget(
+                  qualifiedAndroidName: 'org.lichess.mobileV2.widgets.DailyPuzzleWidgetProvider',
+                ),
+            ]);
+          } catch (e, st) {
+            _logger.warning('Could not update the puzzle widget after a board theme change', e, st);
+          }
         }
       }, fireImmediately: true);
     }
