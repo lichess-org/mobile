@@ -63,6 +63,14 @@ void main() {
     });
   });
 
+  test('stop clock when not running returns null', () {
+    final clock = ChessClock(
+      whiteTime: const Duration(seconds: 5),
+      blackTime: const Duration(seconds: 5),
+    );
+    expect(clock.stop(), null);
+  });
+
   test('start side', () {
     fakeAsync((async) {
       final clock = ChessClock(

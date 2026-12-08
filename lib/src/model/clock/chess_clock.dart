@@ -135,12 +135,12 @@ class ChessClock({
 
   /// Pauses the clock.
   ///
-  /// Returns the current think time for the active side.
-  Duration stop() {
+  /// Returns the current think time for the active side, or `null` if the clock is not running.
+  Duration? stop() {
     _stopwatch.stop();
     _startDelayTimer?.cancel();
     _timer?.cancel();
-    final thinkTime = _thinkTime ?? Duration.zero;
+    final thinkTime = _thinkTime;
     _lastStarted = null;
     return thinkTime;
   }
