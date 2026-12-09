@@ -1022,6 +1022,12 @@ class AppLocalizationsEl extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Λήψη όλων των γύρων';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Επαναφορά αυτού του γύρου';
 
   @override
@@ -5169,9 +5175,6 @@ class AppLocalizationsEl extends AppLocalizations {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'Όλες οι ενημερώσεις';
-
-  @override
   String get contribute => 'Συνεισφέρετε';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get pieceSet => 'Επιλογή κομματιών';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Ενσωματώστε στην ιστοσελίδα σας';
@@ -6993,9 +7002,6 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get studyContributor => 'Συνεισφέρων';
-
-  @override
-  String get studyKick => 'Αποβολή';
 
   @override
   String get studyRemove => 'Remove';

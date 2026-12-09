@@ -74,7 +74,7 @@ class AppLocalizationsSq extends AppLocalizations {
   String get mobileClearButton => 'Spastroje';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Spastroji lëvizjet';
 
   @override
   String get mobileCodeExpiresMessage => 'Kodi skadon pas 5 minutash dhe mund të përdoret vetëm një herë.';
@@ -1020,6 +1020,12 @@ class AppLocalizationsSq extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Shkarko krejt raundet';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Shkarkoni PGN';
 
   @override
   String get broadcastResetRound => 'Reset this round';
@@ -5169,9 +5175,6 @@ class AppLocalizationsSq extends AppLocalizations {
   String get lichessUpdates => 'Prurje Lichess';
 
   @override
-  String get allUpdates => 'Krejt përditësimet';
-
-  @override
   String get contribute => 'Jepni ndihmesë';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsSq extends AppLocalizations {
 
   @override
   String get pieceSet => 'Figura';
+
+  @override
+  String get showLess => 'Shfaq më pak';
+
+  @override
+  String get showMore => 'Shfaq më shumë';
 
   @override
   String get embedInYourWebsite => 'Trupëzojeni në sajtin tuaj';
@@ -6993,9 +7002,6 @@ class AppLocalizationsSq extends AppLocalizations {
 
   @override
   String get studyContributor => 'Kontribues';
-
-  @override
-  String get studyKick => 'Përjashtoje';
 
   @override
   String get studyRemove => 'Hiqe';

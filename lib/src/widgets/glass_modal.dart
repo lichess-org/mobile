@@ -102,19 +102,32 @@ class _GlassDialogFrameState() extends State<GlassDialogFrame> {
 
   @override
   Widget build(BuildContext context) {
-    final frame = SafeArea(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: widget.maxWidth),
-            child: GlassModalCard(
-              tinted: true,
-              opaque: widget.opaque,
-              borderRadius: 34.0,
-              padding: const EdgeInsets.all(20.0),
-              // The content may hold Material widgets (list tiles, checkboxes, buttons...).
-              child: Material(type: MaterialType.transparency, child: widget.child),
+    // Centered in the space above the keyboard, like a Material [Dialog].
+    final frame = AnimatedPadding(
+      padding: MediaQuery.viewInsetsOf(context),
+      duration: const Duration(milliseconds: 100),
+      curve: Curves.decelerate,
+      child: MediaQuery.removeViewInsets(
+        context: context,
+        removeLeft: true,
+        removeTop: true,
+        removeRight: true,
+        removeBottom: true,
+        child: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: widget.maxWidth),
+                child: GlassModalCard(
+                  tinted: true,
+                  opaque: widget.opaque,
+                  borderRadius: 34.0,
+                  padding: const EdgeInsets.all(20.0),
+                  // The content may hold Material widgets (list tiles, checkboxes, buttons...).
+                  child: Material(type: MaterialType.transparency, child: widget.child),
+                ),
+              ),
             ),
           ),
         ),

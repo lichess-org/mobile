@@ -8,7 +8,7 @@
   <string name="boardSettings" comment="This is shown in the app main settings screen, which opens a screen dedicated to chess board settings.">पटाची प्राधान्ये</string>
   <string name="cancelTakebackOffer" comment="Menu action that cancels a previous takeback offer">चाल परत घेण्याचा प्रस्ताव रद्द करा</string>
   <string name="challengeCreated" comment="Shown as a bottom banner when another player has been challenged.">आव्हान बनवले गेले आहे. खेळ चालू झ्हाल्यावर तुम्हाला सूचित केले जाईल. \nतुम्ही गृहविभागातून इथे प्रवेश करू शकतात</string>
-  <string name="chessEngine" comment="Chess engine settings screen title.">बुद्धिबळ यंत्र</string>
+  <string name="chessEngine" comment="Chess engine settings screen title.">बुद्धिबळ इंधुयंत्र</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">पुसा</string>
   <string name="correspondenceClearSavedMove" comment="This is shown in the correspondence game screen. Will clear the saved move.">जतन केलेली चाल पुसा</string>
   <string name="customizeButton" comment="Text of a button, so translation should be short." maxLength="10">सानुकूल करा</string>
@@ -91,6 +91,7 @@
   <string name="sharePositionAsFEN" comment="Menu action that shares the current position as a FEN string">ह्या स्थानाला FEN म्हणून पाठवा</string>
   <string name="sharePuzzle" comment="This is shown in the puzzle screen. When pressed, the user can share the puzzle.">ह्या कोडीला पाठवा</string>
   <string name="showComments" comment="Shown in the analysis screen.">दुसऱ्यांचे मत दाखवा</string>
+  <string name="showEngineLines" comment="Analysis/broadcast/study settings switch that toggles engine lines.">डावयंत्राची चाली दाखवा</string>
   <string name="showResult" comment="This is the label of a button in the bottom bar shown when viewing a game from your history. Pressing the button will open a dialog showing the game's result (e.g 'White resigned') and displaying button such as 'new opponent'">निकाल दाखवा</string>
   <string name="somethingWentWrong" comment="This is a generic text to be shown when something unexpected happens, e.g. failing to load data from the server.">काहीतरी चूक झाली.</string>
   <string name="stopShowingThreat" comment="This disables the 'Show Treat' mode in analysis.">धोका दाखवणे थांबवा</string>

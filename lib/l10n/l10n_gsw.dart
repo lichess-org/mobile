@@ -74,7 +74,7 @@ class AppLocalizationsGsw extends AppLocalizations {
   String get mobileClearButton => 'Lösche';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Züg lösche';
 
   @override
   String get mobileCodeExpiresMessage => 'De Code funzt nu 5 Minute und cha nu eimal benutzt werde.';
@@ -282,7 +282,7 @@ class AppLocalizationsGsw extends AppLocalizations {
   String get mobilePracticeMode => 'Üebigs Modus';
 
   @override
-  String get mobilePrefMagnifyDraggedPiece => 'Vegrösserig vu de zogene Figur';
+  String get mobilePrefMagnifyDraggedPiece => 'Zogeni Figur grösser';
 
   @override
   String get mobilePreviousPage => 'Vorher';
@@ -354,7 +354,7 @@ class AppLocalizationsGsw extends AppLocalizations {
   String get mobileSettingsImmersiveMode => 'Ibettete Modus';
 
   @override
-  String get mobileSettingsImmersiveModeSubtitle => 'UI Syschtem bim Schpille usblände. Benutz die Opzion, wänn d\'Navigationsgeschte am Rand stört. Das gilt für\'s Schpille und au für Puzzle Storm.';
+  String get mobileSettingsImmersiveModeSubtitle => 'UI Syschtem bim Schpille usblände. Benutz das, wänn d\'Navigationsgeschte am Rand störed. Das gilt für\'s Schpille und au für Puzzle Storm.';
 
   @override
   String get mobileSettingsMaterialDifferenceCapturedPieces => 'g\'schlageni Figure';
@@ -1022,6 +1022,12 @@ class AppLocalizationsGsw extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Alli Runde abelade';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Teil die Überträgig mit ere URL';
+
+  @override
+  String get broadcastDownloadPgn => 'PGN abelade';
+
+  @override
   String get broadcastResetRound => 'Die Rundi z\'rugg setze';
 
   @override
@@ -1371,7 +1377,7 @@ class AppLocalizationsGsw extends AppLocalizations {
   String get challengeDeclineRated => 'Bitte schick mir, aschtell vu dem, e Forderig für es g\'wertets Schpil.';
 
   @override
-  String get challengeDeclineCasual => 'Bitte schick mir, aschtell vu dem, e Forderig für es nöd g\'wertets Schpil.';
+  String get challengeDeclineCasual => 'Bitte schick mir, aschtell vu dem, e Forderig für es ung\'wertets Schpil.';
 
   @override
   String get challengeDeclineStandard => 'Ich akzeptiere momentan kei Useforderige für anderi Schpilvariante.';
@@ -2327,7 +2333,7 @@ class AppLocalizationsGsw extends AppLocalizations {
   String get preferencesPieceDestinations => 'Figure Zilfälder (gültigi Züg und Voruszüg)';
 
   @override
-  String get preferencesBoardCoordinates => 'Brätt Koordinate (A - H / 1 - 8)';
+  String get preferencesBoardCoordinates => 'Koordinate (A - H/1 - 8)';
 
   @override
   String get preferencesMoveListWhilePlaying => 'Zugslischte während em Schpil zeige';
@@ -2408,7 +2414,7 @@ class AppLocalizationsGsw extends AppLocalizations {
   String get preferencesInCasualGamesOnly => 'Nur bi nöd g\'wertete Schpil';
 
   @override
-  String get preferencesPromoteToQueenAutomatically => 'Automatischi Umwandlig ine Dame';
+  String get preferencesPromoteToQueenAutomatically => 'Umwandlig zur Dame automatisch';
 
   @override
   String get preferencesExplainPromoteToQueenAutomatically => 'Ctrl Taschte bim Umwandle truckt lah - das deaktiviert churz die automatisch Umwandlig';
@@ -3315,7 +3321,7 @@ class AppLocalizationsGsw extends AppLocalizations {
   String get puzzleThemeMix => 'En gsunde Mix';
 
   @override
-  String get puzzleThemeMixDescription => 'Es bitzli vu allem, me weiss nöd was eim erwartet, drum isch mer uf alles g\'fasst - genau wie bi richtige Schachschpil.';
+  String get puzzleThemeMixDescription => 'Vu allem öppis. Du weisch nöd was dich erwartet, muesch uf alles g\'fasst si! Wie ime richtige Schachschpil.';
 
   @override
   String get puzzleThemePlayerGames => 'Schpiler*ine Schpil';
@@ -5169,9 +5175,6 @@ class AppLocalizationsGsw extends AppLocalizations {
   String get lichessUpdates => 'Lichess Feed';
 
   @override
-  String get allUpdates => 'Alli Aktualisierige';
-
-  @override
   String get contribute => 'Mitmache';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsGsw extends AppLocalizations {
 
   @override
   String get pieceSet => 'Figureart';
+
+  @override
+  String get showLess => 'Zeig weniger';
+
+  @override
+  String get showMore => 'Zeig meh';
 
   @override
   String get embedInYourWebsite => 'I dini Website integriere';
@@ -6993,9 +7002,6 @@ class AppLocalizationsGsw extends AppLocalizations {
 
   @override
   String get studyContributor => 'Mitwürkendi';
-
-  @override
-  String get studyKick => 'Userüere';
 
   @override
   String get studyRemove => 'Entferne';

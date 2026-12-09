@@ -147,9 +147,19 @@ sealed class const User._() with _$User {
     );
   }
 
-  String get initials =>
-      profile?.realName?.split(' ').take(2).map((e) => e[0]).join().toUpperCase() ??
-      username[0].toUpperCase();
+  String get initials => accountInitials(username: username, realName: profile?.realName);
+}
+
+/// The initials shown by the avatar of an account: those of its [realName] if it has one, otherwise
+/// the first letter of its [username].
+String accountInitials({required String username, String? realName}) {
+  final initials = (realName ?? '')
+      .split(' ')
+      .where((word) => word.isNotEmpty)
+      .take(2)
+      .map((word) => word.characters.first)
+      .join();
+  return (initials.isNotEmpty ? initials : username[0]).toUpperCase();
 }
 
 @freezed
