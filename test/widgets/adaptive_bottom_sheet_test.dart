@@ -342,6 +342,22 @@ void main() {
       expect(find.byType(BottomSheet), findsNothing);
     });
 
+    testWidgets(
+      'a pushed screen is dismissed with the sheet when its app bar drags it down',
+      variant: kPlatformVariant,
+      (tester) async {
+        await showSheetWithSecondPage(tester);
+        await pushSecond(tester);
+
+        // The app bar drags the modal sheet itself, which closes it instead of popping the page.
+        await tester.drag(find.text('Second').hitTestable(), const Offset(0, 500));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsNothing);
+        expect(find.text('Next'), findsNothing);
+        expect(find.text('Show'), findsOneWidget);
+      },
+    );
+
     testWidgets('content does not switch while the sheet is opening', (tester) async {
       final ready = ValueNotifier(false);
       addTearDown(ready.dispose);
