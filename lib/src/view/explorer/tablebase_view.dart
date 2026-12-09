@@ -1,26 +1,47 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/account/account_preferences.dart';
-import 'package:lichess_mobile/src/model/common/chess.dart' show Variant;
 import 'package:lichess_mobile/src/model/explorer/tablebase.dart';
 import 'package:lichess_mobile/src/model/explorer/tablebase_repository.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/theme.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
+import 'package:lichess_mobile/src/view/explorer/explorer_request_throttle.dart';
 import 'package:lichess_mobile/src/view/explorer/explorer_view.dart';
 import 'package:lichess_mobile/src/widgets/shimmer.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Displays the tablebase moves of the given position.
+///
+/// Network requests are throttled ([ExplorerRequestThrottle]).
 class const TablebaseView({
   required final Position position,
   final void Function(Move)? onMoveSelected,
   super.key,
-}) extends ConsumerWidget {
+}) extends ConsumerStatefulWidget {
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tablebaseAsync = ref.watch(
-      tablebaseProvider((fen: position.fen, variant: Variant.fromRule(position.rule))),
-    );
+  ConsumerState<TablebaseView> createState() => _TablebaseViewState();
+}
+
+class _TablebaseViewState() extends ConsumerState<TablebaseView> with ExplorerRequestThrottle {
+  /// Last tablebase moves shown, displayed while the next ones are loading. Forgotten when a message
+  /// is shown instead, which would make them unrelated to the shown position.
+  List<Widget>? _lastChildren;
+
+  @override
+  Position positionOf(TablebaseView widget) => widget.position;
+
+  void _onMoveSelected(Move move) {
+    onExplorerMoveSelected();
+    widget.onMoveSelected?.call(move);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final position = widget.position;
+    final tablebaseAsync = isThrottled
+        ? const AsyncLoading<TablebaseEntry?>()
+        : ref.watch(tablebaseProvider(requested));
 
     switch (tablebaseAsync) {
       case AsyncData(:final value):
@@ -28,6 +49,7 @@ class const TablebaseView({
           final message = ref.watch(isDeviceOnlineProvider)
               ? 'Position not in tablebase.'
               : context.l10n.mobileTablebaseOffline;
+          _lastChildren = null;
           return Center(
             child: Padding(padding: const EdgeInsets.all(16.0), child: Text(message)),
           );
@@ -59,7 +81,7 @@ class const TablebaseView({
                   key: Key('$moveKeyPrefix-${moves[index].uci}'),
                   move: moves[index],
                   color: index.isEven ? context.lichessTheme.rowEven : context.lichessTheme.rowOdd,
-                  onMoveSelected: onMoveSelected,
+                  onMoveSelected: widget.onMoveSelected != null ? _onMoveSelected : null,
                   isWinningForWhite: isWinningForWhite,
                   pieceNotation: pieceNotation,
                 );
@@ -139,6 +161,7 @@ class const TablebaseView({
           moveKeyPrefix: 'loss-move',
         );
 
+        _lastChildren = children;
         return _TablebaseListView(isLoading: false, children: children);
 
       case AsyncError(:final error):
@@ -146,6 +169,7 @@ class const TablebaseView({
         final message = ref.watch(isDeviceOnlineProvider)
             ? 'Could not load tablebase data.'
             : context.l10n.mobileTablebaseOffline;
+        _lastChildren = null;
         return Center(
           child: Padding(padding: const EdgeInsets.all(16.0), child: Text(message)),
         );
@@ -153,14 +177,16 @@ class const TablebaseView({
       case _:
         return _TablebaseListView(
           isLoading: true,
-          children: [
-            Shimmer(
-              child: ShimmerLoading(
-                isLoading: true,
-                child: _TablebaseLoadingPlaceholder(position: position),
-              ),
-            ),
-          ],
+          children:
+              _lastChildren ??
+              [
+                Shimmer(
+                  child: ShimmerLoading(
+                    isLoading: true,
+                    child: _TablebaseLoadingPlaceholder(position: position),
+                  ),
+                ),
+              ],
         );
     }
   }
@@ -177,7 +203,7 @@ class const _TablebaseListView({
       child: IgnorePointer(
         ignoring: !isLoading,
         child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 400),
+          duration: const Duration(milliseconds: 150),
           curve: Curves.fastOutSlowIn,
           opacity: isLoading ? 0.20 : 0.0,
           child: ColoredBox(color: brightness == Brightness.dark ? Colors.black : Colors.white),
