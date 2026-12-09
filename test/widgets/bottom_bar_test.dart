@@ -184,6 +184,57 @@ void main() {
     expect(long2.right, lessThanOrEqualTo(tester.getSize(find.byType(BottomBar)).width));
   }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
 
+  testWidgets('iOS: when groups do not fit, their buttons shrink without overflowing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      await makeTestProviderScopeApp(
+        tester,
+        home: PlatformScaffold(
+          body: const SizedBox.expand(),
+          bottomNavigationBar: BottomBar(
+            cupertinoGlass: true,
+            children: [
+              for (final g in [1, 2, 3, 4, 5, 6])
+                BottomBarGroup(
+                  children: [
+                    for (final i in [1, 2])
+                      BottomBarButton(
+                        key: ValueKey('group$g-$i'),
+                        label: 'Button $g-$i',
+                        icon: Icons.menu,
+                        onTap: () {},
+                      ),
+                  ],
+                ),
+              BottomBarGroup(
+                navigation: true,
+                children: [
+                  for (final i in [1, 2])
+                    BottomBarButton(
+                      key: ValueKey('nav$i'),
+                      label: 'Nav $i',
+                      icon: Icons.chevron_right,
+                      onTap: () {},
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byKey(const ValueKey('group1-1'))).width, lessThan(48.0));
+    expect(tester.getSize(find.byKey(const ValueKey('nav1'))).width, lessThan(60.0));
+    expect(
+      tester.getRect(find.byKey(const ValueKey('nav2'))).right,
+      lessThanOrEqualTo(tester.getSize(find.byType(BottomBar)).width),
+    );
+  }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
+
   testWidgets(
     'iOS: a tap in the bar that misses the buttons does nothing, and never reaches the content',
     (tester) async {

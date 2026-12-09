@@ -136,7 +136,11 @@ class _AccountMenuScreenState()
         automaticallyImplyLeading: Theme.of(context).platform == TargetPlatform.iOS,
         actions: [
           if (Theme.of(context).platform != TargetPlatform.iOS)
-            IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: context.l10n.close,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
         ],
       ),
       body: ListView(
@@ -156,7 +160,7 @@ class _AccountMenuScreenState()
                       AsyncData(:final value) =>
                         value == null
                             ? const Icon(Icons.account_circle_outlined, size: 30)
-                            : AccountAvatar(value),
+                            : AccountAvatar(initials: value.initials, flair: value.flair),
                       _ => const Icon(Icons.account_circle_outlined, size: 30),
                     },
                     trailing: AnimatedRotation(
@@ -436,8 +440,9 @@ class const AccountMenuButton({super.key}) extends ConsumerWidget {
                 )
               : null,
           // No tooltip when signed in: it would take the long press, which opens the menu. The
-          // username is the semantics label instead.
-          tooltip: value == null ? context.l10n.signIn : null,
+          // username is the semantics label instead. Not "Sign in" when signed out: the account
+          // menu has a sign in button with that label, and Android flags the duplicate.
+          tooltip: value == null ? context.l10n.mobileAccount : null,
           icon: value == null
               ? Icon(
                   Icons.account_circle_outlined,
@@ -446,7 +451,8 @@ class const AccountMenuButton({super.key}) extends ConsumerWidget {
               : Semantics(
                   label: value.username,
                   child: AccountAvatar(
-                    value,
+                    initials: value.initials,
+                    flair: value.flair,
                     radius: isIOS ? _cupertinoAvatarRadius : _materialAnonIconSize / 2 + 1,
                   ),
                 ),
@@ -471,7 +477,7 @@ class const AccountMenuButton({super.key}) extends ConsumerWidget {
           Icons.account_circle_outlined,
           size: isIOS ? _cupertinoAnonIconSize : _materialAnonIconSize,
         ),
-        tooltip: context.l10n.signIn,
+        tooltip: context.l10n.mobileAccount,
         onPressed: openMenu,
       ),
     };
@@ -631,7 +637,7 @@ class const _SwitchAccountTile({
   Widget build(BuildContext context) {
     return ListTile(
       // Icon sized, to line up with the icons of the other menu entries.
-      leading: UserAvatar(account.user, radius: 12),
+      leading: AccountAvatar(initials: account.initials, flair: account.user.flair, radius: 12),
       title: UserFullNameWidget(user: account.user, showFlair: false),
       enabled: enabled,
       onTap: onTap,

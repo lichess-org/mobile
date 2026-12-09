@@ -1022,6 +1022,12 @@ class AppLocalizationsHy extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Բեռնել բոլոր խաղափուլերը';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Հեռացնել այս խաղափուլը';
 
   @override
@@ -5169,9 +5175,6 @@ class AppLocalizationsHy extends AppLocalizations {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'All updates';
-
-  @override
   String get contribute => 'Աջակցել զարգացմանը';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get pieceSet => 'Խաղաքարերի ձևավորումը';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Ստանալ կոդ՝ կայքում տեղադրելու համար';
@@ -6993,9 +7002,6 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get studyContributor => 'Խմբագիր';
-
-  @override
-  String get studyKick => 'Վռնդել';
 
   @override
   String get studyRemove => 'Remove';

@@ -74,7 +74,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get mobileClearButton => 'Tøm';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Fjern alle trekk';
 
   @override
   String get mobileCodeExpiresMessage => 'Koden utløper etter 5 minutter og kan bare brukes én gang.';
@@ -288,7 +288,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get mobilePreviousPage => 'Forrige';
 
   @override
-  String get mobilePuzzleHistoryDescription => 'Review your past puzzle attempts.';
+  String get mobilePuzzleHistoryDescription => 'Se gjennom tidligere forsøk på sjakknøtter.';
 
   @override
   String get mobilePuzzleStormConfirmEndRun => 'Vil du avslutte denne runden?';
@@ -465,7 +465,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get mobileTheme => 'Tema';
 
   @override
-  String get mobileToBeAnnounced => 'To be announced';
+  String get mobileToBeAnnounced => 'Kunngjøres senere';
 
   @override
   String get mobileTooManyLoginAttempts => 'For mange forsøk. Prøv igjen senere.';
@@ -800,10 +800,10 @@ class AppLocalizationsNb extends AppLocalizations {
   String get arenaNewTeamBattle => 'Ny lagkamp';
 
   @override
-  String get arenaStartDate => 'Start date';
+  String get arenaStartDate => 'Startdato';
 
   @override
-  String get arenaEntryConditions => 'Entry conditions';
+  String get arenaEntryConditions => 'Vilkår for deltakelse';
 
   @override
   String get arenaCustomStartDate => 'Egendefinert startdato';
@@ -916,11 +916,11 @@ class AppLocalizationsNb extends AppLocalizations {
   String get arenaLeaguesAndStreamerBattles => 'Ligaer og strømmerkamper';
 
   @override
-  String get arenaAllowBotAccounts => 'Allow bot accounts';
+  String get arenaAllowBotAccounts => 'Tillat botkontoer';
 
   @override
   String arenaAllowBotAccountsDescription(String param) {
-    return 'Let <a href=\'$param\' target=\'_blank\'>bots</a> join the tournament and play with their engines. This often repels human players.';
+    return 'La <a href=\'$param\' target=\'_blank\'>boter</a> delta i turneringen og spille med sjakkmotorene sine. Dette får ofte menneskelige spillere til å la være å delta.';
   }
 
   @override
@@ -1020,6 +1020,12 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Last ned alle rundene';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Del lenken til sendingen';
+
+  @override
+  String get broadcastDownloadPgn => 'Last ned PGN';
 
   @override
   String get broadcastResetRound => 'Nullstill denne runden';
@@ -1283,7 +1289,7 @@ class AppLocalizationsNb extends AppLocalizations {
   }
 
   @override
-  String get broadcastMentionPositionInChat => 'Mention this position in chat';
+  String get broadcastMentionPositionInChat => 'Vis til denne stillingen i chatten';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2411,7 +2417,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get preferencesPromoteToQueenAutomatically => 'Forvandle til dronning automatisk';
 
   @override
-  String get preferencesExplainPromoteToQueenAutomatically => 'Hold the ctrl key while promoting to temporarily disable auto-promotion';
+  String get preferencesExplainPromoteToQueenAutomatically => 'Hold Ctrl-tasten nede når du forvandler en bonde, for å slå av automatisk forvandling midlertidig';
 
   @override
   String get preferencesWhenPremoving => 'Ved bruk av førtrekk';
@@ -4420,7 +4426,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get orUploadPgnFile => 'Eller last opp en PGN-fil';
 
   @override
-  String get selectImage => 'Select image';
+  String get selectImage => 'Velg bilde';
 
   @override
   String get continueFromHere => 'Fortsett herfra';
@@ -4597,7 +4603,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get resume => 'Fortsett';
 
   @override
-  String get stop => 'Stop';
+  String get stop => 'Stopp';
 
   @override
   String get youArePlaying => 'Du spiller!';
@@ -5166,10 +5172,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get really => 'virkelig';
 
   @override
-  String get lichessUpdates => 'Lichess feed';
-
-  @override
-  String get allUpdates => 'All updates';
+  String get lichessUpdates => 'Nyhetsstrøm fra Lichess';
 
   @override
   String get contribute => 'Bidra';
@@ -5626,6 +5629,12 @@ class AppLocalizationsNb extends AppLocalizations {
   String get pieceSet => 'Brikkesett';
 
   @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
   String get embedInYourWebsite => 'Bygg inn på nettstedet ditt';
 
   @override
@@ -6071,10 +6080,10 @@ class AppLocalizationsNb extends AppLocalizations {
   String get minimumRatedGames => 'Minimum ratede partier';
 
   @override
-  String get minimumAccountAge => 'Minimum account age';
+  String get minimumAccountAge => 'Minste kontoalder';
 
   @override
-  String get titledPlayersBypassRestriction => 'Titled players bypass this restriction.';
+  String get titledPlayersBypassRestriction => 'Spillere med sjakktittel er unntatt fra dette kravet.';
 
   @override
   String get minimumRating => 'Minimum rating';
@@ -6250,7 +6259,7 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String searchInX(String param) {
-    return 'Search in \"$param\"';
+    return 'Søk i «$param»';
   }
 
   @override
@@ -6995,10 +7004,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get studyContributor => 'Bidragsyter';
 
   @override
-  String get studyKick => 'Kast ut';
-
-  @override
-  String get studyRemove => 'Remove';
+  String get studyRemove => 'Fjern';
 
   @override
   String get studyLeaveTheStudy => 'Forlat studien';
@@ -7496,10 +7502,10 @@ class AppLocalizationsNb extends AppLocalizations {
   String get studyAnalyzeOnYourDevice => 'Analyser på enheten din';
 
   @override
-  String get studySearchChapters => 'Search chapters';
+  String get studySearchChapters => 'Søk i kapitler';
 
   @override
-  String get studySearchGames => 'Search games';
+  String get studySearchGames => 'Søk i partier';
 
   @override
   String studyNbChapters(int count) {
@@ -7539,8 +7545,8 @@ class AppLocalizationsNb extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Paste games as PGN text here. For each game, a new chapter is created. The study can have up to $count chapters.',
-      one: 'Paste your PGN text here, up to $count game.',
+      other: 'Lim inn partier som PGN-tekst her. Hvert parti blir et nytt kapittel. Studien kan ha opptil $count kapitler.',
+      one: 'Lim inn opptil $count parti som PGN-tekst her.',
     );
     return '$_temp0';
   }

@@ -28,12 +28,16 @@ SocketClient makeTestSocketClient({
   WebSocketChannelFactory fakeChannelFactory = defaultFakeWebSocketChannelFactory,
   int? version,
   VoidCallback? onEventGapFailure,
+  String Function()? resolveHost,
+  void Function(String host)? onHostFailure,
 }) {
   final client = SocketClient(
     defaultSocketUri,
     version: version,
     channelFactory: fakeChannelFactory,
     onEventGapFailure: onEventGapFailure,
+    resolveHost: resolveHost ?? () => 'socket.test',
+    onHostFailure: onHostFailure,
     getSession: () => null,
     sri: 'testSri',
     packageInfo: PackageInfo(
@@ -63,6 +67,33 @@ SocketClient makeTestSocketClient({
 
 void main() {
   TestLichessBinding.ensureInitialized();
+
+  group('lichessWSUri', () {
+    test('builds a secure URI for a host without a port', () {
+      expect(
+        lichessWSUri('/socket/v5', host: 'socket1.lichess.org').toString(),
+        'wss://socket1.lichess.org/socket/v5',
+      );
+    });
+
+    test('keeps the port of a host', () {
+      expect(
+        lichessWSUri('/socket/v5', host: 'localhost:8080').toString(),
+        'ws://localhost:8080/socket/v5',
+      );
+      expect(
+        lichessWSUri('/socket/v5', host: 'socket.example.org:8443').toString(),
+        'wss://socket.example.org:8443/socket/v5',
+      );
+    });
+
+    test('builds an unsecure URI for a local host without a port', () {
+      expect(
+        lichessWSUri('/socket/v5', host: '192.168.1.10').toString(),
+        'ws://192.168.1.10/socket/v5',
+      );
+    });
+  });
 
   group('SocketClient', () {
     test('handles ping/pong', () async {
@@ -113,6 +144,175 @@ void main() {
       expect(socketClient.nbConnectionSuccess, 1);
 
       socketClient.close();
+    });
+
+    test('reports the host of each failed connection, and connects to the host resolved', () {
+      final hosts = ['socket1.test', 'socket2.test'];
+      var hostIndex = 0;
+      final failedHosts = <String>[];
+      final connectedHosts = <String>[];
+      FakeWebSocketChannel? channel;
+      final fakeChannelFactory = FakeWebSocketChannelFactory((uri) {
+        connectedHosts.add(uri.host);
+        if (connectedHosts.length == 1) throw const SocketException('Connection failed');
+        // The third connection opens, but never answers a ping.
+        return channel = FakeWebSocketChannel(uri)..shouldSendPong = connectedHosts.length < 3;
+      });
+
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: fakeChannelFactory,
+          resolveHost: () => hosts[hostIndex],
+          onHostFailure: (host) {
+            failedHosts.add(host);
+            hostIndex = (hostIndex + 1) % hosts.length;
+          },
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 150));
+
+        expect(failedHosts, ['socket1.test']);
+        expect(socketClient.isConnected, isTrue);
+        expect(connectedHosts, ['socket1.test', 'socket2.test']);
+
+        // A connection that answered pings and is then closed, by a server restart say, is no
+        // sign that its host is broken.
+        channel!.closeFromServer();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(failedHosts, ['socket1.test']);
+        expect(connectedHosts, ['socket1.test', 'socket2.test', 'socket2.test']);
+
+        // One broken before it answered a ping is.
+        channel!.breakFromServer();
+        async.elapse(const Duration(milliseconds: 1));
+        expect(failedHosts, ['socket1.test', 'socket2.test']);
+
+        socketClient.close();
+        async.flushTimers();
+      });
+    });
+
+    test('a connection dart:io reports broken before it answered a ping reports its host', () {
+      var attempts = 0;
+      final failedHosts = <String>[];
+      final channels = <FakeWebSocketChannel>[];
+      final fakeChannelFactory = FakeWebSocketChannelFactory((uri) {
+        attempts++;
+        // Closed before the host answered the upgrade, as a middlebox blocking it may do.
+        if (attempts == 1) throw const HttpException('Connection closed before full header');
+        final channel = FakeWebSocketChannel(uri)..shouldSendPong = attempts == 4;
+        channels.add(channel);
+        return channel;
+      });
+
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: fakeChannelFactory,
+          onHostFailure: failedHosts.add,
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(failedHosts, hasLength(1));
+
+        channels.last.breakFromServer();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(failedHosts, hasLength(2));
+
+        channels.last.breakFromServer(WebSocketStatus.protocolError);
+        async.elapse(const Duration(milliseconds: 150));
+        expect(failedHosts, hasLength(3));
+
+        // Once the connection answered pings, a break is no sign that its host is broken.
+        expect(socketClient.isConnected, isTrue);
+        channels.last.breakFromServer();
+        async.elapse(const Duration(milliseconds: 1));
+        expect(failedHosts, hasLength(3));
+
+        socketClient.close();
+        async.flushTimers();
+      });
+    });
+
+    test('a frame that cannot be decoded is no sign that its host is broken', () {
+      final failedHosts = <String>[];
+      FakeWebSocketChannel? channel;
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: FakeWebSocketChannelFactory(
+            (uri) => channel = FakeWebSocketChannel(uri)..shouldSendPong = false,
+          ),
+          onHostFailure: failedHosts.add,
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 10));
+
+        // What the stream carries when a frame the host sent fails to decode.
+        channel!.closeFromServer(const FormatException('Unexpected character'));
+        async.elapse(const Duration(milliseconds: 1));
+
+        expect(failedHosts, isEmpty);
+
+        socketClient.close();
+        async.flushTimers();
+      });
+    });
+
+    test('a host that answers is not reported, whatever it answers', () {
+      var attempts = 0;
+      final failedHosts = <String>[];
+      FakeWebSocketChannel? channel;
+      final fakeChannelFactory = FakeWebSocketChannelFactory((uri) {
+        attempts++;
+        // An upgrade the host refuses: a route it doesn't know, a rate limit.
+        if (attempts == 1) {
+          throw const WebSocketException('Connection was not upgraded to websocket');
+        }
+        return channel = FakeWebSocketChannel(uri)..shouldSendPong = false;
+      });
+
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: fakeChannelFactory,
+          onHostFailure: failedHosts.add,
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(attempts, 2);
+
+        // A connection the host closes before it answered a ping.
+        channel!.closeFromServer();
+        async.elapse(const Duration(milliseconds: 1));
+
+        expect(failedHosts, isEmpty);
+
+        socketClient.close();
+        async.flushTimers();
+      });
+    });
+
+    test('a connection that answered pings and then times out does not report its host', () {
+      FakeWebSocketChannel? channel;
+      final failedHosts = <String>[];
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: FakeWebSocketChannelFactory(
+            (uri) => channel = FakeWebSocketChannel(uri),
+          ),
+          onHostFailure: failedHosts.add,
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(socketClient.isConnected, isTrue);
+
+        // The device moved to another network: the connection answers nothing any more.
+        channel!.shouldSendPong = false;
+        async.elapse(const Duration(milliseconds: 300));
+
+        expect(failedHosts, isEmpty);
+
+        socketClient.close();
+        async.flushTimers();
+      });
     });
 
     test('logs a connection failure at the level its cause deserves', () async {

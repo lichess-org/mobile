@@ -21,6 +21,7 @@
   <string name="chessEngine" comment="Chess engine settings screen title.">Şaxmat dvigateli</string>
   <string name="chooseCustomBackground" comment="Theme settings entry that opens the custom background picker.">Maxsus orqa fon tanlaş</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">Tozalaş</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">Yurişlarni tozalaş</string>
   <string name="codeExpiresMessage" comment="Shown below the login code field in the email sign in flow.">Kodning amal qiliş muddati 5 daqiqadan söng tugaydi va undan faqat bir marta foydalaniş mumkin.</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">Kod</string>
   <string name="codeLengthMessage" comment="Validation error when the entered login code has the wrong length. %s is the expected length, e.g. 6.">Kod %s ta belgidan iborat.</string>

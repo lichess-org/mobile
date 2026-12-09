@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/account/account_repository.dart';
 import 'package:lichess_mobile/src/model/analysis/analysis_controller.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
+import 'package:lichess_mobile/src/model/board_editor/board_vision.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/message/message_repository.dart';
@@ -16,6 +17,7 @@ import 'package:lichess_mobile/src/view/account/account_menu.dart';
 import 'package:lichess_mobile/src/view/account/profile_screen.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_screen.dart';
 import 'package:lichess_mobile/src/view/board_editor/board_editor_screen.dart';
+import 'package:lichess_mobile/src/view/board_editor/board_from_image.dart';
 import 'package:lichess_mobile/src/view/clock/clock_tool_screen.dart';
 import 'package:lichess_mobile/src/view/explorer/opening_explorer_screen.dart';
 import 'package:lichess_mobile/src/view/message/contacts_screen.dart';
@@ -134,6 +136,31 @@ class const _Body() extends ConsumerWidget {
                     initialOrientation: null,
                   )),
                 ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.document_scanner_outlined),
+                trailing: Theme.of(context).platform == TargetPlatform.iOS
+                    ? const CupertinoListTileChevron()
+                    : null,
+                title: const Text('Scan a board'),
+                onTap: () async {
+                  // The reader is only kept for the scan, so that its model does not stay in memory
+                  // for as long as this tab lives.
+                  final readerSubscription = ref.listenManual(boardReaderProvider, (_, _) {});
+                  try {
+                    final board = await showBoardFromImageSheet(context, readerSubscription.read());
+                    if (board == null || !context.mounted) return;
+                    Navigator.of(context).pushHidingTabBar(
+                      BoardEditorScreen.buildRoute((
+                        initialVariant: Variant.standard,
+                        initialFen: '${board.placement} w KQkq - 0 1',
+                        initialOrientation: board.orientation,
+                      )),
+                    );
+                  } finally {
+                    readerSubscription.close();
+                  }
+                },
               ),
               ListTile(
                 leading: const Icon(Icons.alarm_outlined),

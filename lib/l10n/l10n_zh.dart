@@ -74,7 +74,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileClearButton => '清空';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => '清空着法记录';
 
   @override
   String get mobileCodeExpiresMessage => '验证码 5 分钟后过期，且只能使用一次。';
@@ -1000,6 +1000,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => '下载所有轮次';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => '通过 URL 分享转播';
+
+  @override
+  String get broadcastDownloadPgn => '下载 PGN';
 
   @override
   String get broadcastResetRound => '重置此轮次';
@@ -5141,9 +5147,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lichessUpdates => 'Lichess 动态';
 
   @override
-  String get allUpdates => '全部动态';
-
-  @override
   String get contribute => '协助我们';
 
   @override
@@ -5596,6 +5599,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pieceSet => '棋子样式';
+
+  @override
+  String get showLess => '收起';
+
+  @override
+  String get showMore => '展开';
 
   @override
   String get embedInYourWebsite => '嵌入到您的网站';
@@ -6922,9 +6931,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get studyContributor => '贡献者';
-
-  @override
-  String get studyKick => '踢出';
 
   @override
   String get studyRemove => '移除';
@@ -13830,9 +13836,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get studyContributor => '共同研究者';
-
-  @override
-  String get studyKick => '踢出';
 
   @override
   String get studyLeaveTheStudy => '退出研究';

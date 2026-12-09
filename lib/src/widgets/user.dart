@@ -335,11 +335,17 @@ class _UserAvatarState() extends ConsumerState<UserAvatar> {
   }
 }
 
-/// The avatar of the signed in user's account, as shown by the account button.
+/// The avatar of an account the user is signed in to, as shown by the account button and the
+/// account switcher.
 ///
-/// Shows the account flair if available, otherwise the account initials.
-class const AccountAvatar(final User account, {final double radius = 20.0, super.key})
-    extends ConsumerStatefulWidget {
+/// Shows the account [flair] if available, otherwise the account [initials] (see
+/// [accountInitials]).
+class const AccountAvatar({
+  required final String initials,
+  final String? flair,
+  final double radius = 20.0,
+  super.key,
+}) extends ConsumerStatefulWidget {
   @override
   ConsumerState<AccountAvatar> createState() => _AccountAvatarState();
 }
@@ -348,9 +354,15 @@ class _AccountAvatarState() extends ConsumerState<AccountAvatar> {
   bool _errorLoadingFlair = false;
 
   @override
+  void didUpdateWidget(AccountAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.flair != widget.flair) _errorLoadingFlair = false;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final client = ref.watch(imageClientProvider);
-    final flair = widget.account.flair;
+    final flair = widget.flair;
     final showFlair = flair != null && !_errorLoadingFlair;
 
     return CircleAvatar(
@@ -360,7 +372,7 @@ class _AccountAvatarState() extends ConsumerState<AccountAvatar> {
           ? (_, _) => setState(() => _errorLoadingFlair = true)
           : null,
       backgroundColor: showFlair ? ColorScheme.of(context).surfaceContainer : null,
-      child: showFlair ? null : Text(widget.account.initials),
+      child: showFlair ? null : Text(widget.initials),
     );
   }
 }

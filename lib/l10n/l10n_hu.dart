@@ -1022,6 +1022,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Összes játszma letöltése';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'A forduló újrakezdése';
 
   @override
@@ -5169,9 +5175,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'All updates';
-
-  @override
   String get contribute => 'Hozzájárul';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get pieceSet => 'Figurakészlet';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Beágyazás weboldalba';
@@ -6993,9 +7002,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get studyContributor => 'Szerkesztő';
-
-  @override
-  String get studyKick => 'Eltávolítás';
 
   @override
   String get studyRemove => 'Remove';

@@ -1022,6 +1022,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Download all rounds';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Reset this round';
 
   @override
@@ -5167,9 +5173,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'All updates';
-
-  @override
   String get contribute => 'Contribute';
 
   @override
@@ -5622,6 +5625,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pieceSet => 'Piece set';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Embed in your website';
@@ -6993,9 +7002,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studyContributor => 'Contributor';
 
   @override
-  String get studyKick => 'Kick';
-
-  @override
   String get studyRemove => 'Remove';
 
   @override
@@ -7894,6 +7900,9 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
 
   @override
   String get mobileClearButton => 'Clear';
+
+  @override
+  String get mobileClearMoves => 'Clear moves';
 
   @override
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
@@ -8839,6 +8848,12 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
 
   @override
   String get broadcastDownloadAllRounds => 'Download all rounds';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
 
   @override
   String get broadcastResetRound => 'Reset this round';
@@ -12988,9 +13003,6 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'All updates';
-
-  @override
   String get contribute => 'Contribute';
 
   @override
@@ -13443,6 +13455,12 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
 
   @override
   String get pieceSet => 'Piece set';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Embed in your website';
@@ -14812,9 +14830,6 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
 
   @override
   String get studyContributor => 'Contributor';
-
-  @override
-  String get studyKick => 'Kick';
 
   @override
   String get studyRemove => 'Remove';

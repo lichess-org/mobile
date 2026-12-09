@@ -74,7 +74,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get mobileClearButton => 'Resetare';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Șterge mutările';
 
   @override
   String get mobileCodeExpiresMessage => 'Codul expiră după 5 minute și poate fi folosit o singură dată.';
@@ -1040,6 +1040,12 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Descarcă toate rundele';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Distribuie această transmisiune prin URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Descarcă PGN';
 
   @override
   String get broadcastResetRound => 'Resetează această rundă';
@@ -5197,9 +5203,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get lichessUpdates => 'Noutăți Lichess';
 
   @override
-  String get allUpdates => 'Toate actualizările';
-
-  @override
   String get contribute => 'Contribuie';
 
   @override
@@ -5652,6 +5655,12 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get pieceSet => 'Set de piese';
+
+  @override
+  String get showLess => 'Arată mai puțin';
+
+  @override
+  String get showMore => 'Arată mai mult';
 
   @override
   String get embedInYourWebsite => 'Incorporează în site-ul tău';
@@ -7064,9 +7073,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get studyContributor => 'Contribuitor';
-
-  @override
-  String get studyKick => 'Înlătură';
 
   @override
   String get studyRemove => 'Șterge';

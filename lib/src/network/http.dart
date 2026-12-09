@@ -514,6 +514,9 @@ class LichessClient(final Client _inner, final Ref _ref) implements Client {
   final BaseDeviceInfo _cachedDeviceInfo = _ref.read(preloadedDataProvider).requireValue.deviceInfo;
   final String _cachedSri = _ref.read(preloadedDataProvider).requireValue.sri;
 
+  /// The id of the signed in account, whose token the requests are signed with.
+  UserId? get signedInUserId => _ref.read(authControllerProvider)?.user.id;
+
   @override
   Future<StreamedResponse> send(BaseRequest request) async {
     final authUser = _ref.read(authControllerProvider);
@@ -951,10 +954,11 @@ extension ClientExtension on Client {
       throw ServerException(response.statusCode, '$message.', url, null);
     }
     try {
-      return response.stream.map(utf8.decode).where((e) => e.isNotEmpty && e != '\n').map((e) {
-        final json = jsonDecode(e) as Map<String, dynamic>;
-        return mapper(json);
-      });
+      return response.stream
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .where((e) => e.isNotEmpty)
+          .map((e) => mapper(jsonDecode(e) as Map<String, dynamic>));
     } catch (e, st) {
       _logger.severe('Could not read nd-json object as $T.', e, st);
       throw ClientException('Could not read nd-json object as $T: $e', url);

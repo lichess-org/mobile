@@ -1022,6 +1022,12 @@ class AppLocalizationsAf extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Laai al die rondes af';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Herstel die ronde';
 
   @override
@@ -5169,9 +5175,6 @@ class AppLocalizationsAf extends AppLocalizations {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'All updates';
-
-  @override
   String get contribute => 'Dra by';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsAf extends AppLocalizations {
 
   @override
   String get pieceSet => 'Stuk stel';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Embed in jou webwerf';
@@ -6993,9 +7002,6 @@ class AppLocalizationsAf extends AppLocalizations {
 
   @override
   String get studyContributor => 'Bydraer';
-
-  @override
-  String get studyKick => 'Verwyder';
 
   @override
   String get studyRemove => 'Remove';

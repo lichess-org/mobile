@@ -66,48 +66,51 @@ class const AcplChart({required final AcplChartParams params, super.key}) extend
                 params.onJumpToNode(index);
               }
 
-              return GestureDetector(
-                behavior: .opaque,
-                onTapUp: (details) => jumpToOffset(details.localPosition),
-                onHorizontalDragUpdate: (details) => jumpToOffset(details.localPosition),
-                child: LineChart(
-                  LineChartData(
-                    lineTouchData: const LineTouchData(enabled: false),
-                    minY: -1.0,
-                    maxY: 1.0,
-                    lineBarsData: [
-                      LineChartBarData(
-                        spots: spots,
-                        isCurved: false,
-                        barWidth: 1,
-                        color: mainLineColor.withValues(alpha: 0.7),
-                        aboveBarData: BarAreaData(
-                          show: true,
-                          color: aboveLineColor,
-                          applyCutOffY: true,
-                        ),
-                        belowBarData: BarAreaData(
-                          show: true,
-                          color: belowLineColor,
-                          applyCutOffY: true,
-                        ),
-                        dotData: const FlDotData(show: false),
-                      ),
-                    ],
-                    extraLinesData: ExtraLinesData(
-                      verticalLines: [
-                        if (params.isOnMainline)
-                          VerticalLine(
-                            x: (params.currentNodePly - 1 - params.rootPly).toDouble(),
-                            color: mainLineColor,
-                            strokeWidth: 1.0,
+              return Semantics(
+                label: context.l10n.advantage,
+                child: GestureDetector(
+                  behavior: .opaque,
+                  onTapUp: (details) => jumpToOffset(details.localPosition),
+                  onHorizontalDragUpdate: (details) => jumpToOffset(details.localPosition),
+                  child: LineChart(
+                    LineChartData(
+                      lineTouchData: const LineTouchData(enabled: false),
+                      minY: -1.0,
+                      maxY: 1.0,
+                      lineBarsData: [
+                        LineChartBarData(
+                          spots: spots,
+                          isCurved: false,
+                          barWidth: 1,
+                          color: mainLineColor.withValues(alpha: 0.7),
+                          aboveBarData: BarAreaData(
+                            show: true,
+                            color: aboveLineColor,
+                            applyCutOffY: true,
                           ),
-                        ...divisionLines,
+                          belowBarData: BarAreaData(
+                            show: true,
+                            color: belowLineColor,
+                            applyCutOffY: true,
+                          ),
+                          dotData: const FlDotData(show: false),
+                        ),
                       ],
+                      extraLinesData: ExtraLinesData(
+                        verticalLines: [
+                          if (params.isOnMainline)
+                            VerticalLine(
+                              x: (params.currentNodePly - 1 - params.rootPly).toDouble(),
+                              color: mainLineColor,
+                              strokeWidth: 1.0,
+                            ),
+                          ...divisionLines,
+                        ],
+                      ),
+                      gridData: const FlGridData(show: false),
+                      borderData: FlBorderData(show: false),
+                      titlesData: const FlTitlesData(show: false),
                     ),
-                    gridData: const FlGridData(show: false),
-                    borderData: FlBorderData(show: false),
-                    titlesData: const FlTitlesData(show: false),
                   ),
                 ),
               );
