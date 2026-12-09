@@ -31,10 +31,21 @@ class MaterialScreenRoute<T extends Object?>({
   @override
   Duration get transitionDuration => overrideTransitionDuration ?? super.transitionDuration;
 
-  // A covered tab can still have a current route that would claim the back gesture.
+  // A route in a nested navigator stays current when its navigator is hidden: when a route is
+  // pushed over the whole navigator (e.g. a dialog on the root navigator), or when the navigator is
+  // in an inactive tab. Every current route claims the predictive back gesture and is popped when
+  // it commits, so a hidden one must not claim it.
   @override
-  bool get popGestureEnabled =>
-      super.popGestureEnabled && ModalRoute.isCurrentOf(navigator!.context) != false;
+  bool get popGestureEnabled {
+    if (!super.popGestureEnabled) return false;
+    final navigatorContext = navigator?.context;
+    if (navigatorContext == null) return true;
+    // Inactive tabs are wrapped in a disabled TickerMode. This lookup does not subscribe.
+    if (!TickerMode.getValuesNotifier(navigatorContext).value.enabled) return false;
+    // This lookup subscribes the navigator, which rebuilds when the route above it gains or loses
+    // its top spot: cheap, as its overlay keeps its entries.
+    return ModalRoute.isCurrentOf(navigatorContext) ?? true;
+  }
 }
 
 /// Builds a new route for the [screen].
