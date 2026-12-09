@@ -108,7 +108,8 @@ abstract class ExecmemRestriction() {
         -1,
         0,
       );
-      if (mapping.address == -1) return true;
+      final mapFailed = sizeOf<IntPtr>() == 4 ? 0xFFFFFFFF : -1;
+      if (mapping.address == mapFailed) return true;
       munmap(mapping, probeLength);
       return false;
     } catch (_) {
