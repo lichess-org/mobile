@@ -152,6 +152,7 @@ class _ParentalPinDialogState() extends ConsumerState<ParentalPinDialog> {
               style: const TextStyle(fontSize: 24, letterSpacing: 16),
               decoration: InputDecoration(counterText: '', errorText: _error, errorMaxLines: 3),
               onChanged: _onChanged,
+              onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             ),
           ),
         ],
