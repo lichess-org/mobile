@@ -8,6 +8,7 @@ import 'package:lichess_mobile/src/model/explorer/opening_explorer_repository.da
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/theme.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
+import 'package:lichess_mobile/src/view/explorer/explorer_request_throttle.dart';
 import 'package:lichess_mobile/src/view/explorer/opening_explorer_widgets.dart';
 import 'package:lichess_mobile/src/widgets/shimmer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +20,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// This widget is meant to be embedded in the analysis, broadcast, and study screens.
 ///
-/// Network requests are debounced and cached to avoid unnecessary requests.
+/// Network requests are throttled ([ExplorerRequestThrottle]).
 class const OpeningExplorerView({
   required final Side pov,
   required final Position position,
@@ -34,23 +35,28 @@ class const OpeningExplorerView({
   ConsumerState<OpeningExplorerView> createState() => _OpeningExplorerState();
 }
 
-class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
+class _OpeningExplorerState()
+    extends ConsumerState<OpeningExplorerView>
+    with ExplorerRequestThrottle {
   // Variant is part of the key because the same FEN string can be queried
   // against different explorer datasets.
   final Map<({String fen, Variant variant, OpeningExplorerPrefs prefs}), OpeningExplorerEntry>
   cache = {};
 
-  /// Last explorer content that was successfully loaded. This is used to
-  /// display a loading indicator while the new content is being fetched.
+  /// Last explorer content shown, displayed under a loading indicator while the new content is
+  /// being fetched.
   List<Widget>? lastExplorerWidgets;
 
   @override
-  Widget build(BuildContext context) {
-    final isLoggedIn = ref.watch(isLoggedInProvider);
-    if (!isLoggedIn) {
-      return Center(child: Text(context.l10n.youNeedAnAccountToDoThat));
-    }
+  Position positionOf(OpeningExplorerView widget) => widget.position;
 
+  void _onExplorerMoveSelected(Move move) {
+    onExplorerMoveSelected();
+    widget.onMoveSelected(move);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     if (widget.position.ply >= 50) {
       return _buildListView(children: [ExplorerMessage(context.l10n.maxDepthReached)]);
     }
@@ -63,22 +69,29 @@ class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
     }
 
     final prefs = ref.watch(openingExplorerPreferencesProvider);
+    final isLoggedIn = ref.watch(isLoggedInProvider);
     final variant = Variant.fromRule(widget.position.rule);
 
-    if (prefs.db == OpeningDatabase.player && prefs.playerDb.username == null) {
+    final db = prefs.effectiveDb(isLoggedIn: isLoggedIn, variant: variant);
+    if (db == null) {
+      return _buildListView(children: [ExplorerMessage(context.l10n.youNeedAnAccountToDoThat)]);
+    }
+    if (db == OpeningDatabase.player && prefs.playerDb.username == null) {
       return _buildListView(
         children: [const ExplorerMessage('Select a Lichess player in the settings.')],
       );
     }
 
     final request = (fen: widget.position.fen, variant: variant);
-    final cacheKey = (fen: widget.position.fen, variant: variant, prefs: prefs);
+    final cacheKey = (fen: widget.position.fen, variant: variant, prefs: prefs.copyWith(db: db));
     final cacheOpeningExplorer = cache[cacheKey];
     final openingExplorerAsync = cacheOpeningExplorer != null
         ? AsyncValue.data((entry: cacheOpeningExplorer, isIndexing: false))
+        : isThrottled
+        ? const AsyncValue<({OpeningExplorerEntry entry, bool isIndexing})?>.loading()
         : ref.watch(openingExplorerProvider(request));
 
-    if (cacheOpeningExplorer == null) {
+    if (cacheOpeningExplorer == null && !isThrottled) {
       ref.listen(openingExplorerProvider(request), (_, curAsync) {
         curAsync.whenData((cur) {
           if (cur != null && !cur.isIndexing) {
@@ -105,7 +118,7 @@ class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
             whiteWins: value.entry.white,
             draws: value.entry.draws,
             blackWins: value.entry.black,
-            onMoveSelected: widget.onMoveSelected,
+            onMoveSelected: _onExplorerMoveSelected,
             isIndexing: value.isIndexing,
           ),
           if (widget.shouldDisplayGames && topGames != null && topGames.isNotEmpty) ...[
@@ -140,8 +153,6 @@ class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
           ],
         ];
 
-        lastExplorerWidgets = children;
-
         return _buildListView(children: children);
       case AsyncError(:final error):
         debugPrint('SEVERE: [OpeningExplorerView] could not load opening explorer data; $error');
@@ -160,7 +171,11 @@ class _OpeningExplorerState() extends ConsumerState<OpeningExplorerView> {
 
   /// Builds the explorer list, always prepending the [OpeningNameHeader] (when
   /// an opening is known) so the opening name stays visible in every state.
+  ///
+  /// Unless [isLoading], the [children] are kept to be shown while the next position loads, whether
+  /// they show data, an error or a message.
   Widget _buildListView({required List<Widget> children, bool isLoading = false}) {
+    if (!isLoading) lastExplorerWidgets = children;
     return _ExplorerListView(
       scrollable: widget.scrollable,
       isLoading: isLoading,
@@ -184,7 +199,7 @@ class const _ExplorerListView({
       child: IgnorePointer(
         ignoring: !isLoading,
         child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 400),
+          duration: const Duration(milliseconds: 150),
           curve: Curves.fastOutSlowIn,
           opacity: isLoading ? 0.20 : 0.0,
           child: ColoredBox(color: brightness == Brightness.dark ? Colors.black : Colors.white),

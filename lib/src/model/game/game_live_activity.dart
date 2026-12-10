@@ -125,8 +125,8 @@ sealed class const GameLiveActivityState._() with _$GameLiveActivityState {
       whiteClock: whiteClock,
       blackClock: blackClock,
       clockAt: now,
-      // Same rule as the game clock: it starts once both players have moved.
-      clockRunning: game.playable && game.clock != null && lastPosition.fullmoves > 1,
+      // Same rule as the game clock, see [PlayableGame.activeClockSide].
+      clockRunning: game.playable && game.clock != null && game.activeClockSide != null,
       claimable: isClaimable(game),
       leftWarningDelay: leftWarningDelayOf(game),
       result: resultOf(game),

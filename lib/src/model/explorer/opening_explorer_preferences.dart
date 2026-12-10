@@ -2,6 +2,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:lichess_mobile/src/model/common/chess.dart' show Variant;
 import 'package:lichess_mobile/src/model/common/speed.dart';
 import 'package:lichess_mobile/src/model/explorer/opening_explorer.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
@@ -119,6 +120,12 @@ sealed class const OpeningExplorerPrefs._() with _$OpeningExplorerPrefs implemen
 
   factory fromJson(Map<String, dynamic> json) {
     return _$OpeningExplorerPrefsFromJson(json);
+  }
+
+  OpeningDatabase? effectiveDb({required bool isLoggedIn, required Variant variant}) {
+    final hasMasters = variant == Variant.standard || variant == Variant.fromPosition;
+    if (!isLoggedIn) return hasMasters ? .master : null;
+    return db == .master && !hasMasters ? .lichess : db;
   }
 }
 

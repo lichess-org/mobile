@@ -35,6 +35,11 @@ const kLichessTablebaseHost = String.fromEnvironment(
   defaultValue: 'tablebase.lichess.org',
 );
 
+const kLichessExternalEngineEndpoint = String.fromEnvironment(
+  'LICHESS_EXTERNAL_ENGINE_ENDPOINT',
+  defaultValue: 'https://engine.lichess.ovh',
+);
+
 const kLichessVapidPublicKey = String.fromEnvironment(
   'LICHESS_VAPID_PUBLIC_KEY',
   defaultValue:
