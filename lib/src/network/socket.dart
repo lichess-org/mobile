@@ -18,6 +18,7 @@ import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/network/cupertino_web_socket.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:lichess_mobile/src/network/ok_http_web_socket.dart';
 import 'package:lichess_mobile/src/network/socket_host.dart';
 import 'package:logging/logging.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -587,8 +588,8 @@ class SocketClient(
 
     _averageLag.value = Duration.zero;
     _startFailing();
-    // Neither dart:io nor [CupertinoWebSocket] lets a broken connection end on an error: they close
-    // it, with [WebSocketStatus.protocolError] when the socket failed, and
+    // Neither dart:io, [CupertinoWebSocket] nor [OkHttpWebSocket] lets a broken connection end on
+    // an error: they close it, with [WebSocketStatus.protocolError] when the socket failed, and
     // [WebSocketStatus.abnormalClosure] when it went away without a close frame. Any other code
     // comes from a close frame the host sent, which says that it is up. So does an [error], which
     // can only come from decoding a frame the host sent.
@@ -1153,11 +1154,12 @@ final webSocketChannelFactoryProvider = Provider<WebSocketChannelFactory>((Ref r
 /// Whether [error] is the network simply not being there.
 ///
 /// These are the exceptions [WebSocketChannelFactory.create] documents that say nothing beyond
-/// that, along with the [CupertinoWebSocketException]s that mean the same. Anything else means the
-/// server answered.
+/// that, along with the [CupertinoWebSocketException]s and [OkHttpWebSocketException]s that mean
+/// the same. Anything else means the server answered.
 bool _isTransportUnavailable(Object error) => switch (error) {
   SocketException() || TimeoutException() => true,
   CupertinoWebSocketException(:final isTransportUnavailable) => isTransportUnavailable,
+  OkHttpWebSocketException(:final isTransportUnavailable) => isTransportUnavailable,
   _ => false,
 };
 
@@ -1166,9 +1168,11 @@ bool _isTransportUnavailable(Object error) => switch (error) {
 ///
 /// An [HttpException] is a connection closed before the host answered the upgrade request, which
 /// is how a middlebox blocking the host may cut it. Unlike a [WebSocketException], for an upgrade
-/// the host refused. On iOS, [CupertinoWebSocketException.isHostFailure] makes the same split.
+/// the host refused. On iOS, [CupertinoWebSocketException.isHostFailure] makes the same split, and
+/// [OkHttpWebSocketException.isHostFailure] on Android.
 bool isSocketHostFailure(Object error) => switch (error) {
   CupertinoWebSocketException(:final isHostFailure) => isHostFailure,
+  OkHttpWebSocketException(:final isHostFailure) => isHostFailure,
   _ => _isTransportUnavailable(error) || error is TlsException || error is HttpException,
 };
 
@@ -1177,18 +1181,24 @@ bool isSocketHostFailure(Object error) => switch (error) {
 /// On by default; `--dart-define=CUPERTINO_WEBSOCKET=false` turns it off, to compare the two.
 const _useCupertinoWebSocket = bool.fromEnvironment('CUPERTINO_WEBSOCKET', defaultValue: true);
 
+/// Whether to open the WebSocket connections with OkHttp on Android rather than with `dart:io`.
+///
+/// On by default; `--dart-define=OKHTTP_WEBSOCKET=false` turns it off, to compare the two.
+const _useOkHttpWebSocket = bool.fromEnvironment('OKHTTP_WEBSOCKET', defaultValue: true);
+
 /// A factory to create a [WebSocketChannel].
 ///
 /// This is useful to be able to mock the [WebSocketChannel] in tests.
 class const WebSocketChannelFactory() {
   /// Creates a [WebSocketChannel] from the given [url].
   ///
-  /// On iOS the connection goes through `NSURLSession` (see [CupertinoWebSocket]), so that it
-  /// follows the system proxy and VPN settings; elsewhere it is a `dart:io` [WebSocket].
+  /// On iOS the connection goes through `NSURLSession` (see [CupertinoWebSocket]), and on Android
+  /// through OkHttp (see [OkHttpWebSocket]), so that it follows the system proxy and VPN settings;
+  /// elsewhere it is a `dart:io` [WebSocket].
   ///
   /// Throws a [TimeoutException] if the connection takes too long.
-  /// Throws a [SocketException] (`dart:io`) or a [CupertinoWebSocketException] (iOS) if the
-  /// connection fails.
+  /// Throws a [SocketException] (`dart:io`), a [CupertinoWebSocketException] (iOS) or an
+  /// [OkHttpWebSocketException] (Android) if the connection fails.
   Future<WebSocketChannel> create(
     String url, {
     Map<String, String> headers = const {},
@@ -1196,6 +1206,15 @@ class const WebSocketChannelFactory() {
   }) async {
     if (_useCupertinoWebSocket && Platform.isIOS) {
       final socket = await CupertinoWebSocket.connect(
+        Uri.parse(url),
+        headers: headers,
+        timeout: timeout,
+      );
+      return AdapterWebSocketChannel(socket);
+    }
+
+    if (_useOkHttpWebSocket && Platform.isAndroid) {
+      final socket = await OkHttpWebSocket.connect(
         Uri.parse(url),
         headers: headers,
         timeout: timeout,
