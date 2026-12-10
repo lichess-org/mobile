@@ -74,6 +74,9 @@ class AppLocalizationsAz extends AppLocalizations {
   String get mobileClearButton => 'Təmizlə';
 
   @override
+  String get mobileClearMoves => 'Clear moves';
+
+  @override
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
 
   @override
@@ -1019,6 +1022,12 @@ class AppLocalizationsAz extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Download all rounds';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Bu turu sıfırla';
 
   @override
@@ -1278,6 +1287,9 @@ class AppLocalizationsAz extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2418,9 +2430,6 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Gediş təsdiqi';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Can be disabled during a game with the board menu';
@@ -4415,6 +4424,9 @@ class AppLocalizationsAz extends AppLocalizations {
   String get orUploadPgnFile => 'Və ya PGN faylı yükləyin';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Buradan davam edin';
 
   @override
@@ -5158,7 +5170,7 @@ class AppLocalizationsAz extends AppLocalizations {
   String get really => 'həqiqətən';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Töhfə ver';
@@ -5613,6 +5625,12 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get pieceSet => 'Fiqur seti';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Saytınıza yerləşdirin';
@@ -6984,9 +7002,6 @@ class AppLocalizationsAz extends AppLocalizations {
   String get studyContributor => 'Töhfə verən';
 
   @override
-  String get studyKick => 'Qov';
-
-  @override
   String get studyRemove => 'Remove';
 
   @override
@@ -7567,6 +7582,12 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => '2 mərhələli təsdiqləmə';
+
+  @override
+  String get tfaAuthenticationCode => 'Kimlik təsdiqləmə kodu';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Kimlik təsdiqləmə koduna baxmaq və kimliyinizi təsdiqləmək üçün cihazınızdakı iki mərhələli kimlik təsdiqləmə tətbiqini açın.';
 
   @override
   String get timeagoJustNow => 'elə indi';

@@ -1,8 +1,10 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/team/team.dart';
 import 'package:lichess_mobile/src/model/team/team_providers.dart';
+import 'package:lichess_mobile/src/service/app_links_service.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
 import 'package:lichess_mobile/src/utils/l10n.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
@@ -12,16 +14,16 @@ import 'package:lichess_mobile/src/widgets/buttons.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/haptic_refresh_indicator.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
+import 'package:lichess_mobile/src/widgets/rich_link_text.dart';
 import 'package:lichess_mobile/src/widgets/team.dart';
 import 'package:lichess_mobile/src/widgets/user.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class const TeamChannelScreen({
   super.key,
   required final TeamId teamId,
   final LightTeam? initialTeam,
-}) extends ConsumerWidget {
+}) extends ConsumerStatefulWidget {
   static Route<dynamic> buildRoute({required TeamId teamId, LightTeam? initialTeam}) {
     return buildScreenRoute(
       screen: TeamChannelScreen(teamId: teamId, initialTeam: initialTeam),
@@ -29,7 +31,35 @@ class const TeamChannelScreen({
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TeamChannelScreen> createState() => _TeamChannelScreenState();
+}
+
+class _TeamChannelScreenState() extends ConsumerState<TeamChannelScreen> {
+  // `ref` can't be used in dispose.
+  late final ProviderContainer _container;
+
+  @override
+  void initState() {
+    super.initState();
+    _container = ProviderScope.containerOf(context, listen: false);
+  }
+
+  @override
+  void dispose() {
+    // Refreshes the unread counts in dispose rather than when the route is popped: in a navigation
+    // sheet, closing the sheet disposes the screen without popping it. After the frame, as the
+    // widget tree is locked during dispose.
+    final container = _container;
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => container.invalidate(teamUpdatesProvider),
+    );
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final teamId = widget.teamId;
+    final initialTeam = widget.initialTeam;
     final stateAsync = ref.watch(teamChannelPaginatorProvider(teamId));
     final currentTeam = stateAsync.value?.currentTeam ?? initialTeam;
     final isSubscribed = stateAsync.value?.isSubscribed;
@@ -219,7 +249,7 @@ class const _TeamUpdateCard({required final TeamUpdateItem item}) extends Consum
               softLineBreak: true,
               onTapLink: (text, url, title) {
                 if (url == null) return;
-                launchUrl(Uri.https('lichess.org').resolve(url));
+                ref.read(appLinksServiceProvider).onLinkifyOpen(context, UrlElement(url));
               },
             ),
           ],

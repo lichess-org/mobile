@@ -74,6 +74,9 @@ class AppLocalizationsMk extends AppLocalizations {
   String get mobileClearButton => 'Исчисти';
 
   @override
+  String get mobileClearMoves => 'Clear moves';
+
+  @override
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
 
   @override
@@ -1019,6 +1022,12 @@ class AppLocalizationsMk extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Download all rounds';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Reset this round';
 
   @override
@@ -1278,6 +1287,9 @@ class AppLocalizationsMk extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2418,9 +2430,6 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Потврда за потегот';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Can be disabled during a game with the board menu';
@@ -4417,6 +4426,9 @@ class AppLocalizationsMk extends AppLocalizations {
   String get orUploadPgnFile => 'Или закачете PGN датотека';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Продолжи од овде';
 
   @override
@@ -5160,7 +5172,7 @@ class AppLocalizationsMk extends AppLocalizations {
   String get really => 'навистина';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Придонес';
@@ -5615,6 +5627,12 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get pieceSet => 'Дизајн на фигурите';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Вгради во твојот сајт';
@@ -6986,9 +7004,6 @@ class AppLocalizationsMk extends AppLocalizations {
   String get studyContributor => 'Contributor';
 
   @override
-  String get studyKick => 'Kick';
-
-  @override
   String get studyRemove => 'Remove';
 
   @override
@@ -7569,6 +7584,12 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'Двофакторна автентикација';
+
+  @override
+  String get tfaAuthenticationCode => 'Код за автентикација';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Отворете ја апликацијата со двофакторна автентикација на вашиот уред, за да го видите вашиот код за автентикација и да го потврдите вашиот идентитет.';
 
   @override
   String get timeagoJustNow => 'тукушто';

@@ -74,6 +74,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mobileClearButton => 'Clear';
 
   @override
+  String get mobileClearMoves => 'Clear moves';
+
+  @override
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
 
   @override
@@ -1019,6 +1022,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Download all rounds';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Reset this round';
 
   @override
@@ -1278,6 +1287,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2418,9 +2430,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Move confirmation';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Can be disabled during a game with the board menu';
@@ -4415,6 +4424,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orUploadPgnFile => 'Or upload a PGN file';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Continue from here';
 
   @override
@@ -5158,7 +5170,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get really => 'really';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Contribute';
@@ -5613,6 +5625,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pieceSet => 'Piece set';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Embed in your website';
@@ -6984,9 +7002,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studyContributor => 'Contributor';
 
   @override
-  String get studyKick => 'Kick';
-
-  @override
   String get studyRemove => 'Remove';
 
   @override
@@ -7569,6 +7584,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tfaTwoFactorAuth => 'Two-factor authentication';
 
   @override
+  String get tfaAuthenticationCode => 'Authentication code';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Open the two-factor authentication app on your device to view your authentication code and verify your identity.';
+
+  @override
   String get timeagoJustNow => 'just now';
 
   @override
@@ -7879,6 +7900,9 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
 
   @override
   String get mobileClearButton => 'Clear';
+
+  @override
+  String get mobileClearMoves => 'Clear moves';
 
   @override
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
@@ -8826,6 +8850,12 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
   String get broadcastDownloadAllRounds => 'Download all rounds';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Reset this round';
 
   @override
@@ -9085,6 +9115,9 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -10225,9 +10258,6 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
 
   @override
   String get preferencesMoveConfirmation => 'Move confirmation';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Can be disabled during a game with the board menu';
@@ -12224,6 +12254,9 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
   String get orUploadPgnFile => 'Or upload a PGN file';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Continue from here';
 
   @override
@@ -12556,7 +12589,7 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
   String get featuredBots => 'Featured bots';
 
   @override
-  String get tryPlayingTheseInnovativeChessEngines => 'Try playing these innovative chess engines! They are our favourites.';
+  String get tryPlayingTheseInnovativeChessEngines => 'Try playing these innovative chess engines! They are our favorites.';
 
   @override
   String get communityBots => 'Community bots';
@@ -12967,7 +13000,7 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
   String get really => 'really';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Contribute';
@@ -13422,6 +13455,12 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
 
   @override
   String get pieceSet => 'Piece set';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Embed in your website';
@@ -14793,9 +14832,6 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
   String get studyContributor => 'Contributor';
 
   @override
-  String get studyKick => 'Kick';
-
-  @override
   String get studyRemove => 'Remove';
 
   @override
@@ -15376,6 +15412,12 @@ class AppLocalizationsEnUs extends AppLocalizationsEn {
 
   @override
   String get tfaTwoFactorAuth => 'Two-factor authentication';
+
+  @override
+  String get tfaAuthenticationCode => 'Authentication code';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Open the two-factor authentication app on your device to view your authentication code and verify your identity.';
 
   @override
   String get timeagoJustNow => 'just now';

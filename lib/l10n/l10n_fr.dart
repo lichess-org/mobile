@@ -9,7 +9,7 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get mobileAcceptDraw => 'Accepter la nulle?';
+  String get mobileAcceptDraw => 'Accepter la nulle ?';
 
   @override
   String get mobileAccount => 'Compte';
@@ -33,14 +33,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mobileAppLogs => 'Entrées de journal de l\'appli';
 
   @override
-  String get mobileAmoledBlack => 'Noir Amoled';
+  String get mobileAmoledBlack => 'Noir AMOLED';
 
   @override
   String get mobileAreYouSure => 'Êtes-vous sûr ?';
 
   @override
   String mobileAreYouSureDownloadNnue(String param) {
-    return 'Êtes-vous sûr de vouloir télécharger le fichier NNUE ($param)?';
+    return 'Êtes-vous sûr de vouloir télécharger le fichier NNUE ($param) ?';
   }
 
   @override
@@ -74,6 +74,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mobileClearButton => 'Effacer';
 
   @override
+  String get mobileClearMoves => 'Supprimer les coups';
+
+  @override
   String get mobileCodeExpiresMessage => 'Le code expire après 5 minutes et ne peut être utilisé qu\'une seule fois.';
 
   @override
@@ -81,7 +84,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String mobileCodeLengthMessage(String param) {
-    return 'Le code a $param caractères.';
+    return 'Le code comporte $param caractères.';
   }
 
   @override
@@ -94,16 +97,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mobileCustomizeButton => 'Personnaliser';
 
   @override
-  String get mobileCustomizeHomeTip => 'Astuce : Vous pouvez ajouter des widgets à l\'écran d\'accueil ou supprimer ceux dont vous n\'avez pas besoin.';
+  String get mobileCustomizeHomeTip => 'Astuce : Vous pouvez ajouter des widgets à l\'écran d\'accueil ou supprimer ceux dont vous n\'avez pas besoin !';
 
   @override
   String get mobileCustomizeHomeTipDismiss => 'Ignorer';
 
   @override
-  String get mobileDeleteAllLogsConfirmation => 'Voulez-vous supprimer toutes les entrées du journal?';
+  String get mobileDeleteAllLogsConfirmation => 'Voulez-vous supprimer toutes les entrées du journal ?';
 
   @override
-  String get mobileDangerZone => 'Attention!';
+  String get mobileDangerZone => 'Zone de danger';
 
   @override
   String get mobileDeleteYourAccount => 'Supprimer votre compte';
@@ -115,7 +118,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mobileDisplayModeDetailed => 'Affichage détaillé';
 
   @override
-  String get mobileDoYouAcceptChallenge => 'Acceptez-vous le défi?';
+  String get mobileDoYouAcceptChallenge => 'Acceptez-vous le défi ?';
 
   @override
   String get mobileDownloadMyGames => 'Télécharger mes parties';
@@ -1019,6 +1022,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Télécharger toutes les rondes';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Partager cette diffusion par URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Télécharger le PGN';
+
+  @override
   String get broadcastResetRound => 'Réinitialiser cette ronde';
 
   @override
@@ -1278,6 +1287,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'Moins de $param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mentionner cette position dans le chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2418,9 +2430,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Confirmation de coup';
-
-  @override
-  String get preferencesMultipleChoices => 'Choix multiples.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Peut être désactivé pendant une partie grâce au menu de l\'échiquier';
@@ -4417,6 +4426,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get orUploadPgnFile => 'Ou téléverser un fichier PGN';
 
   @override
+  String get selectImage => 'Sélectionner une image';
+
+  @override
   String get continueFromHere => 'Continuer depuis cette position';
 
   @override
@@ -5160,7 +5172,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get really => 'pour de vrai';
 
   @override
-  String get lichessUpdates => 'Mises à jour de Lichess';
+  String get lichessUpdates => 'Nouvelles Lichess';
 
   @override
   String get contribute => 'Contribuer';
@@ -5615,6 +5627,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pieceSet => 'Jeu de pièces';
+
+  @override
+  String get showLess => 'Afficher moins';
+
+  @override
+  String get showMore => 'Afficher plus';
 
   @override
   String get embedInYourWebsite => 'Intégrer dans votre site web';
@@ -6986,9 +7004,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get studyContributor => 'Contributeur';
 
   @override
-  String get studyKick => 'Éjecter';
-
-  @override
   String get studyRemove => 'Supprimer';
 
   @override
@@ -7569,6 +7584,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => 'Authentification à deux facteurs';
+
+  @override
+  String get tfaAuthenticationCode => 'Code d\'authentification';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'Ouvrez l\'application d\'authentification à deux facteurs sur votre appareil pour voir votre code d\'authentification et vérifier votre identité.';
 
   @override
   String get timeagoJustNow => 'Maintenant';

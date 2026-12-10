@@ -61,12 +61,13 @@ class const BoardEditorScreen({super.key, final BoardEditorControllerParams? par
           IconButton(
             icon: const Icon(Icons.photo_camera_outlined),
             tooltip: 'Camera',
-            onPressed: () => showBoardFromImageSheet(
-              context,
-              boardReader,
-              onPlacementRead: (placement) =>
-                  ref.read(boardEditorControllerProvider(params).notifier).loadFen(placement),
-            ),
+            onPressed: () async {
+              final board = await showBoardFromImageSheet(context, boardReader);
+              if (board == null || !context.mounted) return;
+              final notifier = ref.read(boardEditorControllerProvider(params).notifier);
+              notifier.loadFen(board.placement);
+              notifier.setOrientation(board.orientation);
+            },
           ),
           SemanticIconButton(
             semanticsLabel: context.l10n.mobileSharePositionAsFEN,
@@ -203,7 +204,7 @@ class _PieceMenuState() extends ConsumerState<_PieceMenu> {
               child: ColoredBox(
                 key: Key('drag-button-${widget.side.name}'),
                 color: editorState.editorPointerMode == EditorPointerMode.drag
-                    ? context.lichessColors.good
+                    ? context.lichessColors.green
                     : Colors.transparent,
                 child: GestureDetector(
                   onTap: () =>
@@ -251,7 +252,7 @@ class _PieceMenuState() extends ConsumerState<_PieceMenu> {
               height: squareSize,
               child: ColoredBox(
                 color: editorState.deletePiecesActive
-                    ? context.lichessColors.error
+                    ? context.lichessColors.red
                     : Colors.transparent,
                 child: GestureDetector(
                   onTap: () =>

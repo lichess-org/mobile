@@ -32,8 +32,8 @@ Future<void> bootstrapApp(
     if (defaultTargetPlatform == TargetPlatform.iOS) LiquidGlassWidgets.initialize(),
   ]);
 
-  // Must run before [initializeApp], which uses the system colors to pick the default board theme
-  // on first run.
+  // Must run before [initializePreferences], which uses the system colors to pick the default board
+  // theme on first run.
   if (defaultTargetPlatform == TargetPlatform.android) {
     // Skip display initialization when the app is started in the background by Unified Push to
     // avoid a crash.
@@ -45,11 +45,14 @@ Future<void> bootstrapApp(
     }
   }
 
+  // Must complete before the app reads the preferences.
+  final isFirstRun = await initializePreferences();
+
   final locale = setupIntl(widgetsBinding);
 
   // Background initialization tasks (non-blocking for first frame)
   unawaited(preloadPieceImages());
-  unawaited(initializeApp());
+  unawaited(initializeApp(isFirstRun: isFirstRun));
   unawaited(SoundService.initialize());
   unawaited(initializeLocalNotifications(locale));
 

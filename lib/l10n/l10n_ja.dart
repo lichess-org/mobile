@@ -74,6 +74,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mobileClearButton => 'クリア';
 
   @override
+  String get mobileClearMoves => '手をクリアする';
+
+  @override
   String get mobileCodeExpiresMessage => 'コードは 5 分後に期限切れになり、使えるのは一度だけです。';
 
   @override
@@ -999,6 +1002,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get broadcastDownloadAllRounds => '全ラウンドをダウンロード';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'この配信を URL で共有';
+
+  @override
+  String get broadcastDownloadPgn => 'PGN をダウンロード';
+
+  @override
   String get broadcastResetRound => 'このラウンドをリセット';
 
   @override
@@ -1258,6 +1267,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'この局面をチャットでメンション';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2396,9 +2408,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => '着手をそのつど確認する';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'ボードのメニューからゲーム中に無効にできます';
@@ -4389,6 +4398,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get orUploadPgnFile => 'または PGN ファイルをアップロード';
 
   @override
+  String get selectImage => '画像を選択';
+
+  @override
   String get continueFromHere => 'この局面から対局';
 
   @override
@@ -5132,7 +5144,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get really => '本当に';
 
   @override
-  String get lichessUpdates => 'Lichess 更新情報';
+  String get lichessUpdates => 'Lichess フィード';
 
   @override
   String get contribute => '力を貸す';
@@ -5587,6 +5599,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pieceSet => '駒のデザイン';
+
+  @override
+  String get showLess => '少なく表示';
+
+  @override
+  String get showMore => 'さらに表示';
 
   @override
   String get embedInYourWebsite => '自分のウェブサイトに埋め込む';
@@ -6915,9 +6933,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get studyContributor => '投稿参加者';
 
   @override
-  String get studyKick => '追放';
-
-  @override
   String get studyRemove => 'Remove';
 
   @override
@@ -7493,6 +7508,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => '2 要素認証';
+
+  @override
+  String get tfaAuthenticationCode => '認証コード';
+
+  @override
+  String get tfaOpenTwoFactorApp => 'デバイスで 2 要素認証アプリを開き、認証コードを表示して確認してださい。';
 
   @override
   String get timeagoJustNow => 'たった今';

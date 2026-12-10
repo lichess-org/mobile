@@ -160,12 +160,30 @@ class AuthRepository(final Ref _ref, final FlutterAppAuth _appAuth) {
       headers: {'Authorization': 'Bearer ${signBearerToken(token)}'},
       mapper: User.fromServerJson,
     );
-    return AuthUser(token: token, user: user.lightUser);
+    return AuthUser(token: token, user: user.lightUser, realName: user.profile?.realName);
   }
 
   /// Sign out the current user by revoking the auth token.
   Future<void> signOut() async {
     await _client.deleteRead(Uri(path: '/api/token'));
+  }
+
+  /// Revokes the token of [authUser], which need not be the active session.
+  Future<void> revokeToken(AuthUser authUser) async {
+    // The default client is used on purpose: a 401 response from [lichessClientProvider] would be
+    // taken for a 401 of the active session.
+    final url = lichessUri('/api/token');
+    final response = await _ref
+        .read(defaultClientProvider)
+        .delete(url, headers: {'Authorization': 'Bearer ${signBearerToken(authUser.token)}'});
+    if (response.statusCode >= 400 && response.statusCode != 401) {
+      throw ServerException(
+        response.statusCode,
+        'Could not revoke the token: ${response.statusCode}',
+        url,
+        null,
+      );
+    }
   }
 
   /// Check if the given authUser token is valid.

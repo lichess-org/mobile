@@ -15,36 +15,31 @@ final _logger = Logger('BoardFromImage');
 /// leave the final scaling to the engine's better filter, without decoding a full camera picture.
 const _maxPictureSide = 1288.0;
 
-/// Sets up the board from a photo of a chessboard, taken with the camera or picked from the photo
+/// Reads a board from a photo of a chessboard, taken with the camera or picked from the photo
 /// library, as chosen in an action sheet.
 ///
-/// The caller keeps the [reader] alive while it is used, by watching [boardReaderProvider].
-Future<void> showBoardFromImageSheet(
-  BuildContext context,
-  BoardReader reader, {
-  required void Function(String) onPlacementRead,
-}) {
-  return showAdaptiveActionSheet<void>(
+/// Completes with the board read, or with null if cancelled or if the board could not be read.
+///
+/// The caller keeps the [reader] alive until this completes, by watching [boardReaderProvider].
+Future<BoardRead?> showBoardFromImageSheet(BuildContext context, BoardReader reader) async {
+  Future<BoardRead?>? read;
+  await showAdaptiveActionSheet<void>(
     context: context,
     actions: [
       BottomSheetAction(
         makeLabel: (context) => const Text('Take a photo'),
-        onPressed: () => _readFrom(context, reader, ImageSource.camera, onPlacementRead),
+        onPressed: () => read = _readFrom(context, reader, ImageSource.camera),
       ),
       BottomSheetAction(
         makeLabel: (context) => const Text('Choose a photo'),
-        onPressed: () => _readFrom(context, reader, ImageSource.gallery, onPlacementRead),
+        onPressed: () => read = _readFrom(context, reader, ImageSource.gallery),
       ),
     ],
   );
+  return await read;
 }
 
-Future<void> _readFrom(
-  BuildContext context,
-  BoardReader reader,
-  ImageSource source,
-  void Function(String) onPlacementRead,
-) async {
+Future<BoardRead?> _readFrom(BuildContext context, BoardReader reader, ImageSource source) async {
   final XFile? picture;
   try {
     picture = await ImagePicker().pickImage(
@@ -55,18 +50,17 @@ Future<void> _readFrom(
     );
   } catch (e, st) {
     _logger.warning('Could not get a picture:', e, st);
-    return;
+    return null;
   }
-  if (picture == null) return;
+  if (picture == null) return null;
   final bytes = await picture.readAsBytes();
-  if (!context.mounted) return;
+  if (!context.mounted) return null;
 
-  final placement = await showDialog<String>(
+  return await showDialog<BoardRead>(
     context: context,
     barrierDismissible: false,
     builder: (_) => _BoardFromImageDialog(bytes, reader),
   );
-  if (placement != null) onPlacementRead(placement);
 }
 
 enum _Step() {
@@ -79,7 +73,7 @@ enum _Step() {
 
 /// Reads the board pictured in an image, downloading the model first if needed.
 ///
-/// Pops with the piece placement read, or with null if cancelled.
+/// Pops with the board read, or with null if cancelled.
 class const _BoardFromImageDialog(final Uint8List imageBytes, final BoardReader reader)
     extends ConsumerStatefulWidget {
   @override
@@ -123,8 +117,8 @@ class _BoardFromImageDialogState() extends ConsumerState<_BoardFromImageDialog> 
   Future<void> _read() async {
     setState(() => _step = .reading);
     try {
-      final placement = await widget.reader.readPlacement(widget.imageBytes);
-      if (mounted) Navigator.of(context).pop(placement);
+      final board = await widget.reader.readBoard(widget.imageBytes);
+      if (mounted) Navigator.of(context).pop(board);
     } catch (e, st) {
       _logger.warning('Could not read the board:', e, st);
       if (!mounted) return;

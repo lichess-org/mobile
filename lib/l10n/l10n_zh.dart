@@ -74,6 +74,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileClearButton => '清空';
 
   @override
+  String get mobileClearMoves => '清空着法记录';
+
+  @override
   String get mobileCodeExpiresMessage => '验证码 5 分钟后过期，且只能使用一次。';
 
   @override
@@ -999,6 +1002,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get broadcastDownloadAllRounds => '下载所有轮次';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => '通过 URL 分享转播';
+
+  @override
+  String get broadcastDownloadPgn => '下载 PGN';
+
+  @override
   String get broadcastResetRound => '重置此轮次';
 
   @override
@@ -1258,6 +1267,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => '在聊天中提及该局面';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2396,9 +2408,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => '着法确认';
-
-  @override
-  String get preferencesMultipleChoices => '多项选择。';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => '可在对局中通过棋盘菜单禁用';
@@ -4389,6 +4398,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get orUploadPgnFile => '或者上传 PGN 文件';
 
   @override
+  String get selectImage => '选择图像';
+
+  @override
   String get continueFromHere => '从此处继续';
 
   @override
@@ -5587,6 +5599,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pieceSet => '棋子样式';
+
+  @override
+  String get showLess => '收起';
+
+  @override
+  String get showMore => '展开';
 
   @override
   String get embedInYourWebsite => '嵌入到您的网站';
@@ -6915,9 +6933,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studyContributor => '贡献者';
 
   @override
-  String get studyKick => '踢出';
-
-  @override
   String get studyRemove => '移除';
 
   @override
@@ -7456,8 +7471,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Paste games as PGN text here. For each game, a new chapter is created. The study can have up to $count chapters.',
-      one: 'Paste your PGN text here, up to $count game.',
+      other: '在此处以 PGN 文本格式粘贴对局。每个对局将创建一个新章节。研习最多可包含 $count 个章节。',
     );
     return '$_temp0';
   }
@@ -7493,6 +7507,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tfaTwoFactorAuth => '双重认证';
+
+  @override
+  String get tfaAuthenticationCode => '身份验证码';
+
+  @override
+  String get tfaOpenTwoFactorApp => '请在您的设备上打开双重认证应用，查看您的身份验证码以验证身份。';
 
   @override
   String get timeagoJustNow => '即将开始';
@@ -13818,9 +13838,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get studyContributor => '共同研究者';
 
   @override
-  String get studyKick => '踢出';
-
-  @override
   String get studyLeaveTheStudy => '退出研究';
 
   @override
@@ -14256,6 +14273,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get tfaTwoFactorAuth => '兩步驟驗證';
+
+  @override
+  String get tfaAuthenticationCode => '驗證碼';
+
+  @override
+  String get tfaOpenTwoFactorApp => '開啟您裝置上的雙重要素驗證應用程式，即可檢視驗證碼並驗證您的帳號';
 
   @override
   String get timeagoJustNow => '剛剛';
