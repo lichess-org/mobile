@@ -2439,6 +2439,115 @@ void main() {
       // wait for the dong
       await tester.pump(const Duration(seconds: 500));
     }, variant: kPlatformVariant);
+
+    testWidgets('ticks before the first move when the server clock runs', (
+      WidgetTester tester,
+    ) async {
+      // e.g. a Swiss game whose clock was started because white did not move in time
+      await createTestGame(
+        tester,
+        clock: const (
+          running: true,
+          initial: Duration(minutes: 3),
+          increment: Duration(seconds: 2),
+          white: Duration(minutes: 3),
+          black: Duration(minutes: 3),
+          emerg: Duration(seconds: 30),
+        ),
+      );
+      expect(tester.widget<Clock>(findClock(Side.white)).active, true);
+      await tester.pump(const Duration(seconds: 1));
+      expect(findClockWithTime(Side.white, '2:59'), findsOneWidget);
+      expect(findClockWithTime(Side.black, '3:00'), findsOneWidget);
+    }, variant: kPlatformVariant);
+  });
+
+  group('Move time', () {
+    const runningClock = (
+      running: true,
+      initial: Duration(minutes: 3),
+      increment: Duration(seconds: 2),
+      white: Duration(minutes: 2, seconds: 58),
+      black: Duration(minutes: 2, seconds: 54),
+      emerg: Duration(seconds: 30),
+    );
+
+    testWidgets('first move after loading the game is sent with the lag, not the think time', (
+      WidgetTester tester,
+    ) async {
+      final socketFactory = ListenableFakeWebSocketChannelFactory(
+        createDefaultFakeWebSocketChannel,
+      );
+      await createTestGame(tester, pgn: 'e4 e5', clock: runningClock, socketFactory: socketFactory);
+
+      // the local clock started when the game was loaded, so it misses the time the server clock
+      // ran before: its think time must not be sent
+      final sent = <Object?>[];
+      socketFactory.outgoingMessages(testGameSocketUri).listen(sent.add);
+      await tester.pump(const Duration(seconds: 2));
+      await playMove(tester, 'g1', 'f3');
+      await tester.pump();
+      // the average lag (any value), without a move time
+      expect(sent, contains(matches(RegExp(r'^\{"t":"move","d":\{"u":"g1f3","a":1,"l":\d+\}\}$'))));
+    }, variant: kPlatformVariant);
+
+    testWidgets('move is sent with the think time once a move event has set the clock', (
+      WidgetTester tester,
+    ) async {
+      final socketFactory = ListenableFakeWebSocketChannelFactory(
+        createDefaultFakeWebSocketChannel,
+      );
+      await createTestGame(
+        tester,
+        pgn: 'e4 e5 Nf3',
+        clock: runningClock,
+        socketFactory: socketFactory,
+      );
+      sendServerSocketMessages(testGameSocketUri, [
+        '{"t": "move", "v": 1, "d": {"ply": 4, "uci": "b8c6", "san": "Nc6", "clock": {"white": 178, "black": 172}}}',
+      ]);
+      await tester.pump();
+
+      final sent = <Object?>[];
+      socketFactory.outgoingMessages(testGameSocketUri).listen(sent.add);
+      await tester.pump(const Duration(seconds: 2));
+      await playMove(tester, 'd2', 'd4');
+      // 200 centiseconds, in base 36
+      await tester.pump();
+      expect(sent, contains('{"t":"move","d":{"u":"d2d4","s":"5k","a":1}}'));
+    }, variant: kPlatformVariant);
+
+    testWidgets('premove is sent with a zero move time', (WidgetTester tester) async {
+      final socketFactory = ListenableFakeWebSocketChannelFactory(
+        createDefaultFakeWebSocketChannel,
+      );
+      await createTestGame(
+        tester,
+        pgn: 'e4 e5 Nf3',
+        clock: runningClock,
+        socketFactory: socketFactory,
+        serverPrefs: const ServerGamePrefs(
+          showRatings: true,
+          enablePremove: true,
+          autoQueen: .always,
+          confirmResign: true,
+          submitMove: false,
+          zenMode: .no,
+        ),
+      );
+
+      final sent = <Object?>[];
+      socketFactory.outgoingMessages(testGameSocketUri).listen(sent.add);
+      await playMove(tester, 'd2', 'd4');
+      sendServerSocketMessages(testGameSocketUri, [
+        '{"t": "move", "v": 1, "d": {"ply": 4, "uci": "b8c6", "san": "Nc6", "clock": {"white": 178, "black": 172}}}',
+      ]);
+      await tester.pump();
+      // let the premove microtask run
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump();
+      expect(sent, contains('{"t":"move","d":{"u":"d2d4","s":"0","a":1}}'));
+    }, variant: kPlatformVariant);
   });
 
   group('Correspondence Clock', () {
@@ -2737,10 +2846,8 @@ void main() {
         socketFactory: socketFactory,
       );
 
-      final dropExpectation = expectLater(
-        socketFactory.outgoingMessages(testGameSocketUri),
-        emitsThrough('{"t":"drop","d":{"role":"pawn","pos":"c4","s":"0","a":1}}'),
-      );
+      final sent = <Object?>[];
+      socketFactory.outgoingMessages(testGameSocketUri).listen(sent.add);
 
       expect(find.byType(Chessboard), findsOneWidget);
       expect(find.byType(PocketsMenu), findsNWidgets(2));
@@ -2752,7 +2859,9 @@ void main() {
       // Pawn should appear on c4 (transient move before server ack)
       expect(boardHasPiece(tester, Square.c4, Piece.whitePawn), isTrue);
 
-      await dropExpectation;
+      await tester.pump();
+
+      expect(sent, contains('{"t":"drop","d":{"role":"pawn","pos":"c4","a":1,"l":0}}'));
     }, variant: kPlatformVariant);
 
     testWidgets('pocket count display updates after a player drop move', (tester) async {
