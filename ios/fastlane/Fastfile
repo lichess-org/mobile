@@ -22,7 +22,7 @@ platform :ios do
     # minimum iOS version of the generated SwiftPM manifest (FlutterGeneratedPluginSwiftPackage)
     # to the Runner target's deployment target. `flutter pub get` resets that manifest back to
     # Flutter's default (iOS 13.0), which makes the archive fail on the Firebase plugins.
-    sh "cd .. && flutter build ios --release --no-codesign --obfuscate --split-debug-info=./split-debug-info --dart-define=LICHESS_HOST=lichess.org --dart-define=LICHESS_WS_SECRET=#{ENV['WS_SECRET']}"
+    sh "cd .. && flutter build ios --release --no-codesign --flavor prod --obfuscate --split-debug-info=./split-debug-info --dart-define=LICHESS_HOST=lichess.org --dart-define=LICHESS_WS_SECRET=#{ENV['WS_SECRET']}"
     if is_ci
       create_keychain(
         name: ENV['MATCH_KEYCHAIN_NAME'],
@@ -46,7 +46,7 @@ platform :ios do
     # Crashlytics symbols are only uploaded for the archive that ships to TestFlight. The build phase
     # skips the upload for every other build.
     build_app(
-      scheme: "Runner",
+      scheme: "prod",
       xcargs: "CRASHLYTICS_UPLOAD_SYMBOLS=YES",
     )
 
@@ -67,7 +67,7 @@ platform :ios do
     root = File.expand_path("../..", __dir__)
     out = "#{root}/build/ios/browserstack"
 
-    sh "cd #{root} && flutter build ios --release --no-codesign --dart-define=LICHESS_HOST=lichess.org --dart-define=LICHESS_WS_SECRET=#{ENV['WS_SECRET']}"
+    sh "cd #{root} && flutter build ios --release --no-codesign --flavor prod --dart-define=LICHESS_HOST=lichess.org --dart-define=LICHESS_WS_SECRET=#{ENV['WS_SECRET']}"
 
     # An .ipa is a zip with the .app under Payload/ and nothing else required, so it is built by
     # hand here: xcodebuild's exportArchive is the step that insists on a profile, and it is the

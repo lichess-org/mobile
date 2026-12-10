@@ -44,14 +44,14 @@ platform :android do
 
     sh "cd #{root} && flutter build appbundle --release --flavor prod --dart-define=cronetHttpNoPlay=true --dart-define=LICHESS_HOST=lichess.org --dart-define=LICHESS_WS_SECRET=#{ENV['WS_SECRET']}"
 
-    # Copied under a name that says what it is, and out of bundle/release/, which the next build of
-    # any flavour overwrites. Paths are absolute off the Fastfile's own location because a fastlane
-    # `sh` runs from `android/fastlane`, not the repo root.
+    # Copied under a name that says what it is, and out of bundle/prodRelease/, which the next build
+    # overwrites. Paths are absolute off the Fastfile's own location because a fastlane `sh` runs
+    # from `android/fastlane`, not the repo root.
     sh <<~SHELL
       set -e
       rm -rf "#{out}"
       mkdir -p "#{out}"
-      cp "#{root}/build/app/outputs/bundle/release/app-release.aab" "#{out}/lichess-test.aab"
+      cp "#{root}/build/app/outputs/bundle/prodRelease/app-prod-release.aab" "#{out}/lichess-test.aab"
     SHELL
 
     UI.success("Signed .aab ready at #{out}/lichess-test.aab")
@@ -59,10 +59,10 @@ platform :android do
 end
 
 def deploy_to_play_store(track)
-  sh "flutter build appbundle --obfuscate --split-debug-info=./build/app/outputs/bundle/release/symbols --flavor prod --dart-define=cronetHttpNoPlay=true --dart-define=LICHESS_HOST=lichess.org --dart-define=LICHESS_WS_SECRET=#{ENV['WS_SECRET']}"
+  sh "flutter build appbundle --obfuscate --split-debug-info=./build/app/outputs/bundle/prodRelease/symbols --flavor prod --dart-define=cronetHttpNoPlay=true --dart-define=LICHESS_HOST=lichess.org --dart-define=LICHESS_WS_SECRET=#{ENV['WS_SECRET']}"
   upload_to_play_store(
     track: track,
-    aab: '../build/app/outputs/bundle/release/app-release.aab',
+    aab: '../build/app/outputs/bundle/prodRelease/app-prod-release.aab',
     json_key_data: ENV['PLAY_STORE_CONFIG_JSON'],
   )
 end

@@ -18,7 +18,7 @@ class PlayLichessBinding() extends LichessBindingBase {
     final firebaseOptions = switch (appFlavor) {
       'prod' => DefaultFirebaseOptions.currentPlatform,
       'dev' => firebase_dev.DefaultFirebaseOptions.currentPlatform,
-      _ => throw StateError('Unexpected flavor'),
+      _ => throw StateError('Unexpected flavor: $appFlavor'),
     };
 
     await Firebase.initializeApp(options: firebaseOptions);
