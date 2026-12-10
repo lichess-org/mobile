@@ -14,12 +14,9 @@ class PlayLichessBinding() extends LichessBindingBase {
 
   @override
   Future<void> initializeFirebase() async {
-    // Debug builds use the lichess-dev Firebase project, release and profile builds use prod. The
-    // options must match the native config bundled for the build mode (GoogleService-Info.plist on
-    // iOS, google-services.json on Android). Android debug builds stay on prod: lichess-dev has no
-    // app for their package name (org.lichess.mobileV2.debug).
-    final options = kDebugMode && defaultTargetPlatform == .iOS
-        ? firebase_dev.DefaultFirebaseOptions.ios
+    // Debug builds use the lichess-dev Firebase project, release and profile builds use prod.
+    final options = kDebugMode
+        ? firebase_dev.DefaultFirebaseOptions.currentPlatform
         : DefaultFirebaseOptions.currentPlatform;
     await Firebase.initializeApp(options: options);
 

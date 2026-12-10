@@ -51,12 +51,11 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyDHhZMZadRMdS-jDbWIg5sa3vyU5YyK7yw',
-    appId: '1:902925578196:android:aff6ae35b9a0ffe0d9f041',
+    appId: '1:902925578196:android:43de3544a9cb4fe4d9f041',
     messagingSenderId: '902925578196',
     projectId: 'lichess-dev',
     storageBucket: 'lichess-dev.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBUapK9mN5Qrboxsru0lWs9KFY--g7UGH8',
     appId: '1:902925578196:ios:1c52a0c44a497232d9f041',
