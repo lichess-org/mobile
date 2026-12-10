@@ -102,6 +102,8 @@ dev_dependencies:
   wakelock_plus_platform_interface: ^1.7.0
 
 flutter:
+  default-flavor: dev
+
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.
