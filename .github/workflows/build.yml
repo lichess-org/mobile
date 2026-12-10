@@ -124,6 +124,6 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: lichess-mobile-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/app-dev-debug.apk
           if-no-files-found: error
           retention-days: 7
