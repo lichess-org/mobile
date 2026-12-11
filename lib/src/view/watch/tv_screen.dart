@@ -6,10 +6,12 @@ import 'package:lichess_mobile/src/model/account/account_repository.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/chat/chat.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
+import 'package:lichess_mobile/src/model/common/picture_in_picture.dart';
 import 'package:lichess_mobile/src/model/game/game_board_params.dart';
 import 'package:lichess_mobile/src/model/tv/tv_channel.dart';
 import 'package:lichess_mobile/src/model/tv/tv_controller.dart';
 import 'package:lichess_mobile/src/model/tv/tv_game_controller.dart';
+import 'package:lichess_mobile/src/model/tv/tv_picture_in_picture.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/model/user/user_repository_providers.dart';
 import 'package:lichess_mobile/src/styles/lichess_icons.dart';
@@ -74,6 +76,8 @@ class _TvScreenState() extends ConsumerState<TvScreen> {
   Widget build(BuildContext context) {
     final asyncGameParams = ref.watch(_tvCtrl);
     final gameParams = asyncGameParams.value;
+    // Shows the game in the iOS Picture in Picture window when the app goes to the background.
+    ref.watch(tvPictureInPictureProvider(_tvControllerParams));
 
     return FocusDetector(
       onFocusRegained: () {
@@ -83,6 +87,8 @@ class _TvScreenState() extends ConsumerState<TvScreen> {
         }
       },
       onForegroundLost: () {
+        // The Picture in Picture window follows the game in the background.
+        if (ref.read(pictureInPictureProvider).hasBoard) return;
         if (context.mounted && gameParams != null) {
           ref.read(tvGameControllerProvider(gameParams).notifier).onForegroundLost();
         }
