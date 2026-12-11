@@ -3,6 +3,9 @@
 -keep class java.util.concurrent.Executors { *; }
 -keep class org.chromium.net.** { *; }
 
+# Called from Dart through JNI (lib/src/network/ok_http_bindings.jni.dart)
+-keep class org.lichess.mobileV2.network.** { *; }
+
 # ONNX Runtime (from flutter_onnxruntime)
 -keep class ai.onnxruntime.** { *; }
 

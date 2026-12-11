@@ -57,6 +57,7 @@ dependencies:
   http: ^1.6.0
   image_picker: ^1.2.4
   intl: ^0.20.3
+  jni: ^1.2.1
   json_annotation: ^4.12.0
   l10n_esperanto: ^3.0.0
   lc0: ^0.1.0
@@ -95,6 +96,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   freezed: ^4.0.3
+  jnigen: ^1.1.1
   json_serializable: ^6.15.2
   lint: ^2.14.0
   mocktail: ^1.0.5
