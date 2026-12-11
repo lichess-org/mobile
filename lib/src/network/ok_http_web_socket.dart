@@ -89,6 +89,11 @@ class OkHttpWebSocket._() implements WebSocket {
     // wait for Dart nor can deadlock with a call Dart makes into OkHttp. They still reach Dart in
     // the order they were made.
     //
+    // Lag compensation depends on it. OkHttp's reader thread answers the server's ping frames, but
+    // only once the callbacks for the frames before them have returned. lila-ws sends a ping frame
+    // after each move and records the time to its pong as the player's trusted lag. A synchronous
+    // callback would make that pong wait for the Dart UI thread, so UI work would count as lag.
+    //
     // In a successful flow, the callbacks are made in this order:
     // onOpen(...)                 // Good connect.
     // onTextMessage(...)          // Messages from the peer.
