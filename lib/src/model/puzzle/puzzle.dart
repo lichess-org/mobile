@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:dartchess/dartchess.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -31,6 +33,19 @@ sealed class const Puzzle._() with _$Puzzle {
       }
     }
     return true;
+  }
+
+  /// Return the FEN of the position x moves ago.
+  ({String blindFen, IList<String>? hiddenMoves}) createBlindPosition(int nbMoves) {
+    final plies = game.pgn.trim().split(RegExp(r'\s+')).where((move) => move.isNotEmpty).toIList();
+
+    // min(..) ensure that we don't remove more moves than the game has.
+    final nbHidden = min(plies.length, nbMoves * 2);
+    final keptMoves = plies.sublist(0, plies.length - nbHidden);
+    final hiddenMoves = plies.sublist(plies.length - nbHidden);
+    final blindRoot = Root.fromPgnMoves(keptMoves.join(' '));
+    final fen = blindRoot.nodeAt(blindRoot.mainlinePath).position.fen;
+    return (blindFen: fen, hiddenMoves: hiddenMoves);
   }
 }
 

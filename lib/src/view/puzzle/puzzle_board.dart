@@ -30,6 +30,11 @@ class const PuzzleBoard({
 class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
   late final ChessboardController _controller;
 
+  // Square selected by the player.
+  ({int file, int rank})? _blindSelected;
+
+  NormalMove? _blindPromotion;
+
   @override
   void initState() {
     super.initState();
@@ -53,6 +58,9 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
   }
 
   PlayerSide _playerSide(PuzzleState state) {
+    // Removes chessground and allows to move the pieces by tuching the square where they
+    // are (sometimes the square is empty since the screen is frozen.
+    if (state.isBlindFrozen) return PlayerSide.none;
     return state.mode == PuzzleMode.load ||
             state.currentPosition.isGameOver ||
             (state.mode == PuzzleMode.play && state.canGoNext)
@@ -68,11 +76,11 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
     final state = ref.read(puzzleControllerProvider(widget.initialPuzzleContext));
     final boardPreferences = ref.read(boardPreferencesProvider);
     return buildGameData(
-      fen: state.currentPosition.fen,
+      fen: state.fen,
       variant: Variant.standard,
       position: state.currentPosition,
       playerSide: _playerSide(state),
-      lastMove: state.lastMove,
+      lastMove: state.isBlindFrozen ? null : state.lastMove,
       castlingMethod: boardPreferences.castlingMethod,
       boardHighlights: boardPreferences.boardHighlights,
     );
@@ -95,9 +103,76 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
     );
   }
 
+  bool _canPlayBlind(PuzzleState s) =>
+      s.isBlindFrozen &&
+      s.mode == PuzzleMode.play &&
+      !s.canGoNext &&
+      !s.currentPosition.isGameOver &&
+      s.currentPosition.turn == s.pov;
+
+  // Converts the position of the click into a square coordinate.
+  ({int file, int rank}) _coordAt(Offset pos) {
+    final cell = widget.size / 8;
+    final col = (pos.dx / cell).floor().clamp(0, 7);
+    final row = (pos.dy / cell).floor().clamp(0, 7);
+    final isWhite = widget.orientation == Side.white;
+    return (file: isWhite ? col : 7 - col, rank: isWhite ? 7 - row : row);
+  }
+
+  // Deal with the square clicked to move the pieces
+  void _onBlindTap(Offset localPosition) {
+    final ctrlProvider = puzzleControllerProvider(widget.initialPuzzleContext);
+    final state = ref.read(ctrlProvider);
+    if (!_canPlayBlind(state)) return;
+
+    final tapped = _coordAt(localPosition);
+    final selected = _blindSelected;
+
+    if (selected == null) {
+      setState(() => _blindSelected = tapped);
+      return;
+    }
+
+    if (selected == tapped) {
+      setState(() => _blindSelected = null);
+      return;
+    }
+
+    final position = state.currentPosition;
+    final from = Square.values[selected.rank * 8 + selected.file];
+    final to = Square.values[tapped.rank * 8 + tapped.file];
+    final move = NormalMove(from: from, to: to);
+
+    final normalizedMove = position.normalizeMove(move);
+    if (position.isLegal(normalizedMove)) {
+      setState(() => _blindSelected = null);
+      if (isPromotionPawnMove(position, move)) {
+        // Piece selector for promotion.
+        setState(() => _blindPromotion = move);
+      } else {
+        ref.read(ctrlProvider.notifier).onUserMove(normalizedMove);
+      }
+      return;
+    }
+
+    final isOwnPiece = position.board.pieceAt(to)?.color == position.turn;
+    setState(() => _blindSelected = isOwnPiece ? tapped : null);
+  }
+
+  void _onBlindPromotionChosen(Role role) {
+    final promotion = _blindPromotion;
+    if (promotion == null) return;
+    setState(() => _blindPromotion = null);
+    ref
+        .read(puzzleControllerProvider(widget.initialPuzzleContext).notifier)
+        .onUserMove(NormalMove(from: promotion.from, to: promotion.to, promotion: role));
+  }
+
   @override
   Widget build(BuildContext context) {
     final ctrlProvider = puzzleControllerProvider(widget.initialPuzzleContext);
+
+    final isBlind = ref.watch(ctrlProvider.select((s) => s.isBlindFrozen));
 
     // Drive the board on position/interactivity changes without rebuilding it.
     ref.listen(
@@ -108,6 +183,9 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
           lastMoveUci: s.lastMove?.uci,
           side: _playerSide(s),
           ply: s.currentPosition.ply,
+          // Updates the board when the puzzle finishes by a checkmate (otherwise checkmate
+          // positions were not updated).
+          blindFrozen: s.isBlindFrozen,
         ),
       ),
       (previous, next) {
@@ -128,15 +206,27 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
     ref.listen(ctrlProvider.select((state) => state.puzzle.puzzle.id), (previous, next) {
       if (previous != null && previous != next) {
         _controller.clearDrawnShapes();
+        if (_blindSelected != null || _blindPromotion != null) {
+          setState(() {
+            _blindSelected = null;
+            _blindPromotion = null;
+          });
+        }
       }
     });
     ref.listen(ctrlProvider.select((state) => state.currentPath), (previous, next) {
       if (previous != null && previous != next) {
         _controller.clearDrawnShapes();
+        if (_blindSelected != null || _blindPromotion != null) {
+          setState(() {
+            _blindSelected = null;
+            _blindPromotion = null;
+          });
+        }
       }
     });
 
-    return BoardWidget(
+    final board = BoardWidget(
       size: widget.size,
       controller: _controller,
       onMove: (move, {viaDragAndDrop}) {
@@ -145,6 +235,96 @@ class _PuzzleBoardState() extends ConsumerState<PuzzleBoard> {
       orientation: widget.orientation,
       shapes: widget.shapes,
       settings: widget.settings,
+    );
+
+    // Allows to stack the highlight of the selected square and the touchscreen layer.
+    final cell = widget.size / 8;
+    final selected = _blindSelected;
+    final isWhiteView = widget.orientation == Side.white;
+
+    final promotion = _blindPromotion;
+    final promotionCol = promotion == null
+        ? 0
+        : (isWhiteView ? promotion.to.file : 7 - promotion.to.file);
+    final promotionRow = promotion == null
+        ? 0
+        : (isWhiteView ? 7 - promotion.to.rank : promotion.to.rank);
+    final promotionRoles = promotionRow == 0
+        ? const [Role.queen, Role.knight, Role.rook, Role.bishop]
+        : const [Role.bishop, Role.rook, Role.knight, Role.queen];
+    final promotionSide = ref.read(ctrlProvider).currentPosition.turn;
+
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          board,
+          // Highlight of the square selected.
+          if (isBlind && selected != null)
+            Positioned(
+              left: (isWhiteView ? selected.file : 7 - selected.file) * cell,
+              top: (isWhiteView ? 7 - selected.rank : selected.rank) * cell,
+              width: cell,
+              height: cell,
+              child: IgnorePointer(
+                child: ColoredBox(
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
+                ),
+              ),
+            ),
+          // Touchscreen layer, to get the selected squares.
+          if (isBlind)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) => _onBlindTap(details.localPosition),
+              ),
+            ),
+          // Promotion piece selector layer.
+          if (isBlind && promotion != null)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _blindPromotion = null),
+                child: ColoredBox(
+                  color: Colors.black54,
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: promotionCol * cell,
+                        top: promotionRow == 0 ? 0.0 : 4 * cell,
+                        width: cell,
+                        child: Column(
+                          children: [
+                            for (final role in promotionRoles)
+                              GestureDetector(
+                                onTap: () => _onBlindPromotionChosen(role),
+                                child: Container(
+                                  width: cell,
+                                  height: cell,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white70,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Image(
+                                    image: widget
+                                        .settings
+                                        .pieceAssets[Piece(color: promotionSide, role: role).kind]!,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
