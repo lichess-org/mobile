@@ -615,6 +615,9 @@ class GameController(final GameFullId gameFullId)
     );
     _socketClient.send(topic, payload, ackable: true, withLag: withLag);
 
+    // A move sent before the event of the previous one came back replaces its timer: left running,
+    // that one would reload the game 10 s later for nothing.
+    _transientMoveTimer?.cancel();
     _transientMoveTimer = Timer(const Duration(seconds: 10), () {
       _logger.fine('No move event 10 s after sending $topic $payload, reloading the game');
       _reloadGame();
