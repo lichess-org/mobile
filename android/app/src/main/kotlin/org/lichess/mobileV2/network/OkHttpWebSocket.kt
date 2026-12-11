@@ -5,9 +5,11 @@ import java.net.ProtocolException
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
+import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -99,6 +101,27 @@ class OkHttpWebSocket private constructor() {
         private val cancelExecutor = Executors.newSingleThreadExecutor()
 
         /**
+         * The connections that have not ended yet. OkHttp stops tracking a connection once it is
+         * upgraded, so this is what lets [cancelAll] reach them.
+         */
+        private val openWebSockets = ConcurrentHashMap.newKeySet<WebSocket>()
+
+        /**
+         * Drops every connection that has not ended yet.
+         *
+         * The client outlives the Dart isolate: after a hot restart, the connections of the
+         * previous isolate are still open, with nobody listening.
+         */
+        @JvmStatic
+        fun cancelAll() {
+            // Taken now rather than on the executor, so that a connection opened right after this
+            // call is not dropped with them.
+            val stale = openWebSockets.toList()
+            openWebSockets.removeAll(stale.toSet())
+            cancelExecutor.execute { stale.forEach { it.cancel() } }
+        }
+
+        /**
          * Opens a connection to [url], sending [headers] with the upgrade request, and reports
          * its events to [listener].
          *
@@ -110,11 +133,18 @@ class OkHttpWebSocket private constructor() {
             headers: Map<String, String>,
             listener: Listener,
         ): OkHttpWebSocket {
-            val request = Request.Builder().url(url).apply {
-                headers.forEach { (name, value) -> header(name, value) }
+            // Values are sent as given, as Cronet and dart:io do: the User-Agent holds the device
+            // model, which may not be ASCII, and `Request.Builder.header` would throw on it.
+            val requestHeaders = Headers.Builder().apply {
+                headers.forEach { (name, value) -> addUnsafeNonAscii(name, value) }
             }.build()
+            val request = Request.Builder().url(url).headers(requestHeaders).build()
             val socket = OkHttpWebSocket()
-            socket.webSocket = client.newWebSocket(request, ListenerProxy(listener))
+            val proxy = ListenerProxy(listener)
+            socket.webSocket = client.newWebSocket(request, proxy)
+            openWebSockets.add(socket.webSocket)
+            // A connection may end before it is added: it must not stay in the set.
+            if (proxy.hasEnded) openWebSockets.remove(socket.webSocket)
             return socket
         }
 
@@ -137,29 +167,49 @@ class OkHttpWebSocket private constructor() {
     /**
      * Forwards the events of OkHttp's abstract [WebSocketListener] to a [Listener], since jnigen
      * cannot subclass an abstract class in Dart.
+     *
+     * It lets go of the [Listener] once the connection has ended, with [onClosed] or [onFailure],
+     * one of which ends every connection. The Dart side holds this connection until its listener
+     * is released, and OkHttp holds this proxy as long as the connection object lives: keeping
+     * the listener would make a cycle across the Dart and Java heaps that neither can collect.
      */
-    private class ListenerProxy(private val listener: Listener) : WebSocketListener() {
+    private class ListenerProxy(listener: Listener) : WebSocketListener() {
+        @Volatile private var listener: Listener? = listener
+
+        val hasEnded: Boolean
+            get() = listener == null
+
         override fun onOpen(webSocket: WebSocket, response: Response) {
-            listener.onOpen(response.header("Sec-WebSocket-Protocol"))
+            listener?.onOpen(response.header("Sec-WebSocket-Protocol"))
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
-            listener.onTextMessage(text)
+            listener?.onTextMessage(text)
         }
 
         override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
-            listener.onBinaryMessage(bytes.toByteArray())
+            listener?.onBinaryMessage(bytes.toByteArray())
         }
 
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-            listener.onClosing(code, reason)
+            listener?.onClosing(code, reason)
             // Answer the close frame, which OkHttp leaves to the app. 1000 rather than an echo of
             // [code], which may be one that cannot be sent, such as 1005 for a frame without one.
             webSocket.close(1000, null)
         }
 
+        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+            ended(webSocket)
+        }
+
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-            listener.onFailure(failureKind(t, response), t.toString(), response?.code ?: 0)
+            listener?.onFailure(failureKind(t, response), t.toString(), response?.code ?: 0)
+            ended(webSocket)
+        }
+
+        private fun ended(webSocket: WebSocket) {
+            listener = null
+            openWebSockets.remove(webSocket)
         }
     }
 }

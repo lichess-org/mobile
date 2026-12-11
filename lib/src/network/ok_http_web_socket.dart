@@ -47,9 +47,18 @@ class OkHttpWebSocket._() implements WebSocket {
   /// frame either, and OkHttp would otherwise wait a minute before it drops the connection.
   static const _closeTimeout = Duration(seconds: 5);
 
+  /// Drops the connections a previous isolate left open, the first time it is read.
+  ///
+  /// The `OkHttpClient` lives as long as the app process, so its connections survive a hot
+  /// restart, with nobody listening.
+  static final bool _staleConnectionsCancelled = () {
+    bindings.OkHttpWebSocket.cancelAll();
+    return true;
+  }();
+
   late final bindings.OkHttpWebSocket _socket;
 
-  String _protocol = '';
+  late final String _protocol;
 
   final _events = StreamController<WebSocketEvent>();
 
@@ -65,6 +74,9 @@ class OkHttpWebSocket._() implements WebSocket {
     if (!url.isScheme('ws') && !url.isScheme('wss')) {
       throw ArgumentError.value(url, 'url', 'only ws: and wss: schemes are supported');
     }
+
+    // Read in an assert, so only in debug builds: only they hot restart.
+    assert(_staleConnectionsCancelled);
 
     final readyCompleter = Completer<OkHttpWebSocket>();
     final webSocket = OkHttpWebSocket._();
@@ -84,6 +96,7 @@ class OkHttpWebSocket._() implements WebSocket {
     final listener = bindings.OkHttpWebSocket$Listener.implement(
       bindings.$OkHttpWebSocket$Listener(
         onOpen: (protocol) {
+          // OkHttp opens a connection once at most.
           webSocket._protocol = protocol?.toDartString(releaseOriginal: true) ?? '';
           if (readyCompleter.isCompleted) return;
           timeoutTimer?.cancel();
@@ -174,6 +187,10 @@ class OkHttpWebSocket._() implements WebSocket {
       throw WebSocketConnectionClosed();
     }
     final text = s.toJString();
+    // False when OkHttp already knows the connection is ending: the message is dropped, as with
+    // dart:io, and onClosing or onFailure follows. There is nobody to tell anyway, since
+    // `AdapterWebSocketChannel` sends from a stream listener; messages that must arrive are acked
+    // and sent again on the next connection.
     _socket.sendText(text);
     text.release();
   }

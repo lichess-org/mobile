@@ -84,6 +84,27 @@ extension type OkHttpWebSocket$Companion._(jni$_.JObject _$this) implements jni$
 }
 
 extension OkHttpWebSocket$Companion$$Methods on OkHttpWebSocket$Companion {
+  static final _id_cancelAll = OkHttpWebSocket$Companion._class.instanceMethodId(
+    r'cancelAll',
+    r'()V',
+  );
+
+  static final _cancelAll =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+          >();
+
+  /// from: `public fun cancelAll(): kotlin.Unit`
+  void cancelAll() {
+    final _$$selfRef = reference;
+    _cancelAll(_$$selfRef.nonNullPointer, _id_cancelAll.pointer).check();
+  }
+
   static final _id_connect = OkHttpWebSocket$Companion._class.instanceMethodId(
     r'connect',
     r'(Ljava/lang/String;Ljava/util/Map;Lorg/lichess/mobileV2/network/OkHttpWebSocket$Listener;)Lorg/lichess/mobileV2/network/OkHttpWebSocket;',
@@ -515,6 +536,24 @@ extension type OkHttpWebSocket._(jni$_.JObject _$this) implements jni$_.JObject 
 
   /// from: `static public final int FAILURE_OTHER`
   static const FAILURE_OTHER = 0;
+  static final _id_cancelAll = _class.staticMethodId(r'cancelAll', r'()V');
+
+  static final _cancelAll =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+            >
+          >('globalEnv_CallStaticVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(jni$_.Pointer<jni$_.Void>, jni$_.JMethodIDPtr)
+          >();
+
+  /// from: `static public final void cancelAll()`
+  static void cancelAll() {
+    final _$$classRef = _class.reference;
+    _cancelAll(_$$classRef.pointer, _id_cancelAll.pointer).check();
+  }
+
   static final _id_connect = _class.staticMethodId(
     r'connect',
     r'(Ljava/lang/String;Ljava/util/Map;Lorg/lichess/mobileV2/network/OkHttpWebSocket$Listener;)Lorg/lichess/mobileV2/network/OkHttpWebSocket;',
