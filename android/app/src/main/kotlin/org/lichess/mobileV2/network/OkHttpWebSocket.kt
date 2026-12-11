@@ -40,7 +40,10 @@ class OkHttpWebSocket private constructor() {
 
         fun onBinaryMessage(bytes: ByteArray)
 
-        /** The peer sent a close frame. No other event follows. */
+        /**
+         * The peer sent a close frame. Only [onFailure] may follow, if the connection breaks
+         * before the close handshake ends.
+         */
         fun onClosing(code: Int, reason: String)
 
         /**
@@ -100,6 +103,9 @@ class OkHttpWebSocket private constructor() {
 
         private val cancelExecutor = Executors.newSingleThreadExecutor()
 
+        /** The characters not allowed in a header value: the control characters but tab. */
+        private val controlCharacters = Regex("[\\u0000-\\u0008\\u000A-\\u001F\\u007F]")
+
         /**
          * The connections that have not ended yet. OkHttp stops tracking a connection once it is
          * upgraded, so this is what lets [cancelAll] reach them.
@@ -112,6 +118,9 @@ class OkHttpWebSocket private constructor() {
          * The client lives as long as the process, which may outlive the Dart isolate (a hot
          * restart, or an engine destroyed with its activity): the connections of the previous
          * isolate are then still open, with nobody listening.
+         *
+         * Every connection is dropped, whichever isolate opened it: this assumes a single isolate
+         * opens connections at a time, which is the app's main one.
          */
         @JvmStatic
         fun cancelAll() {
@@ -134,10 +143,14 @@ class OkHttpWebSocket private constructor() {
             headers: Map<String, String>,
             listener: Listener,
         ): OkHttpWebSocket {
-            // Values are sent as given, as Cronet and dart:io do: the User-Agent holds the device
-            // model, which may not be ASCII, and `Request.Builder.header` would throw on it.
+            // Non-ASCII values are sent as given, as Cronet and dart:io do: the User-Agent holds
+            // the device model, which may not be ASCII, and `Request.Builder.header` would throw
+            // on it. `addUnsafeNonAscii` does not check the values at all, so control characters,
+            // which would split the header line, are replaced here.
             val requestHeaders = Headers.Builder().apply {
-                headers.forEach { (name, value) -> addUnsafeNonAscii(name, value) }
+                headers.forEach { (name, value) ->
+                    addUnsafeNonAscii(name, value.replace(controlCharacters, " "))
+                }
             }.build()
             val request = Request.Builder().url(url).headers(requestHeaders).build()
             val socket = OkHttpWebSocket()
