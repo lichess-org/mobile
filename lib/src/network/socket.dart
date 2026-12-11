@@ -129,10 +129,7 @@ class SocketClient(
   final VoidCallback? onStreamCancel,
 
   /// Called when a versioned socket event gap failed to resolve in about 2 seconds.
-  ///
-  /// [SocketPool.open] replaces it when it hands out this client again, so that it always calls
-  /// back the controller that opened the socket last.
-  var VoidCallback? onEventGapFailure,
+  final VoidCallback? onEventGapFailure,
 
   /// The delay between the next ping after receiving a pong.
   final Duration pingDelay = _kPingDelay,
@@ -502,6 +499,9 @@ class SocketClient(
   /// Returns a [Future] that completes when the connection is closed.
   Future<void> _disconnect() {
     _connectionEpoch++;
+    // The next connection asks for the events after [version], and the server replays them or sends
+    // a `resync`: a gap left open would only reload the screen for nothing, and offline at that.
+    _clearVersionGap();
     _socketStreamSubscription?.cancel();
     _pingTimer?.cancel();
     _pongTimeoutTimer?.cancel();
@@ -530,6 +530,11 @@ class SocketClient(
   }
 
   void _handleEvent(SocketEvent event) {
+    final fullVersion = _fullEventVersion(event);
+    if (fullVersion != null) {
+      version = fullVersion;
+    }
+
     final eventVersion = event.version;
     final currentVersion = version;
     if (eventVersion != null && currentVersion != null) {
@@ -546,9 +551,24 @@ class SocketClient(
 
     _dispatchEvent(event);
 
-    if (eventVersion != null) {
+    if (eventVersion != null || fullVersion != null) {
       _replayGapEvents();
     }
+  }
+
+  /// The version of the game state a `full` event carries, if [event] is one.
+  ///
+  /// A round socket sends `full` first on each connection, with the game as it is now. The socket
+  /// takes its version here, where the event is in the stream, rather than leave it to a listener:
+  /// listeners get events later, by which time the socket may have gone past it with the events
+  /// that came right behind. The version is taken as it is, even lower than the current one, as it
+  /// is after the server restarted with the game's history lost.
+  static int? _fullEventVersion(SocketEvent event) {
+    if (event.topic != 'full') return null;
+    final data = event.data;
+    if (data is! Map<String, dynamic>) return null;
+    final socketVersion = data['socket'];
+    return socketVersion is int ? socketVersion : null;
   }
 
   /// Holds [event], which arrived ahead of the next version, until the gap before it closes.
@@ -556,16 +576,23 @@ class SocketClient(
   /// As on the website, a gap gets [_kVersionGapMaxRetries] retries, [_kVersionGapRetryDelay]
   /// apart, counted from the first event that opened it: the events that keep coming in while the
   /// gap is open wait with it and do not start the count again. With moves less than 2 s apart,
-  /// restarting it at each event would retry forever and never call [onEventGapFailure].
+  /// restarting it at each event would retry forever and never call [onEventGapFailure]. Only the
+  /// version moving starts it again, as what is left of the gap is then a gap of its own.
   void _onVersionGap(SocketEvent event) {
     _versionGapEvents[event.version!] = event;
     if (_versionGapRetryTimer != null) return;
 
     _logger.warning('Version gap, retrying... event: ${event.version}, socket: $version');
     var retries = 0;
+    var versionAtRetry = version;
     _versionGapRetryTimer = Timer.periodic(_kVersionGapRetryDelay, (_) {
       _replayGapEvents();
       if (_versionGapEvents.isEmpty) return;
+      // The gap partly closed: what is left of it gets its own 2 s.
+      if (version != versionAtRetry) {
+        versionAtRetry = version;
+        retries = 0;
+      }
       retries++;
       if (retries < _kVersionGapMaxRetries) return;
 
@@ -914,6 +941,12 @@ class SocketPool(
   final Map<Uri, SocketClient> _pool = {};
   final Map<Uri, Timer?> _disposeTimers = {};
 
+  /// The event gap callback of the last caller that opened each route.
+  ///
+  /// A controller that reloads is a new instance opening the same route, and gets the same client:
+  /// the callback of the one it replaced would do nothing.
+  final Map<Uri, VoidCallback> _eventGapCallbacks = {};
+
   /// Call when the app goes to the background.
   ///
   /// The socket is kept for a while, as the user may well come right back, then closed to spare
@@ -1061,6 +1094,7 @@ class SocketPool(
             _logger.fine('Disposing idle socket on $route.');
             _pool[route]?.dispose();
             _pool.remove(route);
+            _eventGapCallbacks.remove(route);
             // if during the idle time no new socket is requested, we reconnect
             // the default socket
             // Not while the app is in the background: the socket is closed there to spare the
@@ -1073,7 +1107,7 @@ class SocketPool(
             }
           });
         },
-        onEventGapFailure: onEventGapFailure,
+        onEventGapFailure: () => _eventGapCallbacks[route]?.call(),
       );
       _mirrorCurrentClientState(newClient);
       _pool[route] = newClient;
@@ -1087,9 +1121,9 @@ class SocketPool(
     });
 
     final client = _pool[route]!;
-    // A controller that reloads is a new instance opening the same route: the callback of the one
-    // it replaced would do nothing.
-    client.onEventGapFailure = onEventGapFailure;
+    if (onEventGapFailure != null) {
+      _eventGapCallbacks[route] = onEventGapFailure;
+    }
 
     if (forceReconnect == true || !client.isActive) {
       client.connect();

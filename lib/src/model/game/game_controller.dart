@@ -171,7 +171,6 @@ class GameController(final GameFullId gameFullId)
 
     final rawFullEvent = await fullEventCompleter.future;
     final fullEvent = GameFullEvent.fromJson(rawFullEvent.data as Map<String, dynamic>);
-    _socketClient.version = fullEvent.socketEventVersion;
 
     final game = fullEvent.game.prefs != null
         ? fullEvent.game
@@ -206,12 +205,22 @@ class GameController(final GameFullId gameFullId)
 
     _initialZenPref = game.prefs?.zenMode;
 
+    final chatState = await initChat(game.chat);
+
+    // The socket takes the version of the `full` event as soon as it gets it, and the events right
+    // behind it went by while there was no state to apply them to. On reconnecting, the server
+    // sends the game as it is now, which [handleSocketEvent] applies to the state.
+    if (_socketClient.version != fullEvent.socketEventVersion) {
+      _logger.fine('Events went by while the game was loading, reconnecting');
+      _socketClient.connect();
+    }
+
     return GameState(
       gameFullId: gameFullId,
       game: game,
       stepCursor: game.steps.length - 1,
       liveClock: _clock != null ? (white: _clock!.whiteTime, black: _clock!.blackTime) : null,
-      chatState: await initChat(game.chat),
+      chatState: chatState,
       chatDisabledViaPrefs: ref.read(gamePreferencesProvider).enableChat == false,
     );
   }
@@ -697,7 +706,6 @@ class GameController(final GameFullId gameFullId)
       // First message sent when the socket is reconnected
       case 'full':
         final fullEvent = GameFullEvent.fromJson(event.data as Map<String, dynamic>);
-        _socketClient.version = fullEvent.socketEventVersion;
 
         // The resync replaces our steps with the server's authoritative ones, so
         // any optimistically-applied move is now either confirmed or gone: clear

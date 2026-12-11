@@ -200,6 +200,150 @@ void main() {
       expect(find.text('Alice'), findsOneWidget);
     });
 
+    testWidgets('channel TV tries again while the channel still features the ended game', (
+      tester,
+    ) async {
+      const nextGameId = GameId('nextGame');
+      var lookups = 0;
+      await tester.pumpWidget(
+        await makeTestProviderScopeApp(
+          tester,
+          home: const TvScreen(channel: TvChannel.best, initialGame: (gameId, Side.white)),
+          overrides: {
+            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+              (_) => FakeHttpClientFactory(
+                () => MockClient((r) {
+                  if (r.url.path != '/api/tv/channels') return mockResponse('', 404);
+                  lookups++;
+                  return mockResponse(
+                    lookups == 1
+                        ? _bestChannelJson(gameId, side: Side.white)
+                        : _bestChannelJson(nextGameId),
+                    200,
+                  );
+                }),
+              ),
+            ),
+          },
+        ),
+      );
+      await loadGame(tester);
+
+      sendServerSocketMessages(tvSocketUri, [
+        makeFullEvent(
+          gameId,
+          'e4 e5',
+          whiteUserName: 'Peter',
+          blackUserName: 'Steven',
+          socketVersion: 2,
+          status: .resign,
+        ),
+      ]);
+      await tester.pump();
+      await tester.pump();
+      expect(lookups, 1);
+      expect(find.text('Peter'), findsOneWidget, reason: 'the channel still features the game');
+
+      await tester.pump(const Duration(seconds: 3));
+      expect(lookups, 2);
+      await tester.pump(kFakeWebSocketConnectionLag);
+      await loadGame(
+        tester,
+        socketUri: watchSocketUri(nextGameId, Side.black),
+        gameId: nextGameId,
+        whiteUserName: 'Alice',
+        blackUserName: 'Bob',
+      );
+      expect(find.text('Alice'), findsOneWidget);
+
+      // The new game's controller does not look any further.
+      await tester.pump(const Duration(seconds: 10));
+      expect(lookups, 2);
+    });
+
+    testWidgets('reconnects when moves went by while the first state was being built', (
+      tester,
+    ) async {
+      final user = LightUser(id: UserId.fromUserName('nfchess13'), name: 'NFChess13');
+      final watchUri = watchSocketUri(gameId, Side.white);
+      var connections = 0;
+
+      await tester.pumpWidget(
+        await makeTestProviderScopeApp(
+          tester,
+          home: TvScreen(user: user, initialGame: (gameId, Side.white)),
+          overrides: {
+            webSocketChannelFactoryProvider: webSocketChannelFactoryProvider.overrideWith(
+              (_) => FakeWebSocketChannelFactory((uri) {
+                if (uri.path == watchUri.path) connections++;
+                return createDefaultFakeWebSocketChannel(uri);
+              }),
+            ),
+          },
+        ),
+      );
+      await tester.pump(kFakeWebSocketConnectionLag);
+      expect(connections, 1);
+
+      // A move comes right behind the full event, while user TV loads its chat.
+      sendServerSocketMessages(watchUri, [
+        makeFullEvent(gameId, '', whiteUserName: 'Peter', blackUserName: 'Steven'),
+        '{"t": "move", "v": 1, "d": {"ply": 1, "uci": "e2e4", "san": "e4", "clock": {"white": 180, "black": 180}}}',
+      ]);
+      await tester.pump();
+      await tester.pump();
+      expect(connections, 2, reason: 'the move went by with no state to apply it to');
+
+      // The server sends the game as it is now on the new connection.
+      await tester.pump(kFakeWebSocketConnectionLag);
+      sendServerSocketMessages(watchUri, [
+        makeFullEvent(
+          gameId,
+          'e4',
+          whiteUserName: 'Peter',
+          blackUserName: 'Steven',
+          socketVersion: 1,
+        ),
+      ]);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(boardHasPiece(tester, Square.e4, Piece.whitePawn), isTrue);
+    });
+
+    testWidgets('loads when the app went to the background and back before the game came', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        await makeTestProviderScopeApp(
+          tester,
+          home: const TvScreen(channel: TvChannel.best, initialGame: (gameId, Side.white)),
+          overrides: {
+            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+              (_) => FakeHttpClientFactory(
+                () => MockClient(
+                  (r) => r.url.path == '/api/tv/channels'
+                      ? mockResponse(_bestChannelJson(gameId, side: Side.white), 200)
+                      : mockResponse('', 404),
+                ),
+              ),
+            ),
+          },
+        ),
+      );
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      await loadGame(tester);
+      expect(find.text('Peter'), findsOneWidget);
+      expect(getBoardPieces(tester).length, 32);
+    });
+
     testWidgets('user TV advances when the watched player starts a new game', (tester) async {
       final user = LightUser(id: UserId.fromUserName('nfchess13'), name: 'NFChess13');
       final games = generateExportedGames(count: 2, username: 'nfchess13');
@@ -262,6 +406,6 @@ String _currentGameJson(ExportedGame game) {
 ''';
 }
 
-String _bestChannelJson(GameId id) =>
-    '{"best": {"color": "black", "gameId": "${id.value}", "rating": 2500, '
+String _bestChannelJson(GameId id, {Side side = Side.black}) =>
+    '{"best": {"color": "${side.name}", "gameId": "${id.value}", "rating": 2500, '
     '"user": {"id": "bob", "name": "Bob"}}}';
