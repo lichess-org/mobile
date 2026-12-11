@@ -119,6 +119,87 @@ void main() {
       expect(tester.widget<Chessboard>(find.byType(Chessboard)).interactive, isFalse);
     });
 
+    testWidgets('catches up with the game from the full event sent after a reconnect', (
+      tester,
+    ) async {
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const TvScreen(channel: TvChannel.best, initialGame: (gameId, Side.white)),
+      );
+      await tester.pumpWidget(app);
+      await loadGame(tester);
+      expect(boardHasPiece(tester, Square.e2, Piece.whitePawn), isTrue);
+
+      // The socket was down while e4 and e5 were played: the server sends the game as it is now.
+      sendServerSocketMessages(tvSocketUri, [
+        makeFullEvent(
+          gameId,
+          'e4 e5',
+          whiteUserName: 'Peter',
+          blackUserName: 'Steven',
+          socketVersion: 2,
+        ),
+      ]);
+      await tester.pump();
+      expect(boardHasPiece(tester, Square.e4, Piece.whitePawn), isTrue);
+      expect(boardHasPiece(tester, Square.e5, Piece.blackPawn), isTrue);
+
+      // The next move follows the version of that full event, with no gap.
+      sendServerSocketMessages(tvSocketUri, [
+        '{"t": "move", "v": 3, "d": {"ply": 3, "uci": "g1f3", "san": "Nf3", "clock": {"white": 180, "black": 180}}}',
+      ]);
+      await tester.pump();
+      expect(boardHasPiece(tester, Square.f3, Piece.whiteKnight), isTrue);
+    });
+
+    testWidgets('channel TV moves on when the game ended while the socket was down', (
+      tester,
+    ) async {
+      const nextGameId = GameId('nextGame');
+      await tester.pumpWidget(
+        await makeTestProviderScopeApp(
+          tester,
+          home: const TvScreen(channel: TvChannel.best, initialGame: (gameId, Side.white)),
+          overrides: {
+            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+              (_) => FakeHttpClientFactory(
+                () => MockClient(
+                  (r) => r.url.path == '/api/tv/channels'
+                      ? mockResponse(_bestChannelJson(nextGameId), 200)
+                      : mockResponse('', 404),
+                ),
+              ),
+            ),
+          },
+        ),
+      );
+      await loadGame(tester);
+      expect(find.text('Peter'), findsOneWidget);
+
+      // The game ended during the outage, and the `tvSelect` that moved the channel on was lost.
+      sendServerSocketMessages(tvSocketUri, [
+        makeFullEvent(
+          gameId,
+          'e4 e5',
+          whiteUserName: 'Peter',
+          blackUserName: 'Steven',
+          socketVersion: 2,
+          status: .resign,
+        ),
+      ]);
+      await tester.pump();
+      await tester.pump(kFakeWebSocketConnectionLag);
+      await loadGame(
+        tester,
+        socketUri: watchSocketUri(nextGameId, Side.black),
+        gameId: nextGameId,
+        whiteUserName: 'Alice',
+        blackUserName: 'Bob',
+      );
+      expect(find.text('Peter'), findsNothing);
+      expect(find.text('Alice'), findsOneWidget);
+    });
+
     testWidgets('user TV advances when the watched player starts a new game', (tester) async {
       final user = LightUser(id: UserId.fromUserName('nfchess13'), name: 'NFChess13');
       final games = generateExportedGames(count: 2, username: 'nfchess13');
@@ -180,3 +261,7 @@ String _currentGameJson(ExportedGame game) {
 {"id":"${game.id.value}","rated":true,"source":"lobby","variant":"standard","speed":"blitz","perf":"blitz","createdAt":0,"lastMoveAt":0,"status":"started","players":{"white":{"user":{"name":"${white.name}","id":"${white.id}"},"rating":1500},"black":{"user":{"name":"${black.name}","id":"${black.id}"},"rating":1500}},"moves":"","clock":{"initial":120,"increment":3,"totalTime":160},"lastFen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"}
 ''';
 }
+
+String _bestChannelJson(GameId id) =>
+    '{"best": {"color": "black", "gameId": "${id.value}", "rating": 2500, '
+    '"user": {"id": "bob", "name": "Bob"}}}';

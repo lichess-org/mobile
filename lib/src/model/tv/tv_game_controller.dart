@@ -44,6 +44,7 @@ class TvGameController(final TvGameControllerParams params)
     extends AsyncNotifier<TvGameState>
     with ChatMixin<TvGameState> {
   StreamSubscription<SocketEvent>? _socketSubscription;
+  SocketClient? _socketClient;
 
   VoidCallback? _onReload;
 
@@ -100,6 +101,7 @@ class TvGameController(final TvGameControllerParams params)
             _onReload?.call();
           },
         );
+    _socketClient = socketClient;
 
     // The initial 'full' event is awaited through the controller's own subscription, so that
     // cancelling it on dispose always releases the socket client. A `stream.firstWhere` would add a
@@ -216,6 +218,33 @@ class TvGameController(final TvGameControllerParams params)
     }
 
     switch (event.topic) {
+      // Sent again each time the socket reconnects, with the game as it is now: whatever happened
+      // while the socket was down only reaches the board through it.
+      case 'full':
+        final fullEvent = GameFullEvent.fromJson(event.data as Map<String, dynamic>);
+        _socketClient?.version = fullEvent.socketEventVersion;
+        final curState = state.requireValue;
+        final newGame = fullEvent.game;
+        state = AsyncData(
+          curState.copyWith(
+            game: newGame,
+            stepCursor: curState.isReplaying
+                ? curState.stepCursor.clamp(0, newGame.steps.length - 1)
+                : newGame.steps.length - 1,
+          ),
+        );
+        // The game ended while the socket was down, and with it went the `tvSelect` that moved the
+        // channel, or the user, on to the next game.
+        if (newGame.finished &&
+            !curState.game.finished &&
+            (params.source.channel != null || params.source.userId != null)) {
+          unawaited(
+            ref
+                .read(tvControllerProvider(params.source).notifier)
+                .resolveCurrentGame()
+                .catchError((_) {}),
+          );
+        }
       case 'reload':
         if (event.data is Map<String, dynamic>) {
           final data = event.data as Map<String, dynamic>;

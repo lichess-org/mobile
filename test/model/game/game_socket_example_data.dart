@@ -3,6 +3,7 @@ import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/common/speed.dart';
 import 'package:lichess_mobile/src/model/game/game.dart';
+import 'package:lichess_mobile/src/model/game/game_status.dart';
 
 typedef FullEventTestClock = ({
   bool running,
@@ -22,6 +23,7 @@ String makeFullEvent(
   required String whiteUserName,
   required String blackUserName,
   int socketVersion = 0,
+  GameStatus status = .started,
   Side? youAre,
   Variant? variant,
   FullEventTestClock? clock = const (
@@ -105,8 +107,8 @@ String makeFullEvent(
         "rated": false,
         "source": "lobby",
         "status": {
-          "id": 20,
-          "name": "started"
+          "id": ${status.value},
+          "name": "${status.name}"
         },
         "createdAt": 1685698678928,
         ${initialFen != null ? '"initialFen": "$initialFen",' : ''}
