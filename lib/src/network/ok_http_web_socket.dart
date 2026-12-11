@@ -49,8 +49,10 @@ class OkHttpWebSocket._() implements WebSocket {
 
   /// Drops the connections a previous isolate left open, the first time it is read.
   ///
-  /// The `OkHttpClient` lives as long as the app process, so its connections survive a hot
-  /// restart, with nobody listening.
+  /// The `OkHttpClient` lives as long as the app process, so its connections survive the isolate
+  /// that opened them: a hot restart, or an engine destroyed with the activity while the process
+  /// stays alive (back on the root screen up to Android 11). They stay open with nobody listening,
+  /// until the server drops them.
   static final bool _staleConnectionsCancelled = () {
     bindings.OkHttpWebSocket.cancelAll();
     return true;
@@ -75,8 +77,9 @@ class OkHttpWebSocket._() implements WebSocket {
       throw ArgumentError.value(url, 'url', 'only ws: and wss: schemes are supported');
     }
 
-    // Read in an assert, so only in debug builds: only they hot restart.
-    assert(_staleConnectionsCancelled);
+    // Reading it runs the clean-up, once per isolate, before this connection is opened.
+    // ignore: unnecessary_statements
+    _staleConnectionsCancelled;
 
     final readyCompleter = Completer<OkHttpWebSocket>();
     final webSocket = OkHttpWebSocket._();
@@ -153,6 +156,8 @@ class OkHttpWebSocket._() implements WebSocket {
       readyCompleter.completeError(
         TimeoutException('WebSocket connection to $url timed out', timeout),
       );
+      // Nobody will listen to this socket: the events of the cancel are dropped.
+      unawaited(webSocket._events.close());
       webSocket._socket.cancel();
     });
 

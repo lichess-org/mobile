@@ -172,4 +172,8 @@ change, reload the app even on a screen that runs Stockfish (analysis, computer 
 
 Run `dart run build_runner build` (or `watch`) after modifying Freezed classes, JSON
 serialization, or other annotated models. Generated files are NOT committed to git. Never edit
-generated files: anything ending in `.g.dart`, `.freezed.dart`, or in `lib/l10n/`.
+generated files: anything ending in `.g.dart`, `.freezed.dart`, `.jni.dart`, or in `lib/l10n/`.
+
+The exception is the JNI bindings to the app's Kotlin code (`*.jni.dart`): generating them needs
+Gradle and a JDK, so they are committed. Run `dart run tool/jnigen.dart` after changing a Kotlin
+class that Dart calls (`tool/jnigen.dart` lists them).

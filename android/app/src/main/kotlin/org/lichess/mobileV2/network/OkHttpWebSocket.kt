@@ -109,8 +109,9 @@ class OkHttpWebSocket private constructor() {
         /**
          * Drops every connection that has not ended yet.
          *
-         * The client outlives the Dart isolate: after a hot restart, the connections of the
-         * previous isolate are still open, with nobody listening.
+         * The client lives as long as the process, which may outlive the Dart isolate (a hot
+         * restart, or an engine destroyed with its activity): the connections of the previous
+         * isolate are then still open, with nobody listening.
          */
         @JvmStatic
         fun cancelAll() {
