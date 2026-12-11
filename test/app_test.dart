@@ -109,6 +109,28 @@ void main() {
   });
 
   testWidgets(
+    'iOS tab screens get no tab bar padding when the tab bar is in the vertical bar strip',
+    (tester) async {
+      // iPhone Duo's outer display: the strip is a right inset.
+      const strip = EdgeInsets.only(right: 84, bottom: 34);
+      final app = await makeTestProviderScope(
+        tester,
+        child: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(padding: strip, viewPadding: strip),
+            child: const Application(),
+          ),
+        ),
+      );
+      await tester.pumpWidget(app);
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(MediaQuery.paddingOf(tester.element(find.byType(HomeTabScreen))).bottom, 34.0);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+  );
+
+  testWidgets(
     'hiding and showing the tab bar keeps the screens of the tab in place',
     variant: kPlatformVariant,
     (tester) async {
