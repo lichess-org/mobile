@@ -603,18 +603,22 @@ class GameController(final GameFullId gameFullId)
 
     final withBlur = _wasInBackground;
     _wasInBackground = false;
-    _socketClient.send(
-      topic,
-      {
-        ...data,
-        if (moveTime != null) 's': (moveTime.inMilliseconds * 0.1).round().toRadixString(36),
-        if (withBlur) 'b': 1,
-      },
-      ackable: true,
-      withLag: withLag,
+    final payload = {
+      ...data,
+      if (moveTime != null) 's': (moveTime.inMilliseconds * 0.1).round().toRadixString(36),
+      if (withBlur) 'b': 1,
+    };
+    _logger.fine(
+      'Sending $topic $payload (move time: ${moveTime?.inMilliseconds} ms, think time: '
+      '${thinkTime?.inMilliseconds} ms, premove: $isPremove, clock was running: $wasRunning, '
+      'with lag: $withLag)',
     );
+    _socketClient.send(topic, payload, ackable: true, withLag: withLag);
 
-    _transientMoveTimer = Timer(const Duration(seconds: 10), _reloadGame);
+    _transientMoveTimer = Timer(const Duration(seconds: 10), () {
+      _logger.fine('No move event 10 s after sending $topic $payload, reloading the game');
+      _reloadGame();
+    });
   }
 
   /// Move feedback while playing
@@ -763,6 +767,17 @@ class GameController(final GameFullId gameFullId)
         final curState = state.requireValue;
         final data = MoveEvent.fromJson(event.data as Map<String, dynamic>);
         final playedSide = data.ply.isOdd ? Side.white : Side.black;
+        final lastPly = curState.game.lastPly;
+        final outcome = data.ply == lastPly + 1
+            ? 'adding it to the board'
+            : data.ply <= lastPly
+            ? 'already on the board'
+            : 'skipped, a ply is missing';
+        _logger.fine(
+          'Received ${event.topic} v${event.version} ${event.data} '
+          '(${playedSide == curState.game.youAre ? 'own' : 'opponent'} move, '
+          'local last ply: $lastPly, $outcome)',
+        );
 
         GameState newState = curState.copyWith(
           game: curState.game.copyWith(

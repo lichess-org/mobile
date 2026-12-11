@@ -360,6 +360,7 @@ class SocketClient(
       final now = clock_package.clock.now();
       while (_resendWhenOpen.isNotEmpty) {
         final (ackId, message) = _resendWhenOpen.first;
+        if (ackId != null) _logger.fine('Sending queued ackable message $message on $route');
         channel.sink.add(message);
         _resendWhenOpen.removeAt(0);
         if (ackId != null) {
@@ -443,8 +444,10 @@ class SocketClient(
     final encoded = jsonEncode(message);
     final sink = _sink;
     if (sink != null) {
+      if (ackId != null) _logger.fine('Sending ackable message $encoded on $route');
       sink.add(encoded);
     } else if (!noRetry) {
+      if (ackId != null) _logger.fine('Not connected, queueing ackable message $encoded');
       // Not connected: queue the message so it is sent once the connection
       // (re)opens, instead of being silently dropped.
       _resendWhenOpen.add((ackId, encoded));
@@ -739,14 +742,19 @@ class SocketClient(
     if (event.data is! int) {
       return;
     }
+    _logger.fine('Server acked message ${event.data} on $route');
     _acks.removeWhere((rec) => rec.$2 == event.data);
   }
 
   void _resendAcks() {
+    final sink = _sink;
+    if (sink == null) return;
     final resendCutoff = clock_package.clock.now().subtract(const Duration(milliseconds: 2500));
     for (final (at, _, ack) in _acks) {
       if (at.isBefore(resendCutoff)) {
-        _sink?.add(jsonEncode(ack));
+        final encoded = jsonEncode(ack);
+        _logger.fine('Resending unacked message $encoded on $route');
+        sink.add(encoded);
       }
     }
   }
