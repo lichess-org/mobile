@@ -52,7 +52,7 @@ jobs:
         run: dart run build_runner build
 
       - name: Setup Fastlane
-        uses: ruby/setup-ruby@v1.345.0
+        uses: ruby/setup-ruby@v1.348.0
         with:
           ruby-version: "3.4"
           bundler-cache: true
