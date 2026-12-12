@@ -187,6 +187,42 @@ void main() {
       // );
     }, variant: kPlatformVariant);
 
+    testWidgets('masters opening explorer loads when logged out', (WidgetTester tester) async {
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const OpeningExplorerScreen(options: options),
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(() => mockClient);
+          }),
+        },
+        defaultPreferences: {
+          // A database that needs an account, saved while logged out: masters is used instead.
+          SessionPreferencesStorage.key(PrefCategory.openingExplorer.storageKey, null): jsonEncode(
+            OpeningExplorerPrefs.defaults().copyWith(db: OpeningDatabase.lichess).toJson(),
+          ),
+        },
+      );
+      await tester.pumpWidget(app);
+
+      // wait for opening explorer data to load (taking debounce delay into account)
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.byType(Table), findsOneWidget);
+      for (final move in ['e4', 'd4']) {
+        expect(find.widgetWithText(TableRowInkWell, move), findsOneWidget);
+      }
+      expect(find.widgetWithText(Container, 'Top games'), findsOneWidget);
+
+      // The databases that need an account are disabled in the settings.
+      await tester.tap(find.text('Masters').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in to use the Lichess and player databases.'), findsOneWidget);
+      await tester.tap(find.text('Lichess').hitTestable(), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(Container, 'Top games'), findsOneWidget);
+    }, variant: kPlatformVariant);
+
     // regression test for #2726
     testWidgets('opening explorer does not use standalone analysis', (WidgetTester tester) async {
       final app = await makeTestProviderScopeApp(

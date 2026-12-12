@@ -136,7 +136,11 @@ class _AccountMenuScreenState()
         automaticallyImplyLeading: Theme.of(context).platform == TargetPlatform.iOS,
         actions: [
           if (Theme.of(context).platform != TargetPlatform.iOS)
-            IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: context.l10n.close,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
         ],
       ),
       body: ListView(
@@ -443,8 +447,9 @@ class const AccountMenuButton({super.key}) extends ConsumerWidget {
                 )
               : null,
           // No tooltip when signed in: it would take the long press, which opens the menu. The
-          // username is the semantics label instead.
-          tooltip: value == null ? context.l10n.signIn : null,
+          // username is the semantics label instead. Not "Sign in" when signed out: the account
+          // menu has a sign in button with that label, and Android flags the duplicate.
+          tooltip: value == null ? context.l10n.mobileAccount : null,
           icon: value == null
               ? Icon(
                   Icons.account_circle_outlined,
@@ -475,8 +480,7 @@ class const AccountMenuButton({super.key}) extends ConsumerWidget {
                 height: _cupertinoButtonSize,
               )
             : null,
-        // The account request is refetched when switching accounts: show the avatar of the
-        // signed in account from its session meanwhile, instead of the anonymous icon.
+        // Keep showing the signed-in avatar while the account request is loading.
         icon: authUser == null
             ? Icon(
                 Icons.account_circle_outlined,
@@ -490,7 +494,7 @@ class const AccountMenuButton({super.key}) extends ConsumerWidget {
                   radius: isIOS ? _cupertinoAvatarRadius : _materialAnonIconSize / 2 + 1,
                 ),
               ),
-        tooltip: authUser == null ? context.l10n.signIn : null,
+        tooltip: authUser == null ? context.l10n.mobileAccount : null,
         onPressed: openMenu,
         onLongPress: authUser == null
             ? null
