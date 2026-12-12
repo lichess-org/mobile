@@ -1,11 +1,13 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/model/coach/coach_filter.dart';
 import 'package:lichess_mobile/src/model/coach/coach_repository.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 
+import '../../network/fake_http_client_factory.dart';
 import '../../test_container.dart';
 import '../../test_helpers.dart';
 
@@ -13,8 +15,8 @@ void main() {
   Future<ProviderContainer> makeTestContainer(MockClient mockClient) {
     return makeContainer(
       overrides: {
-        lichessClientProvider: lichessClientProvider.overrideWith((ref) {
-          return LichessClient(mockClient, ref);
+        httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+          return FakeHttpClientFactory(() => mockClient);
         }),
       },
     );
@@ -73,11 +75,24 @@ void main() {
 }
 ''';
 
-      final mockClient = MockClient((request) {
+      var userBatchRequests = 0;
+      final mockClient = MockClient((request) async {
+        if (request.url.path == '/api/users') {
+          userBatchRequests++;
+          expect(request.method, 'POST');
+          expect(request.body, 'toniaa,coach2');
+          return http.Response(
+            '{"id":"toniaa","username":"toniaa","profile":{"location":"Bruxelles",'
+            '"country":"GR"},"perfs":{}}\n'
+            '{"id":"coach2","username":"coach2","profile":{},"perfs":{}}\n',
+            200,
+            headers: {'content-type': 'application/x-ndjson'},
+          );
+        }
         expect(request.url.path, '/coach/en-US/all/rating');
         expect(request.url.queryParameters['page'], '2');
         expect(request.headers['Accept'], 'application/json');
-        return mockResponse(response, 200);
+        return await mockResponse(response, 200);
       });
 
       final container = await makeTestContainer(mockClient);
@@ -93,6 +108,7 @@ void main() {
       expect(result.nextPage, 3);
       expect(result.languages, const IListConst(['el-GR', 'en-US']));
       expect(result.countries, const [CoachFilterOption(code: 'GR', name: 'Greece')].lock);
+      expect(userBatchRequests, 1);
 
       final first = result.coaches.first;
       expect(first.user.id.value, 'toniaa');
@@ -107,6 +123,8 @@ void main() {
         first.picture,
         'https://image.lichess1.org/display?op=thumbnail&fmt=webp&h=350&w=350&path=toniaa',
       );
+      expect(first.location, 'Bruxelles');
+      expect(first.country, 'GR');
 
       final second = result.coaches[1];
       expect(second.rating, 2200);
@@ -114,6 +132,43 @@ void main() {
       expect(second.hourlyRate, isNull);
       expect(second.picture, isNull);
       expect(second.available, isFalse);
+      expect(second.location, isNull);
+      expect(second.country, isNull);
+    });
+
+    test('loads coaches without profile details when batch lookup fails', () async {
+      const response = '''
+{
+  "currentPageResults": [
+    {
+      "coach": {
+        "id": "toniaa",
+        "listed": true,
+        "available": true,
+        "profile": {},
+        "nbReviews": 0,
+        "user": {},
+        "languages": []
+      },
+      "user": {"id": "toniaa", "name": "toniaa"}
+    }
+  ],
+  "nextPage": null,
+  "languages": [],
+  "countries": []
+}
+''';
+      final client = MockClient((request) async {
+        if (request.url.path == '/api/users') return http.Response('', 503);
+        return await mockResponse(response, 200);
+      });
+
+      final container = await makeTestContainer(client);
+      final result = await container.read(coachRepositoryProvider).getCoaches(defaultCoachFilters);
+
+      expect(result.coaches.single.user.name, 'toniaa');
+      expect(result.coaches.single.location, isNull);
+      expect(result.coaches.single.country, isNull);
     });
 
     test('handles empty list without next page', () async {

@@ -5,6 +5,7 @@ import 'package:lichess_mobile/src/model/coach/coach_filter.dart';
 import 'package:lichess_mobile/src/model/coach/coach_list_controller.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 
+import '../../network/fake_http_client_factory.dart';
 import '../../test_container.dart';
 import '../../test_helpers.dart';
 
@@ -81,8 +82,8 @@ void main() {
   Future<ProviderContainer> makeTestContainer(MockClient mockClient) {
     return makeContainer(
       overrides: {
-        lichessClientProvider: lichessClientProvider.overrideWith((ref) {
-          return LichessClient(mockClient, ref);
+        httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+          return FakeHttpClientFactory(() => mockClient);
         }),
       },
     );
@@ -160,8 +161,9 @@ void main() {
 
     test('does nothing when there is no next page', () async {
       var requestCount = 0;
-      final mockClient = MockClient((_) {
-        requestCount++;
+      final mockClient = MockClient((request) {
+        if (request.url.path != '/api/users') requestCount++;
+        if (request.url.path == '/api/users') return mockResponse('', 404);
         return mockResponse(_pageResponse('coach1', null), 200);
       });
 

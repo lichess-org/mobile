@@ -1,9 +1,8 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart';
-import 'package:http/io_client.dart';
+import 'package:http/http.dart' show Request, Response;
+import 'package:lichess_mobile/src/network/http.dart';
 
 typedef YoutubeChannelInfo = ({
   String? title,
@@ -14,28 +13,24 @@ typedef YoutubeChannelInfo = ({
 
 typedef YoutubeChannelParams = ({String url, String languageCode});
 
-final youtubeScrapeClientProvider = Provider<Client>((ref) {
-  // The mobile app scrapes channel metadata from YouTube's public browser page.
-  final client = IOClient(
-    HttpClient()..userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-  );
-  ref.onDispose(client.close);
-  return client;
-}, name: 'YoutubeScrapeClientProvider');
-
 final youtubeChannelInfoProvider = FutureProvider.autoDispose
     .family<YoutubeChannelInfo?, YoutubeChannelParams>((ref, params) async {
-      final uri = Uri.parse(params.url);
-      final client = ref.read(youtubeScrapeClientProvider);
+      final uri = Uri.tryParse(params.url);
+      if (uri == null || !_isAllowedYoutubeUri(uri)) return null;
+
+      final client = ref.read(defaultClientProvider);
       try {
-        final response = await client
-            .get(
-              uri.replace(queryParameters: {...uri.queryParameters, 'hl': params.languageCode}),
-              headers: {
+        final request =
+            Request(
+                'GET',
+                uri.replace(queryParameters: {...uri.queryParameters, 'hl': params.languageCode}),
+              )
+              ..followRedirects = false
+              ..headers.addAll({
                 'Accept-Language': params.languageCode,
                 'Cookie': 'CONSENT=YES+cb; SOCS=CAI',
-              },
-            )
+              });
+        final response = await Response.fromStream(await client.send(request))
             .timeout(const Duration(seconds: 10));
         if (response.statusCode != 200) return null;
         return parseYoutubeChannelPage(utf8.decode(response.bodyBytes));
@@ -43,6 +38,12 @@ final youtubeChannelInfoProvider = FutureProvider.autoDispose
         return null;
       }
     }, name: 'YoutubeChannelInfoProvider');
+
+bool _isAllowedYoutubeUri(Uri uri) {
+  final host = uri.host.toLowerCase();
+  final isYoutubeHost = host == 'youtube.com' || host.endsWith('.youtube.com');
+  return uri.scheme == 'https' && uri.port == 443 && uri.userInfo.isEmpty && isYoutubeHost;
+}
 
 YoutubeChannelInfo? parseYoutubeChannelPage(String html) {
   final title =

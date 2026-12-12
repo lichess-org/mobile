@@ -9,6 +9,7 @@ import 'package:lichess_mobile/src/model/user/user_repository_providers.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/styles/lichess_icons.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
+import 'package:lichess_mobile/src/tab_navigation.dart';
 import 'package:lichess_mobile/src/utils/l10n.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
@@ -102,10 +103,8 @@ class const _Body({required final CoachProfile profile}) extends ConsumerWidget 
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => Navigator.of(
-                    context,
-                    rootNavigator: true,
-                  ).push(UserOrProfileScreen.buildRoute(profile.user)),
+                  onPressed: () =>
+                      Navigator.of(context).push(UserOrProfileScreen.buildRoute(profile.user)),
                   icon: const Icon(Icons.person_outlined),
                   label: const Text('Lichess profile', overflow: TextOverflow.ellipsis),
                 ),
@@ -118,10 +117,7 @@ class const _Body({required final CoachProfile profile}) extends ConsumerWidget 
                       showSignInOptions(context, ref);
                       return;
                     }
-                    Navigator.of(
-                      context,
-                      rootNavigator: true,
-                    ).push(ConversationScreen.buildRoute(user: profile.user));
+                    Navigator.of(context).push(ConversationScreen.buildRoute(user: profile.user));
                   },
                   icon: const Icon(Icons.chat_bubble_outline),
                   label: Text(context.l10n.message, overflow: TextOverflow.ellipsis),
@@ -226,8 +222,7 @@ class const _Body({required final CoachProfile profile}) extends ConsumerWidget 
                   title: Text(study.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   onTap: () => Navigator.of(
                     context,
-                    rootNavigator: true,
-                  ).push(StudyScreen.buildRoute((id: study.id, initialChapter: null))),
+                  ).pushHidingTabBar(StudyScreen.buildRoute((id: study.id, initialChapter: null))),
                 ),
             ],
           ),

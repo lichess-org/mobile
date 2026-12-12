@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/app.dart';
-import 'package:lichess_mobile/src/model/coach/youtube_channel.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/styles/lichess_icons.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
@@ -420,8 +419,13 @@ void main() {
         if (request.url.path == '/coach/all/all/login') {
           return http.Response(_listResponse, 200);
         }
-        if (request.url.path == '/api/user/toniaa') {
-          return http.Response(_userResponse, 200);
+        if (request.url.path == '/api/users') {
+          return http.Response(
+            '{"id":"toniaa","username":"toniaa","profile":{"location":"Bruxelles",'
+            '"country":"GR"},"perfs":{}}\n'
+            '{"id":"coach2","username":"coach2","profile":{},"perfs":{}}\n',
+            200,
+          );
         }
         return http.Response('', 404);
       });
@@ -502,6 +506,43 @@ void main() {
 
       expect(find.text('Ελληνικά, English (US)'), findsOneWidget);
       expect(find.textContaining(' • '), findsNothing);
+    });
+
+    testWidgets('retries a failed next-page request on demand', (tester) async {
+      var nextPageRequests = 0;
+      final client = MockClient((request) async {
+        if (request.url.path == '/coach/all/all/login') {
+          if (request.url.queryParameters['page'] == '2') {
+            nextPageRequests++;
+            if (nextPageRequests == 1) return http.Response('', 503);
+            return http.Response(_listPage2Response, 200);
+          }
+          return http.Response(_listPage1Response, 200);
+        }
+        return http.Response('', 404);
+      });
+
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const CoachListScreen(),
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(() => client);
+          }),
+        },
+      );
+
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+
+      expect(nextPageRequests, 1);
+      expect(find.text('Retry'), findsOneWidget);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(nextPageRequests, 2);
+      expect(find.byType(CoachListTile), findsNWidgets(2));
+      expect(find.text('Retry'), findsNothing);
     });
 
     testWidgets('automatically loads the next page when the list does not fill the screen', (
@@ -735,6 +776,9 @@ void main() {
         if (request.url.host == 'i.ytimg.com') {
           return http.Response.bytes(pngBytes, 200, headers: {'content-type': 'image/png'});
         }
+        if (request.url.host.endsWith('youtube.com') && request.url.path == '/@cleverqueen') {
+          return http.Response(_channelPageResponse, 200);
+        }
         switch (request.url.path) {
           case '/coach/all/all/login':
             return http.Response(_listResponse, 200);
@@ -744,12 +788,6 @@ void main() {
             return http.Response('', 404);
         }
       });
-      final scrapeClient = MockClient((request) async {
-        if (request.url.host == 'www.youtube.com' && request.url.path == '/@cleverqueen') {
-          return http.Response(_channelPageResponse, 200);
-        }
-        return http.Response('', 404);
-      });
 
       final app = await makeTestProviderScopeApp(
         tester,
@@ -758,9 +796,6 @@ void main() {
           httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
             return FakeHttpClientFactory(() => client);
           }),
-          youtubeScrapeClientProvider: youtubeScrapeClientProvider.overrideWith(
-            (ref) => scrapeClient,
-          ),
         },
       );
 
@@ -912,6 +947,9 @@ void main() {
         if (request.url.host == 'i.ytimg.com') {
           return http.Response.bytes(pngBytes, 200, headers: {'content-type': 'image/png'});
         }
+        if (request.url.host.endsWith('youtube.com') && request.url.path == '/@cleverqueen') {
+          return await completer.future;
+        }
         switch (request.url.path) {
           case '/coach/all/all/login':
             return http.Response(_listResponse, 200);
@@ -921,7 +959,6 @@ void main() {
             return http.Response('', 404);
         }
       });
-      final scrapeClient = MockClient((request) => completer.future);
 
       final app = await makeTestProviderScopeApp(
         tester,
@@ -930,9 +967,6 @@ void main() {
           httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
             return FakeHttpClientFactory(() => client);
           }),
-          youtubeScrapeClientProvider: youtubeScrapeClientProvider.overrideWith(
-            (ref) => scrapeClient,
-          ),
         },
       );
 
@@ -1174,7 +1208,9 @@ void main() {
       expect(requestedPaths, ['/coach/all/all/login', '/coach/en-US/all/login']);
     });
 
-    testWidgets('country filter asks to sign in when logged out', (tester) async {
+    testWidgets('country filter asks to sign in without discarding other filter edits', (
+      tester,
+    ) async {
       final requestedPaths = <String>[];
       final client = MockClient((request) async {
         if (request.url.path.startsWith('/coach/')) {
@@ -1202,11 +1238,13 @@ void main() {
       await tester.tap(findByTooltip('Filters'));
       await tester.pumpAndSettle();
 
+      await tester.tap(find.text('Lichess rating'));
+      await tester.tap(find.widgetWithText(RadioListTile<String>, 'English (US)'));
       await tester.tap(find.text('Greece'));
       await tester.pumpAndSettle();
       await closeFilterSheet(tester);
 
-      expect(requestedPaths, ['/coach/all/all/login']);
+      expect(requestedPaths, ['/coach/all/all/login', '/coach/en-US/all/rating']);
       expect(find.text('Sign in with the browser'), findsOneWidget);
     });
 

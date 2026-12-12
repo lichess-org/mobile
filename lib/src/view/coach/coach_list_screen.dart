@@ -33,6 +33,7 @@ class _CoachListScreenState() extends ConsumerState<CoachListScreen> {
 
   final _scrollController = ScrollController();
   bool requestedNextPage = false;
+  bool nextPageFailed = false;
 
   CoachFilters get _filters => (language: language, country: country, order: order);
 
@@ -56,14 +57,46 @@ class _CoachListScreenState() extends ConsumerState<CoachListScreen> {
   void _maybeRequestNextPage() {
     final page = ref.read(coachListControllerProvider(_filters));
     final value = page.value;
-    if (requestedNextPage || value == null || value.nextPage == null || page.isLoading) return;
+    if (requestedNextPage ||
+        nextPageFailed ||
+        value == null ||
+        value.nextPage == null ||
+        page.isLoading) {
+      return;
+    }
     if (_scrollController.hasClients &&
         _scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 300) {
       setState(() {
         requestedNextPage = true;
       });
-      ref.read(coachListControllerProvider(_filters).notifier).next();
+      _loadNextPage();
     }
+  }
+
+  Future<void> _loadNextPage() async {
+    try {
+      await ref.read(coachListControllerProvider(_filters).notifier).next();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          nextPageFailed = true;
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          requestedNextPage = false;
+        });
+      }
+    }
+  }
+
+  void _retryNextPage() {
+    setState(() {
+      nextPageFailed = false;
+      requestedNextPage = true;
+    });
+    _loadNextPage();
   }
 
   Future<void> _openFilterSheet(CoachListPage? page) async {
@@ -144,9 +177,9 @@ class _CoachListScreenState() extends ConsumerState<CoachListScreen> {
     );
 
     if (!mounted) return;
-    if (newCountry != kAllCoachesFilter && !ref.read(isLoggedInProvider)) {
+    if (newCountry != country && newCountry != kAllCoachesFilter && !ref.read(isLoggedInProvider)) {
+      newCountry = country;
       showSignInOptions(context, ref);
-      return;
     }
     if (newLanguage == language && newCountry == country && newOrder == order) return;
     setState(() {
@@ -154,6 +187,7 @@ class _CoachListScreenState() extends ConsumerState<CoachListScreen> {
       country = newCountry;
       order = newOrder;
       requestedNextPage = false;
+      nextPageFailed = false;
     });
   }
 
@@ -167,6 +201,7 @@ class _CoachListScreenState() extends ConsumerState<CoachListScreen> {
           if (mounted) {
             setState(() {
               requestedNextPage = false;
+              nextPageFailed = false;
             });
             _maybeRequestNextPage();
           }
@@ -202,9 +237,22 @@ class _CoachListScreenState() extends ConsumerState<CoachListScreen> {
                       ref.refresh(coachListControllerProvider(_filters).future).then((_) {}),
                   child: ListView.builder(
                     controller: _scrollController,
-                    itemCount: value.coaches.length,
-                    itemBuilder: (context, index) =>
-                        CoachListTile(coach: value.coaches[index], detailed: true),
+                    itemCount: value.coaches.length + (nextPageFailed ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == value.coaches.length) {
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16.0),
+                            child: FilledButton.tonalIcon(
+                              onPressed: _retryNextPage,
+                              icon: Icon(Icons.refresh, color: ColorScheme.of(context).primary),
+                              label: Text(context.l10n.retry),
+                            ),
+                          ),
+                        );
+                      }
+                      return CoachListTile(coach: value.coaches[index], detailed: true);
+                    },
                   ),
                 ),
         AsyncError() => _CoachErrorView(

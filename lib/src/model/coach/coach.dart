@@ -44,6 +44,8 @@ sealed class CoachPreview with _$CoachPreview {
     String? headline,
     String? hourlyRate,
     String? picture,
+    String? location,
+    String? country,
   }) = _CoachPreview;
 
   factory fromPick(RequiredPick pick) {

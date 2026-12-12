@@ -1,7 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/coach/coach.dart';
-import 'package:lichess_mobile/src/model/user/user_repository_providers.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
 import 'package:lichess_mobile/src/utils/l10n.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
@@ -17,13 +15,11 @@ class const CoachListTile({
   required final CoachPreview coach,
   final bool detailed = false,
   super.key,
-}) extends ConsumerWidget {
+}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    void openProfile() => Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(CoachProfileScreen.buildRoute(coach.user.name));
+  Widget build(BuildContext context) {
+    void openProfile() =>
+        Navigator.of(context).push(CoachProfileScreen.buildRoute(coach.user.name));
 
     if (!detailed) {
       final headline = coach.headline?.trim();
@@ -57,12 +53,10 @@ class const CoachListTile({
       );
     }
 
-    final userInfo = ref.watch(userProvider(coach.user.id)).value?.profile;
     final hourlyRate = coach.hourlyRate?.trim();
-    final countryName = userInfo?.country != null ? countries[userInfo!.country] : null;
+    final countryName = coach.country != null ? countries[coach.country!] : null;
     final detailLabels = [
-      if (userInfo case final info? when info.location != null || info.country != null)
-        context.l10n.coachLocation,
+      if (coach.location != null || coach.country != null) context.l10n.coachLocation,
       if (coach.languages.isNotEmpty) context.l10n.coachLanguages,
       if (hourlyRate != null && hourlyRate.isNotEmpty) context.l10n.coachHourlyRate,
     ];
@@ -104,17 +98,16 @@ class const CoachListTile({
                           showFlair: false,
                           style: Styles.sectionTitle,
                         ),
-                        if (userInfo case final info?
-                            when info.location != null || info.country != null)
+                        if (coach.location != null || coach.country != null)
                           _DetailRow(
                             label: context.l10n.coachLocation,
                             labelWidth: labelWidth,
                             child: Row(
                               children: [
-                                if (info.location?.trim() case final location?
+                                if (coach.location?.trim() case final location?
                                     when location.isNotEmpty)
                                   Flexible(child: Text(location, maxLines: 1, overflow: .ellipsis)),
-                                if (info.country case final country?)
+                                if (coach.country case final country?)
                                   Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 4.0),
                                     child: HttpNetworkImageWidget(
