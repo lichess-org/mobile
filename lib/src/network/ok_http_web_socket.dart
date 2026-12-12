@@ -31,10 +31,10 @@ class OkHttpWebSocketException(
       '${statusCode != 0 ? ', HTTP $statusCode' : ''}]';
 }
 
-/// A [WebSocket] implemented with [OkHttp][okhttp], through the app's Kotlin `OkHttpWebSocket`
+/// A [WebSocket] implemented with OkHttp, through the app's Kotlin `OkHttpWebSocket`
 /// (`android/app/src/main/kotlin/org/lichess/mobileV2/network/OkHttpWebSocket.kt`).
 ///
-/// [okhttp]: https://square.github.io/okhttp/
+/// See: https://lysine.dev/okhttp/
 ///
 /// Unlike `dart:io`, which opens its own sockets, this goes through the Android networking stack,
 /// so the connection honours the system proxy settings and the app's network security config.
