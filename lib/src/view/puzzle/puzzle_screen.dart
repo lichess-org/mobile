@@ -432,32 +432,39 @@ class _BodyState() extends ConsumerState<_Body> {
                             onStreak: false,
                           ),
                         ),
+                        // Hidden moves on the right of the chessboard
+                        _BlindMovesText(
+                          movesText: puzzleState.allMovesText,
+                          feedbackText: puzzleState.blindFeedbackText,
+                        ),
                         _PuzzleStatus(initialPuzzleContext: widget.initialPuzzleContext),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 16.0),
-                            child: Card(
-                              clipBehavior: Clip.hardEdge,
-                              margin: EdgeInsets.zero,
-                              child: SingleChildScrollView(
-                                padding: EdgeInsets.zero,
-                                child: Column(
-                                  children: [
-                                    DebouncedPgnTreeView(
-                                      root: puzzleState.root,
-                                      currentPath: puzzleState.currentPath,
-                                      pgnRootComments: null,
-                                      shouldShowComputerAnalysis: false,
-                                      shouldShowComments: false,
-                                      shouldShowAnnotations: false,
-                                      displayMode: PgnTreeDisplayMode.twoColumn,
-                                    ),
-                                  ],
+                        // Hides the move tree when the position is frozen.
+                        if (!puzzleState.isBlindFrozen)
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 16.0),
+                              child: Card(
+                                clipBehavior: Clip.hardEdge,
+                                margin: EdgeInsets.zero,
+                                child: SingleChildScrollView(
+                                  padding: EdgeInsets.zero,
+                                  child: Column(
+                                    children: [
+                                      DebouncedPgnTreeView(
+                                        root: puzzleState.root,
+                                        currentPath: puzzleState.currentPath,
+                                        pgnRootComments: null,
+                                        shouldShowComputerAnalysis: false,
+                                        shouldShowComments: false,
+                                        shouldShowAnnotations: false,
+                                        displayMode: PgnTreeDisplayMode.twoColumn,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
 
                         Padding(
                           padding: const EdgeInsets.only(bottom: 16.0),
@@ -509,6 +516,11 @@ class _BodyState() extends ConsumerState<_Body> {
                     shapes: shapes,
                     settings: defaultSettings,
                   ),
+                ),
+                // Hidden moves under the chessboard.
+                _BlindMovesText(
+                  movesText: puzzleState.allMovesText,
+                  feedbackText: puzzleState.blindFeedbackText,
                 ),
                 Expanded(
                   child: Padding(
@@ -801,6 +813,8 @@ class const _PuzzleSettingsScreen(final PuzzleContext initialPuzzleContext) exte
       puzzlePreferencesProvider.select((value) => value.nbOfflinePuzzles),
     );
     final rated = ref.watch(puzzlePreferencesProvider.select((value) => value.rated));
+    final blindMode = ref.watch(puzzlePreferencesProvider.select((value) => value.blindMode));
+    final nbBlindMoves = ref.watch(puzzlePreferencesProvider.select((value) => value.nbBlindMoves));
     final ctrlProvider = puzzleControllerProvider(initialPuzzleContext);
     final puzzleState = ref.watch(ctrlProvider);
     final difficulty = ref.watch(puzzlePreferencesProvider.select((state) => state.difficulty));
@@ -933,6 +947,27 @@ class const _PuzzleSettingsScreen(final PuzzleContext initialPuzzleContext) exte
                           ref.read(puzzlePreferencesProvider.notifier).setRated(value);
                         },
                 ),
+              SwitchSettingTile(
+                title: const Text('Blind mode'),
+                value: blindMode,
+                onChanged: (value) {
+                  ref.read(puzzlePreferencesProvider.notifier).setBlindMode(value);
+                },
+              ),
+              ListTile(
+                title: const Text('Number of blind moves'),
+                trailing: Text('$nbBlindMoves'),
+                subtitle: Slider.adaptive(
+                  value: nbBlindMoves.toDouble(),
+                  min: 1,
+                  max: 10,
+                  divisions: 9,
+                  label: nbBlindMoves.toString(),
+                  onChanged: (value) {
+                    ref.read(puzzlePreferencesProvider.notifier).setNumberBlindMoves(value.round());
+                  },
+                ),
+              ),
               ListTile(
                 title: Text(context.l10n.mobileBoardSettings),
                 trailing: const CupertinoListTileChevron(),
@@ -942,6 +977,41 @@ class const _PuzzleSettingsScreen(final PuzzleContext initialPuzzleContext) exte
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+// Shows the moves played in the position and the opponent's answer when the solution is played.
+class const _BlindMovesText({final String? movesText, final String? feedbackText})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final movesText = this.movesText;
+
+    if (movesText == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'In this position, the following moves were played: $movesText',
+            textAlign: TextAlign.center,
+          ),
+          if (feedbackText != null) ...[
+            const SizedBox(height: 8.0),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.info_outline, size: 18.0),
+                const SizedBox(width: 6.0),
+                Flexible(child: Text(feedbackText!)),
+              ],
+            ),
+          ],
         ],
       ),
     );

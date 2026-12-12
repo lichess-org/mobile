@@ -94,12 +94,23 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
 
     final initialPath = UciPath.fromId(_gameTree.children.first.id);
 
+    final prefs = ref.read(puzzlePreferencesProvider);
+    String? blindFen; // FEN x moves ago.
+    IList<String>? hiddenMoves;
+    if (prefs.blindMode) {
+      final blind = context.puzzle.createBlindPosition(prefs.nbBlindMoves);
+      blindFen = blind.blindFen;
+      hiddenMoves = blind.hiddenMoves;
+    }
+
     return PuzzleState(
       puzzle: context.puzzle,
       glicko: context.glicko,
       mode: PuzzleMode.load,
       root: _gameTree.view,
       initialPosition: _gameTree.position,
+      blindFen: blindFen,
+      hiddenMoves: hiddenMoves,
       initialPath: initialPath,
       currentPath: UciPath.empty,
       node: _gameTree.view,
@@ -384,6 +395,12 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
       node: newNode,
       lastMove: sanMove.move,
       shouldBlinkNextArrow: false,
+      // Moves played from the beginning of the puzzle.
+      playedMoves: _gameTree
+          .branchesOn(path)
+          .skip(state.initialPath.size)
+          .map((e) => e.sanMove.san)
+          .toIList(),
     );
   }
 
@@ -462,6 +479,9 @@ sealed class const PuzzleState._() with _$PuzzleState {
     required Side pov,
     required ViewBranch node,
     required ViewNode root,
+    String? blindFen,
+    IList<String>? hiddenMoves,
+    IList<String>? playedMoves,
     Move? lastMove,
     PuzzleResult? result,
     PuzzleFeedback? feedback,
@@ -473,9 +493,38 @@ sealed class const PuzzleState._() with _$PuzzleState {
     PuzzleContext? nextContext,
   }) = _PuzzleState;
 
+  /// Text of hidden moves
+  String? get hiddenMovesText {
+    final hidden = hiddenMoves;
+    if (hidden == null || hidden.isEmpty) return null;
+    return hidden.join(', ');
+  }
+
+  /// Text of hidden moves + played moves.
+  String? get allMovesText {
+    final hidden = hiddenMovesText;
+    if (hidden == null) return null;
+    final played = playedMoves;
+    if (played == null || played.isEmpty) return hidden;
+    return '$hidden, ${played.join(', ')}';
+  }
+
   Position get currentPosition => node.position;
 
-  String get fen => node.position.fen;
+  bool get isBlindFrozen => blindFen != null && mode != PuzzleMode.view;
+
+  String? get blindFeedbackText {
+    if (blindFen == null || mode != PuzzleMode.play) return null;
+
+    // Number of moves played.
+    final nbPlayed = currentPath.size - initialPath.size;
+    if (nbPlayed <= 0 || nbPlayed.isOdd) return null;
+    if (feedback != PuzzleFeedback.good) return null;
+
+    return 'Correct move, there are still more moves. They replied with ${node.sanMove.san}';
+  }
+
+  String get fen => isBlindFrozen ? blindFen! : node.position.fen;
 
   bool get canGoNext => node.children.isNotEmpty;
 
