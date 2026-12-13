@@ -191,6 +191,7 @@
   <string name="drawByMutualAgreement">Remíza po vzájemné dohodě</string>
   <string name="fiftyMovesWithoutProgress">Padesát tahů bez progresu</string>
   <string name="currentGames">Právě probíhající partie</string>
+  <string name="joined">Připojil se</string>
   <string name="joinedX">Zaregistrován %s</string>
   <plurals name="nbGames">
     <item quantity="one">%s partie</item>
@@ -198,6 +199,7 @@
     <item quantity="many">%s partií</item>
     <item quantity="other">%s partií</item>
   </plurals>
+  <string name="xGamesXRated">%1$s her (%2$s hodnocených)</string>
   <plurals name="ratingXOverYGames">
     <item quantity="one">%1$s hodnocení po %2$s partii</item>
     <item quantity="few">%1$s hodnocení po %2$s partiích</item>
@@ -309,6 +311,7 @@
     <item quantity="other">%s taktických úloh</item>
   </plurals>
   <string name="gamesPlayed">Odehraných partií</string>
+  <string name="timeSpentPlaying">Čas strávený hraním</string>
   <plurals name="nbGamesWithYou">
     <item quantity="one">%s partie s Vámi</item>
     <item quantity="few">%s partie s Vámi</item>
@@ -556,7 +559,6 @@ Přátelé ve hře: %2$s</string>
   <string name="duration">Trvání</string>
   <string name="winner">Vítěz</string>
   <string name="standings">Pořadí</string>
-  <string name="createANewTournament">Vytvořit turnaj</string>
   <string name="tournamentCalendar">Kalendář turnajů</string>
   <string name="conditionOfEntry">Podmínka vstupu:</string>
   <string name="advancedSettings">Pokročilá nastavení</string>
@@ -754,8 +756,6 @@ Přátelé ve hře: %2$s</string>
   <string name="onlyFriends">Jenom přátelé</string>
   <string name="menu">Menu</string>
   <string name="castling">Rošáda</string>
-  <string name="whiteCastlingKingside">Bílá O-O</string>
-  <string name="blackCastlingKingside">Černá O-O</string>
   <plurals name="nbForumPosts">
     <item quantity="one">%s příspěvek na fóru</item>
     <item quantity="few">%s příspěvky na fóru</item>
@@ -786,7 +786,6 @@ Přátelé ve hře: %2$s</string>
   <string name="hostColorX">Barva zakladatele: %s</string>
   <string name="yourPendingSimuls">Tvoje simulace ve frontě</string>
   <string name="createdSimuls">Nově vytvořené simultánky</string>
-  <string name="hostANewSimul">Vytvoř novou simultánku</string>
   <string name="signUpToHostOrJoinASimul">Zaregistruj se abys mohl založit nebo se připojit k simulaci</string>
   <string name="noSimulFound">Simultánka nenalezena</string>
   <string name="noSimulExplanation">Tato simultánka neexistuje</string>
@@ -906,6 +905,7 @@ Přátelé ve hře: %2$s</string>
   <string name="quickPairing">Rychlá hra</string>
   <string name="lobby">Výzvy</string>
   <string name="anonymous">Anonymní</string>
+  <string name="yourScoreLabel">Vaše skóre</string>
   <string name="yourScore">Vaše skóre: %s</string>
   <string name="language">Jazyk</string>
   <string name="allLanguages">Všechny jazyky</string>

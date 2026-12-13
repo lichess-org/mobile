@@ -80,6 +80,11 @@ Daha fazla oyun oynayıp daha çok puan kazanmak için hızlıca oynayın ve lob
   <string name="rankAvg">Sıralama ortalaması</string>
   <string name="tournamentWinners">Turnuva şampiyonları</string>
   <string name="tournamentShields">Turnuva kalkanları</string>
+  <string name="yearly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Yıllık</string>
+  <string name="monthly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Aylık</string>
+  <string name="weekly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Haftalık</string>
+  <string name="daily" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Günlük</string>
+  <string name="marathon" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Maraton</string>
   <string name="onlyTitled">Sadece unvanlı oyuncular</string>
   <string name="onlyTitledHelp">Turnuvaya katılmak için resmî bir unvana sahip olmayı iste</string>
   <string name="tournamentPairingsAreNowClosed">Turnuva eşleştirmeleri şu anda kapalıdır.</string>

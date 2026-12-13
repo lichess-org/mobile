@@ -179,11 +179,13 @@
   <string name="drawByMutualAgreement">Remise overeengekomen</string>
   <string name="fiftyMovesWithoutProgress">Vijftig zetten zonder voortgang</string>
   <string name="currentGames">Lopende partijen</string>
+  <string name="joined">Lid sinds</string>
   <string name="joinedX">Lid sinds %s</string>
   <plurals name="nbGames">
     <item quantity="one">%s partij</item>
     <item quantity="other">%s partijen</item>
   </plurals>
+  <string name="xGamesXRated">%1$s (%2$s met rating)</string>
   <plurals name="ratingXOverYGames">
     <item quantity="one">%1$s rating na %2$s partij</item>
     <item quantity="other">%1$s rating na %2$s partijen</item>
@@ -281,6 +283,7 @@
     <item quantity="other">%s puzzels</item>
   </plurals>
   <string name="gamesPlayed">Gespeelde partijen</string>
+  <string name="timeSpentPlaying">Tijd schakend besteed</string>
   <plurals name="nbGamesWithYou">
     <item quantity="one">%s partij met u</item>
     <item quantity="other">%s partijen met u</item>
@@ -493,7 +496,6 @@ Vrienden die spelen: %2$s</string>
   <string name="duration">Tijdsduur</string>
   <string name="winner">Winnaar</string>
   <string name="standings">Klassement</string>
-  <string name="createANewTournament">Start een nieuw toernooi</string>
   <string name="tournamentCalendar">Toernooikalender</string>
   <string name="conditionOfEntry">Voorwaarde voor deelname:</string>
   <string name="advancedSettings">Geavanceerde instellingen</string>
@@ -685,8 +687,6 @@ Vrienden die spelen: %2$s</string>
   <string name="onlyFriends">Alleen vrienden</string>
   <string name="menu">Menu</string>
   <string name="castling">Rokeren</string>
-  <string name="whiteCastlingKingside">Wit O-O</string>
-  <string name="blackCastlingKingside">Zwart O-O</string>
   <plurals name="nbForumPosts">
     <item quantity="one">%s Forumbericht</item>
     <item quantity="other">%s Forumberichten</item>
@@ -715,7 +715,7 @@ Vrienden die spelen: %2$s</string>
   <string name="hostColorX">Kleur simultaangever: %s</string>
   <string name="yourPendingSimuls">Jouw wachtende simultaans</string>
   <string name="createdSimuls">Nieuwe simultaans</string>
-  <string name="hostANewSimul">Geef een nieuwe simultaan</string>
+  <string name="newSimul" comment="Text on a button to create a new simul.&#10;&#10;URL: https://lichess.org/simul">Nieuwe simultaan</string>
   <string name="signUpToHostOrJoinASimul">Meld je aan om een simul te geven of eraan deel te nemen</string>
   <string name="noSimulFound">Simultaan niet gevonden</string>
   <string name="noSimulExplanation">Deze simultaan bestaat niet.</string>
@@ -830,6 +830,7 @@ Vrienden die spelen: %2$s</string>
   <string name="quickPairing">Snel koppelen</string>
   <string name="lobby">Lobby</string>
   <string name="anonymous">Anoniem</string>
+  <string name="yourScoreLabel">Je score</string>
   <string name="yourScore">Uw score: %s</string>
   <string name="language">Taal</string>
   <string name="allLanguages">Alle talen</string>

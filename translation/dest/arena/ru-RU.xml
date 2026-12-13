@@ -81,6 +81,11 @@
   <string name="rankAvg">Среднее занятое место</string>
   <string name="tournamentWinners">Победители турнира</string>
   <string name="tournamentShields">Щиты турниров</string>
+  <string name="yearly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Ежегодный</string>
+  <string name="monthly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Ежемесячный</string>
+  <string name="weekly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Еженедельный</string>
+  <string name="daily" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Ежедневный</string>
+  <string name="marathon" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Марафон</string>
   <string name="onlyTitled">Только игроки со званиями</string>
   <string name="onlyTitledHelp">Требуется официальное звание для участия в турнире</string>
   <string name="tournamentPairingsAreNowClosed">Жеребьёвка турнира закончена</string>

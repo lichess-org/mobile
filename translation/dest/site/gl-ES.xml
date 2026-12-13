@@ -179,11 +179,13 @@
   <string name="drawByMutualAgreement">Táboas de mutuo acordo</string>
   <string name="fiftyMovesWithoutProgress">Cincuenta movementos sen progreso</string>
   <string name="currentGames">Partidas en curso</string>
+  <string name="joined">Uniuse</string>
   <string name="joinedX">Uniuse %s</string>
   <plurals name="nbGames">
     <item quantity="one">%s partida</item>
     <item quantity="other">%s partidas</item>
   </plurals>
+  <string name="xGamesXRated">%1$s (%2$s puntuadas)</string>
   <plurals name="ratingXOverYGames">
     <item quantity="one">Puntuación %1$s en %2$s partida</item>
     <item quantity="other">Puntuación %1$s en %2$s partidas</item>
@@ -280,7 +282,8 @@
     <item quantity="one">%s problema</item>
     <item quantity="other">%s problemas</item>
   </plurals>
-  <string name="gamesPlayed">Partidas xogadas</string>
+  <string name="gamesPlayed">Partidas</string>
+  <string name="timeSpentPlaying">Tempo xogando</string>
   <plurals name="nbGamesWithYou">
     <item quantity="one">%s partida contigo</item>
     <item quantity="other">%s partidas contigo</item>
@@ -493,7 +496,6 @@ Amizades xogando: %2$s</string>
   <string name="duration">Duración</string>
   <string name="winner">Gañador</string>
   <string name="standings">Clasificación</string>
-  <string name="createANewTournament">Crear un novo torneo</string>
   <string name="tournamentCalendar">Calendario de torneos</string>
   <string name="conditionOfEntry">Condicións de participación:</string>
   <string name="advancedSettings">Axustes avanzados</string>
@@ -515,7 +517,7 @@ Amizades xogando: %2$s</string>
   <string name="winRate">Porcentaxe de vitorias</string>
   <string name="performance">Rendemento</string>
   <string name="tournamentComplete">Torneo rematado</string>
-  <string name="movesPlayed">Movementos xogados</string>
+  <string name="movesPlayed">Movementos</string>
   <string name="whiteWins">Vitorias das brancas</string>
   <string name="blackWins">Vitorias das negras</string>
   <string name="drawRate">Taxa de táboas</string>
@@ -685,8 +687,6 @@ Amizades xogando: %2$s</string>
   <string name="onlyFriends">Só amigos</string>
   <string name="menu">Menú</string>
   <string name="castling">Enroque</string>
-  <string name="whiteCastlingKingside">Brancas O-O</string>
-  <string name="blackCastlingKingside">Negras O-O</string>
   <plurals name="nbForumPosts">
     <item quantity="one">%s Mensaxe no Foro</item>
     <item quantity="other">%s Mensaxes no Foro</item>
@@ -715,7 +715,7 @@ Amizades xogando: %2$s</string>
   <string name="hostColorX">Cor do anfitrión: %s</string>
   <string name="yourPendingSimuls">As túas simultáneas pendentes</string>
   <string name="createdSimuls">Simultáneas creadas recentemente</string>
-  <string name="hostANewSimul">Crear unha nova simultánea</string>
+  <string name="newSimul" comment="Text on a button to create a new simul.&#10;&#10;URL: https://lichess.org/simul">Nova exhibición de simultáneas</string>
   <string name="signUpToHostOrJoinASimul">Rexístrate para crear ou unirte a unhas simultáneas</string>
   <string name="noSimulFound">Simultánea non atopada</string>
   <string name="noSimulExplanation">Esta exhibición simultánea non existe.</string>
@@ -831,6 +831,7 @@ Amizades xogando: %2$s</string>
   <string name="quickPairing">Emparellamento rápido</string>
   <string name="lobby">Retos</string>
   <string name="anonymous">Anónimo</string>
+  <string name="yourScoreLabel">Resultados</string>
   <string name="yourScore">Os teus resultados: %s</string>
   <string name="language">Idioma</string>
   <string name="allLanguages">Todos os idiomas</string>

@@ -83,6 +83,11 @@ Et ranggennemsnit på 3 % betyder for eksempel, at du typisk ender blandt de øv
   <string name="rankAvg">Gennemsnitlig rangering</string>
   <string name="tournamentWinners">Turneringsvindere</string>
   <string name="tournamentShields">Turneringsskjold</string>
+  <string name="yearly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Årlig</string>
+  <string name="monthly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Månedlig</string>
+  <string name="weekly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Ugentlig</string>
+  <string name="daily" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Daglig</string>
+  <string name="marathon" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Maraton</string>
   <string name="onlyTitled">Kun spillere med titel</string>
   <string name="onlyTitledHelp">Kræv en officiel titel for at deltage i turneringen</string>
   <string name="tournamentPairingsAreNowClosed">Pardannelsen til turneringen er nu lukket.</string>
