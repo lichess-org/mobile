@@ -1,12 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="acceptDraw" comment="Over the board dialog asking whether to accept a draw after threefold repetition.">Загодити ся на ремізу?</string>
-  <string name="account" comment="The account screen title.">Брой</string>
+  <string name="account" comment="The account screen title.">Акаунт</string>
+  <string name="accountPreferences" comment="Displayed on settings screen. This is for preferences synced with website on the server.">Штімованя акаунта</string>
+  <string name="addToStudy" comment="Menu action in the analysis screen to add the current position or game to a study.">Добавити в штудію</string>
   <string name="allGames" comment="This is shown instead of 'Number of Games' if the number could not be loaded">Всі бавкы</string>
+  <string name="allowTakebacksAndHints" comment="Subtitle of the casual mode switch when playing against the offline computer.">Позволити вертаня ходу и пудшепты</string>
+  <string name="appLogs" comment="Settings entry and screen title showing the app logs stored on the device.">Лоґы придатка</string>
   <string name="areYouSure" comment="This is shown in confirmation dialogs.">Бізуні сьте?</string>
+  <string name="areYouSureDownloadNnue" comment="Confirmation dialog before downloading the Stockfish NNUE file. %s is the download size, e.g. '40MB'.">Бізуні сьте, ож хочете стирьхати файл NNUE file (%s)?</string>
+  <string name="boardPositionLandscape" comment="Board settings entry that controls where the board sits when the device is in landscape mode.">Позіція дощкы в албумнум режимови</string>
+  <string name="boardSettings" comment="This is shown in the app main settings screen, which opens a screen dedicated to chess board settings.">Штімованя дощкы</string>
+  <string name="bronsteinDelay" comment="Name of the Bronstein delay chess clock time control type.">Задержка Бронштейна</string>
+  <string name="cancelTakebackOffer" comment="Menu action that cancels a previous takeback offer">Забрати понуку на вертаня хода</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">Зрушити</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">Стерти ходы</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">Код</string>
+  <string name="copied" comment="Snackbar shown after copying a challenge URL to the clipboard.">Скопіровано.</string>
   <string name="customizeHomeTipDismiss" comment="Hides the widget to customize the home screen.">Удхылити</string>
+  <string name="displayModeCompact" comment="Label of the game history display mode menu entry that switches to the compact game list.">Компакт</string>
+  <string name="displayModeDetailed" comment="Label of the game history display mode menu entry that switches to the detailed game list.">Деталні</string>
+  <string name="feedbackButton" comment="Shown in the settings, pressing this button will redirect to the lichess contact site.">Удозва</string>
+  <string name="filters" comment="Label of the board editor bottom bar button that opens position filters.">Фільтры</string>
   <string name="goodDay" comment="A greeting that is shown on the app's home page, e.g. 'Good day, GM Magnus' (%s is substituted with the user's name). This is associated with a 'sun' icon and is displayed only between 06:00 and 18:00 local time. If the language you're translating into does not have this time based concept, just use a generic formula (like 'Hello' in english).">Добрый динь, %s</string>
   <string name="goodDayWithoutName" comment="A greeting that is shown on the app's home page, when the user is not logged in. This is associated with a 'sun' icon and is displayed only between 06:00 and 18:00 local time. If the language you're translating into does not have this time based concept, just use a generic formula (like 'Hello' in english).">Добрый динь</string>
   <string name="goodEvening" comment="A greeting that is shown on the app's home page, e.g. 'Good evening, GM Magnus' (%s is substituted with the user's name). This is associated with a 'moon' icon and is displayed only between 18:00 and 06:00 local time. If the language you're translating into does not have this time based concept, just use a generic formula (like 'Hello' in english).">Добрый вичирь, %s</string>
@@ -14,16 +29,34 @@
   <string name="goodMoveButThereIsBetter" comment="Verdict shown in the offline computer game when the player's move is good but not the best move available.">Файный ход, айбо є ліпшый</string>
   <string name="hello" comment="Label of the home screen 'Hello' widget in the home customization editor.">Серус</string>
   <string name="homeTab" comment="The tab in bottom navigation bar. Must be very short (10 characters max) to avoid ugly text shifting issues." maxLength="10">Домув</string>
+  <string name="newGame" comment="New game button in OTB and play against offline computer features">Нова партія</string>
   <string name="okButton" comment="This is used in varius confirmations dialogs. Translation should be short." maxLength="10">ЙОВ</string>
   <string name="overTheBoard" comment="Used in the main play menu to launch the Over the board game mode.">За дощков</string>
+  <string name="perfShortAtomic" comment="Short label for the Atomic performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Атомні</string>
+  <string name="perfShortBlitz" comment="Short label for the Blitz chess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Блітц</string>
+  <string name="perfShortBullet" comment="Short label for the Bullet chess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Кулька</string>
   <string name="perfShortChess960" comment="Short label for the Chess960 performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">960</string>
+  <string name="perfShortCorrespondence" comment="Short label for the Correspondence chess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Почтов.</string>
+  <string name="perfShortCrazyhouse" comment="Short label for the Crazyhouse performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Безум</string>
+  <string name="perfShortHorde" comment="Short label for the Horde performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Орда</string>
   <string name="perfShortKingOfTheHill" comment="Short label for the King of the Hill performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">КнГ</string>
+  <string name="perfShortPuzzle" comment="Short label for puzzle performance. Used in compact UI such as perf cards, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Задача</string>
+  <string name="perfShortRacingKings" comment="Short label for the Racing Kings performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Гонитва</string>
+  <string name="perfShortRapid" comment="Short label for the Rapid chess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Рапід</string>
+  <string name="perfShortThreeCheck" comment="Short label for the Three-check performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">3шаха</string>
+  <string name="perfShortUltraBullet" comment="Short label for the UltraBullet chess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Шуп</string>
   <string name="positionLeft" comment="Appears in the board settings screen to indicate clock position.">Злїва</string>
   <string name="positionRight" comment="Appears in the board settings screen to indicate clock position.">Зправа</string>
+  <string name="previousPage" comment="Shows the previous page, e.g. in tournament standings">Пережа</string>
   <string name="puzzlesTab" comment="The tab in bottom navigation bar. Must be very short (10 characters max) to avoid ugly text shifting issues." maxLength="10">Задачі</string>
   <string name="settingsClockPosition" comment="Clock position entry in main settings screen.">Місто годинкы</string>
+  <string name="settingsCustomBackgroundPresets" comment="Displayed on the custom background theme screen.">Примірникы</string>
+  <string name="settingsDraggedTargetCircle" comment="Dragged target settings circle type. One of the possible values of 'Dragged piece target' settings.">Круг</string>
+  <string name="settingsDraggedTargetSquare" comment="Dragged target settings square type. One of the possible values of 'Dragged piece target' settings.">Квадрат</string>
+  <string name="share" comment="Generic label of a button or menu action that shares something (a game, a position, a link...).">Ділити ся</string>
   <string name="shareGamePGN" comment="Menu action that shares the PGN of a game">Подїлити ся PGN</string>
   <string name="shareGameURL" comment="Menu action that shares the URL of the current game">Подїлити ся одкликованьом бавкы</string>
+  <string name="theme" comment="Graphic theme section in the global app settings.">Тема</string>
   <string name="tournamentCompleted" comment="Title of a tab in the tournament screen, showing tournaments that are already completed. Translation should be short ideally one word" maxLength="10">Довершені</string>
   <string name="unsupportedVariant" comment="Shown when trying to access/play a variant not yet supported in the app.">Варіант %s не поддержує ся у сюв верзії.</string>
   <string name="watchTab" comment="The tab in bottom navigation bar. Must be very short (10 characters max) to avoid ugly text shifting issues." maxLength="10">Позирати</string>

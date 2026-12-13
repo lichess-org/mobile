@@ -2,7 +2,7 @@
 <resources>
   <string name="acceptDraw" comment="Over the board dialog asking whether to accept a draw after threefold repetition.">قبول مساوی؟</string>
   <string name="account" comment="The account screen title.">حساب</string>
-  <string name="accountPreferences" comment="Displayed on settings screen. This is for preferences synced with website on the server.">تنظیمات حساب کاربری</string>
+  <string name="accountPreferences" comment="Displayed on settings screen. This is for preferences synced with website on the server.">ترجیحات حساب</string>
   <string name="accountPreferencesHelp" comment="Help displayed on the account preferences screen.">این ترجیحات به حساب Lichess تان اعمال می‌شود و در همه دستگاه‌ها استفاده خواهد شد.</string>
   <string name="addToStudy" comment="Menu action in the analysis screen to add the current position or game to a study.">افزودن به مطالعه</string>
   <string name="allGames" comment="This is shown instead of 'Number of Games' if the number could not be loaded">همه بازی‌ها</string>
@@ -39,8 +39,8 @@
   <string name="downloadMyGames" comment="Tournament menu action that downloads the user's games from that tournament as a PGN.">بارگیری بازی‌هایم</string>
   <string name="feedbackButton" comment="Shown in the settings, pressing this button will redirect to the lichess contact site.">بازخورد</string>
   <string name="filters" comment="Label of the board editor bottom bar button that opens position filters.">پالاگرها</string>
-  <string name="flipClock" comment="Tooltip of the button that flips the chess clock orientation.">چرخاندنِ ساخت</string>
-  <string name="flipPiecesAfterMove" comment="Over the board display setting: rotate the board after each move.">چرخاندنِ مهره‌ها و اطلاعات حریف بعد از حرکت</string>
+  <string name="flipClock" comment="Tooltip of the button that flips the chess clock orientation.">چرخش ساعت</string>
+  <string name="flipPiecesAfterMove" comment="Over the board display setting: rotate the board after each move.">چرخش مهره‌ها و اطلاعات حریف بعد از حرکت</string>
   <string name="getFeedbackOnMoves" comment="Subtitle of the practice mode switch when playing against the offline computer.">بازخوردگیری از حرکت‌های‌تان</string>
   <string name="goodDay" comment="A greeting that is shown on the app's home page, e.g. 'Good day, GM Magnus' (%s is substituted with the user's name). This is associated with a 'sun' icon and is displayed only between 06:00 and 18:00 local time. If the language you're translating into does not have this time based concept, just use a generic formula (like 'Hello' in english).">روز بخیر، %s</string>
   <string name="goodDayWithoutName" comment="A greeting that is shown on the app's home page, when the user is not logged in. This is associated with a 'sun' icon and is displayed only between 06:00 and 18:00 local time. If the language you're translating into does not have this time based concept, just use a generic formula (like 'Hello' in english).">روز بخیر</string>
