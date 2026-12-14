@@ -119,6 +119,60 @@ void main() {
     });
   });
 
+  test('stop clock between two ticks', () {
+    fakeAsync((async) {
+      final clock = ChessClock(
+        whiteTime: const Duration(seconds: 5),
+        blackTime: const Duration(seconds: 5),
+      );
+      clock.start();
+      async.elapse(const Duration(milliseconds: 1050));
+      expect(clock.whiteTime.value, const Duration(seconds: 4));
+      final thinkTime = clock.stop();
+      expect(thinkTime, const Duration(milliseconds: 1050));
+      // the time elapsed since the last tick is not lost
+      expect(clock.whiteTime.value, const Duration(milliseconds: 3950));
+      async.elapse(const Duration(seconds: 1));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 3950));
+    });
+  });
+
+  test('start side (running clock, between two ticks)', () {
+    fakeAsync((async) {
+      final clock = ChessClock(
+        whiteTime: const Duration(seconds: 5),
+        blackTime: const Duration(seconds: 5),
+      );
+      clock.start();
+      async.elapse(const Duration(milliseconds: 1050));
+      final thinkTime = clock.startSide(Side.black);
+      expect(thinkTime, const Duration(milliseconds: 1050));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 3950));
+      async.elapse(const Duration(seconds: 1));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 3950));
+      expect(clock.blackTime.value, const Duration(seconds: 4));
+    });
+  });
+
+  test('start side with delay (running clock)', () {
+    fakeAsync((async) {
+      final clock = ChessClock(
+        whiteTime: const Duration(seconds: 5),
+        blackTime: const Duration(seconds: 5),
+      );
+      clock.start();
+      async.elapse(const Duration(seconds: 1));
+      clock.startSide(Side.black, delay: const Duration(milliseconds: 500));
+      // the new side does not run down during the delay
+      async.elapse(const Duration(milliseconds: 500));
+      expect(clock.whiteTime.value, const Duration(seconds: 4));
+      expect(clock.blackTime.value, const Duration(seconds: 5));
+      async.elapse(const Duration(seconds: 1));
+      expect(clock.whiteTime.value, const Duration(seconds: 4));
+      expect(clock.blackTime.value, const Duration(seconds: 4));
+    });
+  });
+
   test('start with delay', () {
     fakeAsync((async) {
       final clock = ChessClock(
