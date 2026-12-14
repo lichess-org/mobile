@@ -151,56 +151,6 @@ class _FidePlayersScreenState() extends ConsumerState<FidePlayersScreen> {
     ];
     final players = playersAsync.value?.players;
 
-    final list = ListView.separated(
-      padding: MediaQuery.paddingOf(context)
-          .add(EdgeInsets.only(bottom: isIOS ? BottomSearchBar.heightOf(context) : 0.0)),
-      controller: _scrollController,
-      itemCount: leadingItems.length + (players == null || players.isEmpty ? 1 : players.length),
-      separatorBuilder: (context, index) => index < leadingItems.length || players == null
-          ? const SizedBox.shrink()
-          : const PlatformDivider(height: 1, cupertinoHasLeading: true),
-      itemBuilder: (context, index) {
-        if (index < leadingItems.length) return leadingItems[index];
-        if (players == null) {
-          return SizedBox(
-            height: 300.0,
-            child: playersAsync is AsyncError
-                ? FullScreenRetryRequest(
-                    onRetry: () => ref.invalidate(fidePlayerListProvider(_params)),
-                  )
-                : const Center(child: CircularProgressIndicator.adaptive()),
-          );
-        }
-        if (players.isEmpty) {
-          return SizedBox(
-            height: 300.0,
-            child: Center(
-              child: Text(context.l10n.mobileNoSearchResults, style: Styles.noResultTextStyle),
-            ),
-          );
-        }
-        final player = players[index - leadingItems.length];
-        final following = followOverrides.get(player.id) ?? player.following;
-        return FidePlayerListTile(
-          player: player,
-          order: query == null ? order : .standard,
-          following: isLoggedIn ? following : null,
-          onTap: () {
-            if (_tapUnfocusesSearch) return;
-            Navigator.of(context).push(FidePlayerScreen.buildRoute(player.id, player: player));
-          },
-          onFollowingToggled: () => _toggleFollowing(player, following),
-        );
-      },
-    );
-
-    // The search field is unfocused on a tap outside of it, from the pointer down. Its focus is
-    // only updated after the pointer down event is dispatched, so it still has focus here.
-    final listener = Listener(
-      onPointerDown: (_) => _tapUnfocusesSearch = _searchFocusNode.hasFocus,
-      child: list,
-    );
-
     return PlatformScaffold(
       plainList: true,
       appBar: PlatformAppBar(
@@ -231,26 +181,86 @@ class _FidePlayersScreenState() extends ConsumerState<FidePlayersScreen> {
             ),
         ],
       ),
-      body: isIOS
-          ? Stack(
-              children: [
-                // The list scrolls under the glass search field.
-                Positioned.fill(
-                  child: BottomBarScrollEdgeEffect(
-                    barHeight: BottomSearchBar.heightOf(context),
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    child: listener,
+      // Under the scaffold, whose MediaQuery padding includes the app bar.
+      body: Builder(
+        builder: (context) {
+          final list = ListView.separated(
+            padding: MediaQuery.paddingOf(context)
+                .add(EdgeInsets.only(bottom: isIOS ? BottomSearchBar.heightOf(context) : 0.0)),
+            controller: _scrollController,
+            itemCount:
+                leadingItems.length + (players == null || players.isEmpty ? 1 : players.length),
+            separatorBuilder: (context, index) => index < leadingItems.length || players == null
+                ? const SizedBox.shrink()
+                : const PlatformDivider(height: 1, cupertinoHasLeading: true),
+            itemBuilder: (context, index) {
+              if (index < leadingItems.length) return leadingItems[index];
+              if (players == null) {
+                return SizedBox(
+                  height: 300.0,
+                  child: playersAsync is AsyncError
+                      ? FullScreenRetryRequest(
+                          onRetry: () => ref.invalidate(fidePlayerListProvider(_params)),
+                        )
+                      : const Center(child: CircularProgressIndicator.adaptive()),
+                );
+              }
+              if (players.isEmpty) {
+                return SizedBox(
+                  height: 300.0,
+                  child: Center(
+                    child: Text(
+                      context.l10n.mobileNoSearchResults,
+                      style: Styles.noResultTextStyle,
+                    ),
                   ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: BottomSearchBar(searchField: searchBar),
-                ),
-              ],
-            )
-          : listener,
+                );
+              }
+              final player = players[index - leadingItems.length];
+              final following = followOverrides.get(player.id) ?? player.following;
+              return FidePlayerListTile(
+                player: player,
+                order: query == null ? order : .standard,
+                following: isLoggedIn ? following : null,
+                onTap: () {
+                  if (_tapUnfocusesSearch) return;
+                  Navigator.of(context)
+                      .push(FidePlayerScreen.buildRoute(player.id, player: player));
+                },
+                onFollowingToggled: () => _toggleFollowing(player, following),
+              );
+            },
+          );
+
+          // The search field is unfocused on a tap outside of it, from the pointer down. Its focus is
+          // only updated after the pointer down event is dispatched, so it still has focus here.
+          final listener = Listener(
+            onPointerDown: (_) => _tapUnfocusesSearch = _searchFocusNode.hasFocus,
+            child: list,
+          );
+
+          return isIOS
+              ? Stack(
+                  children: [
+                    // The list scrolls under the glass search field.
+                    Positioned.fill(
+                      child: BottomBarScrollEdgeEffect(
+                        barHeight: BottomSearchBar.heightOf(context),
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        child: listener,
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: BottomSearchBar(searchField: searchBar),
+                    ),
+                  ],
+                )
+              : listener;
+        },
+      ),
     );
   }
 }
