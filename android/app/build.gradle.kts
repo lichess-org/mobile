@@ -84,11 +84,12 @@ flutter {
 }
 
 dependencies {
-    // See https://pub.dev/packages/unifiedpush#the-build-fails-because-of-duplicate-classes
+    // Replace UnifiedPush's tink dependency with tink-android to avoid duplicate classes.
     //
-    // Applying this change only to the UnifiedPush connector's dependency metadata avoids affecting
-    // the tink-android dependency declared independently by other plugins, such as
-    // flutter_secure_storage.
+    // Unlike the documented workaround, this is scoped to the UnifiedPush connector to preserve
+    // the app's normal dependency resolution.
+    //
+    // See https://pub.dev/packages/unifiedpush#the-build-fails-because-of-duplicate-classes
     components {
         withModule("org.unifiedpush.android:connector") {
             allVariants {
