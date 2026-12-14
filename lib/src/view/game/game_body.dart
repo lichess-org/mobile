@@ -1041,9 +1041,7 @@ class const _GameBottomBar({
         if (gameState.tournament != null)
           BottomSheetAction(
             makeLabel: (context) => Text(context.l10n.backToTournament),
-            onPressed: () {
-              Navigator.of(context).push(TournamentScreen.buildRoute(gameState.tournament!.id));
-            },
+            onPressed: () => _backToTournament(context, gameState.tournament!.id),
           ),
         if (gameState.game.playable && gameState.game.meta.speed == Speed.correspondence ||
             gameState.game.finished)

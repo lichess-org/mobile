@@ -169,4 +169,42 @@ void main() {
     expect(find.byType(GameScreen, skipOffstage: false), findsNothing);
     expect(find.byType(TournamentScreen), findsOneWidget);
   });
+
+  testWidgets('Back to tournament from the game menu pops back to the existing tournament screen', (
+    tester,
+  ) async {
+    final app = await makeTestProviderScopeApp(
+      tester,
+      home: const Scaffold(body: SizedBox.shrink()),
+      overrides: {
+        lichessClientProvider: lichessClientProvider.overrideWith(
+          (ref) => LichessClient(tournamentMockClient(), ref),
+        ),
+      },
+    );
+    await tester.pumpWidget(app);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+
+    navigator.push(TournamentScreen.buildRoute(_tournamentId));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    navigator.push(GameScreen.buildRoute(source: const ExistingGameSource(_gameId)));
+    await tester.pump();
+
+    await showResultDialog(tester);
+
+    // Tapping the barrier dismisses the result dialog, which also has a back to tournament button.
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byIcon(Icons.menu).hitTestable());
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Back to tournament').hitTestable());
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(GameScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(TournamentScreen, skipOffstage: false), findsOneWidget);
+  });
 }
