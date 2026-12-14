@@ -118,8 +118,10 @@ class ChessClock({
     if (isRunning && _activeSide == side) {
       return _thinkTime;
     }
+    // Stop the previous side first, so that its time since the last tick is counted and its tick
+    // timer does not keep running down the new side during the start delay.
+    final thinkTime = isRunning ? stop() : null;
     _activeSide = side;
-    final thinkTime = _thinkTime;
     start(delay: delay);
     return thinkTime;
   }
@@ -137,6 +139,7 @@ class ChessClock({
   ///
   /// Returns the current think time for the active side.
   Duration stop() {
+    _flushElapsed();
     _stopwatch.stop();
     _startDelayTimer?.cancel();
     _timer?.cancel();
@@ -162,6 +165,15 @@ class ChessClock({
 
   ValueNotifier<Duration> get _activeTime {
     return activeSide == Side.white ? _whiteTime : _blackTime;
+  }
+
+  /// Subtracts from the active side the time elapsed since the last tick, which would otherwise be
+  /// lost when the clock stops between two ticks.
+  void _flushElapsed() {
+    if (!_stopwatch.isRunning) return;
+    final newTime = _activeTime.value - _stopwatch.elapsed;
+    _activeTime.value = newTime < Duration.zero ? Duration.zero : newTime;
+    _stopwatch.reset();
   }
 
   void _scheduleTick() {
