@@ -1274,7 +1274,229 @@ void main() {
     });
   });
 
+  test('gives up on an event gap 2 s after it opened, while later events keep coming in', () {
+    fakeAsync((async) {
+      final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
+
+      int onEventGapFailureCalled = 0;
+
+      final socketClient = makeTestSocketClient(
+        fakeChannelFactory: FakeWebSocketChannelFactory((_) => fakeChannel),
+        version: 0,
+        onEventGapFailure: () {
+          onEventGapFailureCalled++;
+        },
+      );
+      socketClient.connect();
+
+      final versions = <int?>[];
+      socketClient.stream.listen((event) => versions.add(event.version));
+
+      async.elapse(kFakeWebSocketConnectionLag);
+
+      // Event 2 is lost: event 3 opens a gap, and moves keep coming in every 500 ms.
+      sendServerSocketMessages(defaultSocketUri, ['{"t":"test","v":1,"d":"data"}']);
+      for (var v = 3; v <= 6; v++) {
+        async.elapse(const Duration(milliseconds: 500));
+        sendServerSocketMessages(defaultSocketUri, ['{"t":"test","v":$v,"d":"data"}']);
+      }
+      async.elapse(const Duration(milliseconds: 100));
+      expect(onEventGapFailureCalled, 0);
+
+      async.elapse(const Duration(milliseconds: 500));
+      expect(onEventGapFailureCalled, 1, reason: 'the gap has been open for 2 s');
+      expect(versions, [1]);
+
+      async.elapse(const Duration(seconds: 5));
+      expect(onEventGapFailureCalled, 1, reason: 'the held events were dropped with the gap');
+
+      socketClient.close();
+    });
+  });
+
+  test('drops an event gap when the connection goes down', () {
+    fakeAsync((async) {
+      final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
+
+      int onEventGapFailureCalled = 0;
+
+      final socketClient = makeTestSocketClient(
+        fakeChannelFactory: FakeWebSocketChannelFactory((_) => fakeChannel),
+        version: 0,
+        onEventGapFailure: () {
+          onEventGapFailureCalled++;
+        },
+      );
+      socketClient.connect();
+      socketClient.stream.listen((_) {});
+
+      async.elapse(kFakeWebSocketConnectionLag);
+
+      sendServerSocketMessages(defaultSocketUri, [
+        '{"t":"test","v":1,"d":"data"}',
+        '{"t":"test","v":3,"d":"data"}',
+      ]);
+      async.elapse(const Duration(milliseconds: 500));
+
+      // The reconnect asks for the events after version 1: the gap is no reason to reload.
+      fakeChannel.breakFromServer();
+      async.elapse(const Duration(seconds: 3));
+      expect(onEventGapFailureCalled, 0);
+
+      socketClient.close();
+      async.flushTimers();
+    });
+  });
+
+  test('takes the version of a full event, where it is in the stream', () {
+    fakeAsync((async) {
+      final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
+
+      int onEventGapFailureCalled = 0;
+
+      final socketClient = makeTestSocketClient(
+        fakeChannelFactory: FakeWebSocketChannelFactory((_) => fakeChannel),
+        version: 120,
+        onEventGapFailure: () {
+          onEventGapFailureCalled++;
+        },
+      );
+      socketClient.connect();
+
+      final events = <String>[];
+      socketClient.stream.listen((event) => events.add('${event.topic} ${event.version}'));
+
+      async.elapse(kFakeWebSocketConnectionLag);
+
+      // The server restarted and lost the game's history: its versions start again, lower. The
+      // move right behind the full event comes before any listener sees it.
+      sendServerSocketMessages(defaultSocketUri, [
+        '{"t":"full","d":{"socket":3}}',
+        '{"t":"move","v":4,"d":"data"}',
+      ]);
+      async.flushMicrotasks();
+      expect(socketClient.version, 4);
+      expect(events, ['full null', 'move 4']);
+
+      // Events held behind a gap are replayed once a full event closes it.
+      sendServerSocketMessages(defaultSocketUri, ['{"t":"move","v":7,"d":"data"}']);
+      async.elapse(const Duration(milliseconds: 400));
+      sendServerSocketMessages(defaultSocketUri, ['{"t":"full","d":{"socket":6}}']);
+      async.flushMicrotasks();
+      expect(socketClient.version, 7);
+      expect(events, ['full null', 'move 4', 'full null', 'move 7']);
+
+      async.elapse(const Duration(seconds: 3));
+      expect(onEventGapFailureCalled, 0);
+
+      socketClient.close();
+      async.flushTimers();
+    });
+  });
+
+  test('gives what is left of a gap that partly closed its own 2 s', () {
+    fakeAsync((async) {
+      final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
+
+      int onEventGapFailureCalled = 0;
+
+      final socketClient = makeTestSocketClient(
+        fakeChannelFactory: FakeWebSocketChannelFactory((_) => fakeChannel),
+        version: 0,
+        onEventGapFailure: () {
+          onEventGapFailureCalled++;
+        },
+      );
+      socketClient.connect();
+
+      final versions = <int?>[];
+      socketClient.stream.listen((event) => versions.add(event.version));
+
+      async.elapse(kFakeWebSocketConnectionLag);
+
+      // Events 2 and 4 are late.
+      sendServerSocketMessages(defaultSocketUri, [
+        '{"t":"test","v":1,"d":"data"}',
+        '{"t":"test","v":3,"d":"data"}',
+        '{"t":"test","v":5,"d":"data"}',
+      ]);
+      async.elapse(const Duration(milliseconds: 1850));
+
+      // Event 2 comes just in time: 3 follows it, and the gap before 5 starts its own count.
+      sendServerSocketMessages(defaultSocketUri, ['{"t":"test","v":2,"d":"data"}']);
+      async.elapse(const Duration(milliseconds: 1000));
+      expect(versions, [1, 2, 3]);
+      expect(onEventGapFailureCalled, 0);
+
+      async.elapse(const Duration(milliseconds: 1200));
+      expect(onEventGapFailureCalled, 1);
+
+      socketClient.close();
+      async.flushTimers();
+    });
+  });
+
+  test('replays the events held by a gap once the version catches up', () {
+    fakeAsync((async) {
+      final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
+
+      int onEventGapFailureCalled = 0;
+
+      final socketClient = makeTestSocketClient(
+        fakeChannelFactory: FakeWebSocketChannelFactory((_) => fakeChannel),
+        version: 0,
+        onEventGapFailure: () {
+          onEventGapFailureCalled++;
+        },
+      );
+      socketClient.connect();
+
+      final versions = <int?>[];
+      socketClient.stream.listen((event) => versions.add(event.version));
+
+      async.elapse(kFakeWebSocketConnectionLag);
+
+      sendServerSocketMessages(defaultSocketUri, [
+        '{"t":"test","v":1,"d":"data"}',
+        '{"t":"test","v":4,"d":"data"}',
+        '{"t":"test","v":3,"d":"data"}',
+      ]);
+      async.elapse(const Duration(milliseconds: 400));
+      expect(versions, [1]);
+
+      // A controller reloading the game sets the version itself: event 3 is then behind it.
+      socketClient.version = 3;
+      async.elapse(const Duration(milliseconds: 200));
+      expect(versions, [1, 4]);
+
+      async.elapse(const Duration(seconds: 3));
+      expect(onEventGapFailureCalled, 0);
+
+      socketClient.close();
+    });
+  });
+
   group('SocketPool', () {
+    test('gives a reused client the event gap callback of the last caller', () async {
+      final container = await makeContainer();
+      final pool = container.read(socketPoolProvider);
+      final route = Uri(path: '/watch/abcdefgh/white/v6');
+
+      var calls = '';
+      final client = pool.open(route, onEventGapFailure: () => calls += 'first');
+      expect(pool.open(route, onEventGapFailure: () => calls += 'second'), same(client));
+
+      client.onEventGapFailure?.call();
+      expect(calls, 'second');
+
+      // An opener with no callback keeps the one there is.
+      pool.open(route);
+      client.onEventGapFailure?.call();
+      expect(calls, 'secondsecond');
+
+      await client.close();
+    });
+
     test('closes the socket once the app has been in the background for a while', () async {
       final container = await makeContainer();
       final pool = container.read(socketPoolProvider);

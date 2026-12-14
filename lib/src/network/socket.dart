@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -41,6 +42,7 @@ const _kReconnectGracePeriod = Duration(seconds: 60);
 
 const _kResendAckDelay = Duration(milliseconds: 1500);
 const _kVersionGapRetryDelay = Duration(milliseconds: 200);
+const _kVersionGapMaxRetries = 10;
 const _kIdleTimeout = Duration(seconds: 2);
 
 /// The duration to wait in background before disconnecting the socket.
@@ -126,7 +128,7 @@ class SocketClient(
   /// Called when the last listener is removed from the socket stream.
   final VoidCallback? onStreamCancel,
 
-  /// Called when a versioned socket event gap failed to resolve after 10 retries.
+  /// Called when a versioned socket event gap failed to resolve in about 2 seconds.
   final VoidCallback? onEventGapFailure,
 
   /// The delay between the next ping after receiving a pong.
@@ -165,6 +167,11 @@ class SocketClient(
   Timer? _reconnectTimer;
   Timer? _ackResendTimer;
   Timer? _versionGapRetryTimer;
+
+  /// The versioned events that arrived ahead of [version], by version, waiting for the gap before
+  /// them to close.
+  final _versionGapEvents = SplayTreeMap<int, SocketEvent>();
+
   int _pongCount = 0;
   DateTime _lastPing = clock_package.clock.now();
 
@@ -466,7 +473,7 @@ class SocketClient(
     _pongTimeoutTimer?.cancel();
     _reconnectTimer?.cancel();
     _ackResendTimer?.cancel();
-    _versionGapRetryTimer?.cancel();
+    _clearVersionGap();
     _streamController.close();
     _averageLag.dispose();
     _isFailing.dispose();
@@ -492,6 +499,9 @@ class SocketClient(
   /// Returns a [Future] that completes when the connection is closed.
   Future<void> _disconnect() {
     _connectionEpoch++;
+    // The next connection asks for the events after [version], and the server replays them or sends
+    // a `resync`: a gap left open would only reload the screen for nothing, and offline at that.
+    _clearVersionGap();
     _socketStreamSubscription?.cancel();
     _pingTimer?.cancel();
     _pongTimeoutTimer?.cancel();
@@ -519,38 +529,113 @@ class SocketClient(
         });
   }
 
-  void _handleEvent(SocketEvent event, [int retries = 10]) {
-    if (event.version != null && version != null) {
-      if (event.version! <= version!) {
-        _logger.fine('Already has event ${event.version}');
-        return;
-      }
-      if (event.version! > version! + 1) {
-        if (retries > 0) {
-          _logger.warning(
-            'Version gap, retrying... event: ${event.version}, socket: $version, retries: $retries',
-          );
-          _versionGapRetryTimer?.cancel();
-          _versionGapRetryTimer = Timer(
-            _kVersionGapRetryDelay,
-            () => _handleEvent(event, retries - 1),
-          );
-        } else {
-          onEventGapFailure?.call();
-          _logger.severe(
-            'Cannot solve event gap: version incoming ${event.version} vs current $version',
-          );
-          LichessBinding.instance.firebaseCrashlytics.recordError(
-            'Cannot solve event gap: version incoming ${event.version} vs current $version',
-            null,
-            information: ['socket.route: $route', 'event.topic: ${event.topic}'],
-          );
-        }
-        return;
-      }
-      version = event.version;
+  void _handleEvent(SocketEvent event) {
+    final fullVersion = _fullEventVersion(event);
+    if (fullVersion != null) {
+      version = fullVersion;
     }
 
+    final eventVersion = event.version;
+    final currentVersion = version;
+    if (eventVersion != null && currentVersion != null) {
+      if (eventVersion <= currentVersion) {
+        _logger.fine('Already has event $eventVersion');
+        return;
+      }
+      if (eventVersion > currentVersion + 1) {
+        _onVersionGap(event);
+        return;
+      }
+      version = eventVersion;
+    }
+
+    _dispatchEvent(event);
+
+    if (eventVersion != null || fullVersion != null) {
+      _replayGapEvents();
+    }
+  }
+
+  /// The version of the game state a `full` event carries, if [event] is one.
+  ///
+  /// A round socket sends `full` first on each connection, with the game as it is now. The socket
+  /// takes its version here, where the event is in the stream, rather than leave it to a listener:
+  /// listeners get events later, by which time the socket may have gone past it with the events
+  /// that came right behind. The version is taken as it is, even lower than the current one, as it
+  /// is after the server restarted with the game's history lost.
+  static int? _fullEventVersion(SocketEvent event) {
+    if (event.topic != 'full') return null;
+    final data = event.data;
+    if (data is! Map<String, dynamic>) return null;
+    final socketVersion = data['socket'];
+    return socketVersion is int ? socketVersion : null;
+  }
+
+  /// Holds [event], which arrived ahead of the next version, until the gap before it closes.
+  ///
+  /// As on the website, a gap gets [_kVersionGapMaxRetries] retries, [_kVersionGapRetryDelay]
+  /// apart, counted from the first event that opened it: the events that keep coming in while the
+  /// gap is open wait with it and do not start the count again. With moves less than 2 s apart,
+  /// restarting it at each event would retry forever and never call [onEventGapFailure]. Only the
+  /// version moving starts it again, as what is left of the gap is then a gap of its own.
+  void _onVersionGap(SocketEvent event) {
+    _versionGapEvents[event.version!] = event;
+    if (_versionGapRetryTimer != null) return;
+
+    _logger.warning('Version gap, retrying... event: ${event.version}, socket: $version');
+    var retries = 0;
+    var versionAtRetry = version;
+    _versionGapRetryTimer = Timer.periodic(_kVersionGapRetryDelay, (_) {
+      _replayGapEvents();
+      if (_versionGapEvents.isEmpty) return;
+      // The gap partly closed: what is left of it gets its own 2 s.
+      if (version != versionAtRetry) {
+        versionAtRetry = version;
+        retries = 0;
+      }
+      retries++;
+      if (retries < _kVersionGapMaxRetries) return;
+
+      final firstVersion = _versionGapEvents.firstKey();
+      final topic = _versionGapEvents[firstVersion]?.topic;
+      _clearVersionGap();
+      final message = 'Cannot solve event gap: version incoming $firstVersion vs current $version';
+      _logger.severe(message);
+      LichessBinding.instance.firebaseCrashlytics.recordError(
+        message,
+        null,
+        information: ['socket.route: $route', 'event.topic: $topic'],
+      );
+      onEventGapFailure?.call();
+    });
+  }
+
+  /// Dispatches, in order, the events held by [_onVersionGap] that [version] has caught up with,
+  /// and drops those it has gone past.
+  void _replayGapEvents() {
+    while (_versionGapEvents.isNotEmpty) {
+      final nextVersion = _versionGapEvents.firstKey()!;
+      final currentVersion = version;
+      if (currentVersion != null && nextVersion > currentVersion + 1) return;
+
+      final event = _versionGapEvents.remove(nextVersion)!;
+      if (currentVersion == null || nextVersion == currentVersion + 1) {
+        version = nextVersion;
+        _dispatchEvent(event);
+      } else {
+        _logger.fine('Already has event $nextVersion');
+      }
+      if (_versionGapEvents.isEmpty) _clearVersionGap();
+    }
+  }
+
+  void _clearVersionGap() {
+    _versionGapRetryTimer?.cancel();
+    _versionGapRetryTimer = null;
+    _versionGapEvents.clear();
+  }
+
+  void _dispatchEvent(SocketEvent event) {
     switch (event.topic) {
       case '_pong':
         _handlePong(pingDelay);
@@ -856,6 +941,12 @@ class SocketPool(
   final Map<Uri, SocketClient> _pool = {};
   final Map<Uri, Timer?> _disposeTimers = {};
 
+  /// The event gap callback of the last caller that opened each route.
+  ///
+  /// A controller that reloads is a new instance opening the same route, and gets the same client:
+  /// the callback of the one it replaced would do nothing.
+  final Map<Uri, VoidCallback> _eventGapCallbacks = {};
+
   /// Call when the app goes to the background.
   ///
   /// The socket is kept for a while, as the user may well come right back, then closed to spare
@@ -1003,6 +1094,7 @@ class SocketPool(
             _logger.fine('Disposing idle socket on $route.');
             _pool[route]?.dispose();
             _pool.remove(route);
+            _eventGapCallbacks.remove(route);
             // if during the idle time no new socket is requested, we reconnect
             // the default socket
             // Not while the app is in the background: the socket is closed there to spare the
@@ -1015,7 +1107,7 @@ class SocketPool(
             }
           });
         },
-        onEventGapFailure: onEventGapFailure,
+        onEventGapFailure: () => _eventGapCallbacks[route]?.call(),
       );
       _mirrorCurrentClientState(newClient);
       _pool[route] = newClient;
@@ -1029,6 +1121,9 @@ class SocketPool(
     });
 
     final client = _pool[route]!;
+    if (onEventGapFailure != null) {
+      _eventGapCallbacks[route] = onEventGapFailure;
+    }
 
     if (forceReconnect == true || !client.isActive) {
       client.connect();
