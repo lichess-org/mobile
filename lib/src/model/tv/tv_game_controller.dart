@@ -73,8 +73,12 @@ class TvGameController(final TvGameControllerParams params)
       _onReload = null;
     });
 
+    // [ref] is the notifier's current one: after a rebuild it belongs to the build that replaced
+    // this one, which [onFocusRegained] starts while this one is still waiting.
+    final buildRef = ref;
     final (newState, fullVersion) = await _connectWebsocket();
-    _reconnectIfEventsWereMissed(fullVersion);
+    // A build that was replaced has its result ignored, and the socket is no longer its own.
+    if (buildRef.mounted) _reconnectIfEventsWereMissed(fullVersion);
     return newState;
   }
 
@@ -82,14 +86,15 @@ class TvGameController(final TvGameControllerParams params)
 
   @override
   Future<void> onFocusRegained() async {
-    final wasBuilding = state.isLoading;
-    final (newState, fullVersion) = await _connectWebsocket();
-    // The full event sent on reconnecting updates the state, through [handleSocketEvent]: the state
-    // built from it here would be older than the events that came right behind it. Unless [build]
-    // was still running: it waited on the subscription this replaced, and never completes.
-    if (!wasBuilding || !ref.mounted) return;
-    _reconnectIfEventsWereMissed(fullVersion);
-    state = AsyncValue.data(newState);
+    // No state to update: the first build or a reload is still running, waiting on the subscription
+    // that [onForegroundLost] cancelled, or the build failed. Building again starts from a new
+    // connection, and drops the result of a build that was further along, now older than the game.
+    if (!state.hasValue || state.isLoading) {
+      ref.invalidateSelf();
+      return;
+    }
+    // The full event sent on reconnecting updates the state, through [handleSocketEvent].
+    await _connectWebsocket();
   }
 
   @override

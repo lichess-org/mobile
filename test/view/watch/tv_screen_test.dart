@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
+import 'package:lichess_mobile/src/db/database.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/game/exported_game.dart';
 import 'package:lichess_mobile/src/model/tv/tv_channel.dart';
@@ -10,6 +13,7 @@ import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
 import 'package:lichess_mobile/src/view/watch/tv_screen.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../example_data.dart';
 import '../../model/game/game_socket_example_data.dart';
@@ -342,6 +346,174 @@ void main() {
       await loadGame(tester);
       expect(find.text('Peter'), findsOneWidget);
       expect(getBoardPieces(tester).length, 32);
+    });
+
+    testWidgets('recovers from a failed first load when the app comes back to the foreground', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        await makeTestProviderScopeApp(
+          tester,
+          home: const TvScreen(channel: TvChannel.best, initialGame: (gameId, Side.white)),
+          overrides: {
+            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+              (_) => FakeHttpClientFactory(
+                () => MockClient(
+                  (r) => r.url.path == '/api/tv/channels'
+                      ? mockResponse(_bestChannelJson(gameId, side: Side.white), 200)
+                      : mockResponse('', 404),
+                ),
+              ),
+            ),
+          },
+        ),
+      );
+
+      // The first full event cannot be read: the game fails to load, with a TypeError that riverpod
+      // never retries.
+      await tester.pump(kFakeWebSocketConnectionLag);
+      sendServerSocketMessages(tvSocketUri, ['{"t": "full", "d": []}']);
+      await tester.pump();
+      expect(getBoardPieces(tester), isEmpty);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      await loadGame(tester);
+      // [onFocusRegained] writes the state built from the full event a frame later.
+      await tester.pump();
+      expect(find.text('Peter'), findsOneWidget);
+      expect(getBoardPieces(tester).length, 32);
+    });
+
+    testWidgets('loads when the app went to the background and back while reloading', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        await makeTestProviderScopeApp(
+          tester,
+          home: const TvScreen(channel: TvChannel.best, initialGame: (gameId, Side.white)),
+          overrides: {
+            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+              (_) => FakeHttpClientFactory(
+                () => MockClient(
+                  (r) => r.url.path == '/api/tv/channels'
+                      ? mockResponse(_bestChannelJson(gameId, side: Side.white), 200)
+                      : mockResponse('', 404),
+                ),
+              ),
+            ),
+          },
+        ),
+      );
+      await loadGame(tester);
+      expect(getBoardPieces(tester).length, 32);
+
+      // The reload keeps the game on screen while it waits for the full event of its connection.
+      sendServerSocketMessages(tvSocketUri, ['{"t": "resync"}']);
+      await tester.pump();
+
+      // The app goes to the background before the full event comes.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      await tester.pump(kFakeWebSocketConnectionLag);
+      sendServerSocketMessages(tvSocketUri, [
+        makeFullEvent(gameId, 'e4', whiteUserName: 'Peter', blackUserName: 'Steven'),
+      ]);
+      await tester.pump();
+      await tester.pump();
+      expect(boardHasPiece(tester, Square.e4, Piece.whitePawn), isTrue);
+    });
+
+    testWidgets('drops a build that the app coming back to the foreground replaced', (
+      tester,
+    ) async {
+      final games = generateExportedGames(count: 1, username: 'nfchess13');
+      final game = games[0];
+      final user = LightUser(id: UserId.fromUserName('nfchess13'), name: 'NFChess13');
+      final watchUri = watchSocketUri(game.id, game.youAre!);
+      // Holds user TV in [initChat], which reads the database, after its full event came.
+      final databaseGate = Completer<void>();
+      var connections = 0;
+
+      await tester.pumpWidget(
+        await makeTestProviderScopeApp(
+          tester,
+          home: TvScreen(user: user, initialGame: (game.id, game.youAre!)),
+          overrides: {
+            databaseProvider: databaseProvider.overrideWith((ref) async {
+              await databaseGate.future;
+              final db = await openAppDatabase(databaseFactoryFfiNoIsolate, inMemoryDatabasePath);
+              ref.onDispose(db.close);
+              return db;
+            }),
+            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+              (_) => FakeHttpClientFactory(
+                () => MockClient(
+                  (r) => r.url.path == '/api/user/nfchess13/current-game'
+                      ? mockResponse(_currentGameJson(game), 200)
+                      : mockResponse('', 404),
+                ),
+              ),
+            ),
+            webSocketChannelFactoryProvider: webSocketChannelFactoryProvider.overrideWith(
+              (_) => FakeWebSocketChannelFactory((uri) {
+                if (uri.path == watchUri.path) connections++;
+                return createDefaultFakeWebSocketChannel(uri);
+              }),
+            ),
+          },
+        ),
+      );
+      await tester.pump(kFakeWebSocketConnectionLag);
+      sendServerSocketMessages(watchUri, [
+        makeFullEvent(game.id, '', whiteUserName: 'Peter', blackUserName: 'Steven'),
+      ]);
+      await tester.pump();
+      expect(connections, 1);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      // The build that replaced the first one gets the game as it is now.
+      await tester.pump(kFakeWebSocketConnectionLag);
+      sendServerSocketMessages(watchUri, [
+        makeFullEvent(
+          game.id,
+          'e4',
+          whiteUserName: 'Peter',
+          blackUserName: 'Steven',
+          socketVersion: 1,
+        ),
+      ]);
+      await tester.pump();
+      expect(connections, 2);
+
+      databaseGate.complete();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(kFakeWebSocketConnectionLag);
+      expect(boardHasPiece(tester, Square.e4, Piece.whitePawn), isTrue);
+      expect(connections, 2, reason: 'the replaced build must not reconnect the socket');
     });
 
     testWidgets('user TV advances when the watched player starts a new game', (tester) async {
