@@ -115,6 +115,19 @@ sealed class const PlayableGame._()
       !(opponent?.proposingTakeback == true);
   bool get canGiveTime => moretimeable && playable && clock != null;
 
+  /// The side whose clock is ticking, or null if no clock is.
+  ///
+  /// Like lila's `tickingClockColor`, the clock ticks once both players have moved, or earlier if
+  /// the server says it runs (e.g. a Swiss game whose clock was started before the first move).
+  /// Plies are counted from the game's initial position, so that a game from a position does not
+  /// start the clock early.
+  Side? get activeClockSide {
+    if (clock == null && correspondenceClock == null) return null;
+    if (status != GameStatus.started) return null;
+    if (lastPly - initialPly > 1 || clock?.running == true) return sideToMove;
+    return null;
+  }
+
   bool get canClaimWin =>
       opponent?.isGone == true &&
       playable &&

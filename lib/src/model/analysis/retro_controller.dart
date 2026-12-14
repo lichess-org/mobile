@@ -199,7 +199,11 @@ class RetroController(final RetroOptions options)
           try {
             final entry = await ref
                 .read(openingExplorerRepositoryProvider)
-                .getMasterDatabase(branch.position.fen, since: MasterDb.earliestDate);
+                .getMasterDatabase(
+                  branch.position.fen,
+                  since: MasterDb.earliestDate,
+                  withGames: false,
+                );
 
             final masterMovesPlayedMoreThanOnce = entry.moves.where(
               (move) => move.white + move.draws + move.black > 1,
