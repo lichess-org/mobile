@@ -145,22 +145,24 @@ class _AppState() extends ConsumerState<Application> {
               // used by the ios widget (unchaged)
               HomeWidget.saveWidgetData<String>('boardTheme', state.boardTheme.name),
               HomeWidget.saveWidgetData<String>('pieceSet', state.pieceSet.name),
-              // Poc: resolved values for the android widget
-              HomeWidget.saveWidgetData<int>('lightSquare', scheme.lightSquare.toARGB32()),
-              HomeWidget.saveWidgetData<int>('darkSquare', scheme.darkSquare.toARGB32()),
-              HomeWidget.saveWidgetData<int>('lastMove', scheme.lastMove.solidColor?.toARGB32()),
-              HomeWidget.saveWidgetData<String>(
-                'boardImage',
-                background is ImageChessboardBackground ? background.image.keyName : null,
-              ),
-              HomeWidget.saveWidgetData<String>(
-                'pieceAssets',
-                jsonEncode({
-                  for (final entry in state.pieceSet.assets.entries)
+              // Resolved theme values for the android widget
+              if(Platform.isAndroid){
+                HomeWidget.saveWidgetData<int>('lightSquare', scheme.lightSquare.toARGB32()),
+                HomeWidget.saveWidgetData<int>('darkSquare', scheme.darkSquare.toARGB32()),
+                HomeWidget.saveWidgetData<int>('lastMove', scheme.lastMove.solidColor?.toARGB32()),
+                HomeWidget.saveWidgetData<String>(
+                  'boardImage',
+                  background is ImageChessboardBackground ? background.image.keyName : null,
+                  ),
+                HomeWidget.saveWidgetData<String>(
+                  'pieceAssets',
+                  jsonEncode({
+                    for (final entry in state.pieceSet.assets.entries)
                     entry.key.name: entry.value.keyName,
-                }),
-              ),
-            ]);
+                    }),
+                    ),
+                    }
+                  ]);
             await Future.wait([
               if (Platform.isIOS) HomeWidget.updateWidget(iOSName: 'DailyPuzzleLargeWidget'),
               if (Platform.isAndroid)
