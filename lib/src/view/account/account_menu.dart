@@ -161,7 +161,13 @@ class _AccountMenuScreenState()
                         value == null
                             ? const Icon(Icons.account_circle_outlined, size: 30)
                             : AccountAvatar(initials: value.initials, flair: value.flair),
-                      _ => const Icon(Icons.account_circle_outlined, size: 30),
+                      _ =>
+                        authUser == null
+                            ? const Icon(Icons.account_circle_outlined, size: 30)
+                            : AccountAvatar(
+                                initials: authUser.initials,
+                                flair: authUser.user.flair,
+                              ),
                     },
                     trailing: AnimatedRotation(
                       turns: _isAccountExpanded ? 0.5 : 0.0,
@@ -420,6 +426,7 @@ class const AccountMenuButton({super.key}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountProvider);
+    final authUser = ref.watch(authControllerProvider);
     final kidMode = account.value?.kid ?? false;
     final unreadMessages = ref.watch(unreadMessagesProvider).value?.unread ?? 0;
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
@@ -473,12 +480,28 @@ class const AccountMenuButton({super.key}) extends ConsumerWidget {
                 height: _cupertinoButtonSize,
               )
             : null,
-        icon: Icon(
-          Icons.account_circle_outlined,
-          size: isIOS ? _cupertinoAnonIconSize : _materialAnonIconSize,
-        ),
-        tooltip: context.l10n.mobileAccount,
+        // Keep showing the signed-in avatar while the account request is loading.
+        icon: authUser == null
+            ? Icon(
+                Icons.account_circle_outlined,
+                size: isIOS ? _cupertinoAnonIconSize : _materialAnonIconSize,
+              )
+            : Semantics(
+                label: authUser.user.name,
+                child: AccountAvatar(
+                  initials: authUser.initials,
+                  flair: authUser.user.flair,
+                  radius: isIOS ? _cupertinoAvatarRadius : _materialAnonIconSize / 2 + 1,
+                ),
+              ),
+        tooltip: authUser == null ? context.l10n.mobileAccount : null,
         onPressed: openMenu,
+        onLongPress: authUser == null
+            ? null
+            : () {
+                HapticFeedback.mediumImpact();
+                showAccountMenu(context, expandAccount: true);
+              },
       ),
     };
   }
