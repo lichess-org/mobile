@@ -385,10 +385,27 @@ class const _OverallStatPlayer({
               children: BroadcastFideTC.values
                   .map((tc) {
                     final rating = fideData.ratings.get(tc);
+                    final titleColor = textShade(context, 0.7);
                     if (rating != null) {
                       return SizedBox(
                         width: statWidth,
-                        child: _StatCard(tc.i18nName(context), value: rating.toString()),
+                        child: _StatCard(
+                          tc.i18nName(context),
+                          value: rating.toString(),
+                          title: FittedBox(
+                            alignment: Alignment.center,
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              children: [
+                                Icon(tc.icon, size: 16, color: titleColor),
+                                Text(
+                                  tc.i18nName(context),
+                                  style: TextStyle(fontSize: 12, color: titleColor),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       );
                     }
                   })
@@ -613,14 +630,19 @@ class const _GameResultListTile({
   }
 }
 
-class const _StatCard(final String stat, {final String? value, final Widget? child})
-    extends StatelessWidget {
+class const _StatCard(
+  final String stat, {
+  final String? value,
+  final Widget? child,
+  final Widget? title,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StatCard(
       contentPadding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
       stat,
       value: value,
+      title: title,
       child: child,
     );
   }
