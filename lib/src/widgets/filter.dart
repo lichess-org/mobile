@@ -28,6 +28,9 @@ class const Filter<T>({
   /// Called to determine whether a choice is currently selected.
   required final bool Function(T choice) choiceSelected,
 
+  /// Called to determine whether a choice can be selected. All choices are enabled when null.
+  final bool Function(T choice)? choiceEnabled,
+
   /// Determines label to display for the given choice.
   required final Widget Function(T choice) choiceLabel,
 
@@ -54,7 +57,9 @@ class const Filter<T>({
                   (choice) => PlatformChoiceChip(
                     label: choiceLabel(choice),
                     selected: choiceSelected(choice),
-                    onSelected: (value) => onSelected(choice, value),
+                    onSelected: choiceEnabled?.call(choice) ?? true
+                        ? (value) => onSelected(choice, value)
+                        : null,
                     multiple: filterType == FilterType.multipleChoice,
                     showCheckmark: showCheckmark,
                     tooltip: choiceTooltip?.call(choice),

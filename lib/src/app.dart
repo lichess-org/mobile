@@ -138,13 +138,11 @@ class _AppState() extends ConsumerState<Application> {
         if (prev == null ||
             prev.boardTheme != state.boardTheme ||
             prev.pieceSet != state.pieceSet) {
-          final scheme = state.boardTheme.colors;
-          final background = scheme.background;
           try {
             await Future.wait([
-              // used by the ios widget (unchaged)
               HomeWidget.saveWidgetData<String>('boardTheme', state.boardTheme.name),
               HomeWidget.saveWidgetData<String>('pieceSet', state.pieceSet.name),
+<<<<<<< HEAD
               // Resolved theme values for the android widget
               if (Platform.isAndroid) ...[
                 HomeWidget.saveWidgetData<int>('lightSquare', scheme.lightSquare.toARGB32()),
@@ -162,17 +160,22 @@ class _AppState() extends ConsumerState<Application> {
                   }),
                 ),
               ],
+=======
+>>>>>>> origin/android-daily-puzzle-theme-poc
             ]);
             if (Platform.isIOS) {
               await HomeWidget.updateWidget(iOSName: 'DailyPuzzleLargeWidget');
             }
+<<<<<<< HEAD
             if (Platform.isAndroid) {
               await HomeWidget.updateWidget(
                 qualifiedAndroidName: 'org.lichess.mobileV2.widgets.DailyPuzzleWidgetProvider',
               );
             }
+=======
+>>>>>>> origin/android-daily-puzzle-theme-poc
           } catch (e, st) {
-            _logger.warning('Could not update the puzzle widget after a board theme change', e, st);
+            _logger.warning('Could not update home widgets after a board change', e, st);
           }
         }
       }, fireImmediately: true);

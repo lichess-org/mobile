@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -565,7 +566,15 @@ class const _GameResultListTile({
           children: [
             SizedBox(
               width: 30,
-              child: Center(child: SideIndicator(side: color, size: 15)),
+              // Rows against the same opponent can show the same text: the round and color tell
+              // them apart for screen readers.
+              child: Semantics(
+                label: [
+                  ?tournament.rounds.firstWhereOrNull((round) => round.id == roundId)?.name,
+                  if (color == .white) context.l10n.white else context.l10n.black,
+                ].join(', '),
+                child: Center(child: SideIndicator(side: color, size: 15)),
+              ),
             ),
             if (showTCIcon) Icon(fideTC.icon, size: 15),
             SizedBox(

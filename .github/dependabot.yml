@@ -18,3 +18,10 @@ updates:
        ci-dependencies:
           patterns:
             - "*" # Match all CI dependencies to one PR.
+  - package-ecosystem: "gradle"
+    directory: "/android"
+    schedule:
+      interval: "weekly"
+    allow:
+      # Only OkHttp: the Android Gradle and Kotlin plugins follow the versions Flutter supports.
+      - dependency-name: "com.squareup.okhttp3:okhttp"

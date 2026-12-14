@@ -290,9 +290,19 @@ class _SheetNavigatorState() extends State<_SheetNavigator> {
           // navigator, and morph between its pages.
           child: GlassNavigationShell(
             enabled: usePinnedNavBar(context),
-            // The system back pops the pages before the sheet.
+            // The system back pops the pages before the sheet. Dragged down by the modal bottom
+            // sheet (e.g. by the app bar), the sheet's route is no longer fully shown, and the
+            // modal bottom sheet maybe pops it on release: that closes the sheet, whatever page it
+            // shows.
             child: NavigatorPopHandler(
-              onPopWithResult: (_) => _navigatorKey.currentState?.maybePop(),
+              onPopWithResult: (_) {
+                final sheetRoute = widget.sheetRoute;
+                if (sheetRoute.animation!.isCompleted) {
+                  _navigatorKey.currentState?.maybePop();
+                } else if (sheetRoute.isCurrent) {
+                  widget.sheetNavigator.pop();
+                }
+              },
               child: Navigator(
                 key: _navigatorKey,
                 observers: [_heroController, _observer],

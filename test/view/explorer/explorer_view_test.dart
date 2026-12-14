@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:dartchess/dartchess.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show Abortable, RequestAbortedException, StreamedResponse;
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/account/account_preferences.dart';
@@ -223,6 +226,134 @@ void main() {
       expect(find.text('Stalemate'), findsOneWidget);
       expect(find.byType(OpeningExplorerView), findsNothing);
       expect(find.byType(TablebaseView), findsNothing);
+    });
+  });
+
+  group('OpeningExplorerView requests', () {
+    final afterE4 = Chess.initial.play(Move.parse('e2e4')!);
+    final afterE5 = afterE4.play(Move.parse('e7e5')!);
+    final afterNf3Nf6 = Chess.initial.play(Move.parse('g1f3')!).play(Move.parse('g8f6')!);
+
+    /// The explorer requests: the FEN and whether the request was aborted.
+    late List<({String fen, bool Function() isAborted})> requests;
+    late ValueNotifier<Position> positions;
+
+    /// The FENs whose requests fail.
+    late Set<String> failingFens;
+
+    Future<void> pumpView(WidgetTester tester) async {
+      requests = [];
+      failingFens = {};
+      positions = ValueNotifier(Chess.initial);
+      addTearDown(positions.dispose);
+
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: Scaffold(
+          body: ValueListenableBuilder<Position>(
+            valueListenable: positions,
+            builder: (context, position, _) => OpeningExplorerView(
+              pov: Side.white,
+              position: position,
+              onMoveSelected: (move) => positions.value = position.play(move),
+            ),
+          ),
+        ),
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(
+              () => MockClient.streaming((request, _) async {
+                StreamedResponse respond(String body, int code) =>
+                    StreamedResponse(Stream.value(utf8.encode(body)), code);
+                if (request.url.host != kLichessOpeningExplorerHost) return respond('', 404);
+                // The mock client leaves aborting a request to its handler.
+                var aborted = false;
+                (request as Abortable).abortTrigger?.then((_) => aborted = true);
+                requests.add((fen: request.url.queryParameters['fen']!, isAborted: () => aborted));
+                await Future<void>.delayed(const Duration(milliseconds: 100));
+                if (aborted) throw RequestAbortedException(request.url);
+                if (failingFens.contains(request.url.queryParameters['fen'])) {
+                  return respond('', 500);
+                }
+                return respond(mastersOpeningExplorerResponse, 200);
+              }),
+            );
+          }),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pump();
+    }
+
+    testWidgets('requests a position at once, unless stepping through moves', (tester) async {
+      await pumpView(tester);
+      expect(requests.map((r) => r.fen), [Chess.initial.fen]);
+      await tester.pump(const Duration(milliseconds: 200));
+
+      positions.value = afterE4;
+      await tester.pump();
+      expect(requests.map((r) => r.fen), [Chess.initial.fen, afterE4.fen]);
+
+      // Stepping on before the wait is over: the request of the previous position is aborted, and
+      // the new position is requested once the user stops.
+      await tester.pump(const Duration(milliseconds: 50));
+      positions.value = afterE5;
+      await tester.pump();
+      await tester.pump();
+      expect(requests, hasLength(2));
+      expect(requests[1].isAborted(), isTrue);
+
+      await tester.pump(const Duration(milliseconds: 349));
+      expect(requests, hasLength(2));
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(requests.map((r) => r.fen), [Chess.initial.fen, afterE4.fen, afterE5.fen]);
+      expect(requests[2].isAborted(), isFalse);
+
+      await tester.pump(const Duration(milliseconds: 200));
+    });
+
+    testWidgets('waits less after a move selected in the explorer', (tester) async {
+      await pumpView(tester);
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // Moving on, then selecting a move in the explorer within the wait after it.
+      positions.value = afterNf3Nf6;
+      await tester.pump();
+      expect(requests, hasLength(2));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      await tester.tap(find.widgetWithText(TableRowInkWell, 'e4'));
+      await tester.pump();
+      expect(requests, hasLength(2));
+      await tester.pump(const Duration(milliseconds: 49));
+      expect(requests, hasLength(2));
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(requests.last.fen, afterNf3Nf6.play(Move.parse('e2e4')!).fen);
+
+      await tester.pump(const Duration(milliseconds: 200));
+    });
+
+    testWidgets('shows the last error, not an older position, while loading', (tester) async {
+      await pumpView(tester);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byType(Table), findsOneWidget);
+
+      failingFens = {afterE4.fen, afterE5.fen};
+      positions.value = afterE4;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Could not load opening explorer data.'), findsOneWidget);
+
+      // Loading the next position, which fails as well.
+      positions.value = afterE5;
+      await tester.pump();
+      expect(find.text('Could not load opening explorer data.'), findsOneWidget);
+      expect(find.byType(Table), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Could not load opening explorer data.'), findsOneWidget);
+      expect(find.byType(Table), findsNothing);
     });
   });
 
