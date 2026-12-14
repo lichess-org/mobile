@@ -17,10 +17,11 @@
   <string name="cancelTakebackOffer" comment="Menu action that cancels a previous takeback offer">Bawiin ang pagbawi ng galaw</string>
   <string name="challengeCreated" comment="Shown as a bottom banner when another player has been challenged.">Nagawa ang hamon: Makakatanggap ka ng abiso kapag nagsimula na ang laro.\nMaa-access mo ito mula sa Home tab.</string>
   <string name="challengeFromPosition" comment="Menu action in the board editor to challenge a friend from the edited position.">Hamunin mula sa posisyon</string>
-  <string name="chapterName" comment="Label of the text field to name a new study chapter.">Pangalan ng Kabanata</string>
+  <string name="chapterName" comment="Label of the text field to name a new study chapter.">Pangalan ng Chapter</string>
   <string name="chessEngine" comment="Chess engine settings screen title.">Makina ng chess</string>
   <string name="chooseCustomBackground" comment="Theme settings entry that opens the custom background picker.">Pumili ng custom background</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">Burahin</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">Burahin ang mga galaw</string>
   <string name="codeExpiresMessage" comment="Shown below the login code field in the email sign in flow.">Mag-e-expire ang code pagkatapos ng 5 minuto at isang beses lang itong gamitin.</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">Code</string>
   <string name="codeLengthMessage" comment="Validation error when the entered login code has the wrong length. %s is the expected length, e.g. 6.">Ang code ay %s (na) karakter ng haba.</string>
