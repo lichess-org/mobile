@@ -1034,6 +1034,8 @@ class const PlatformAppBar({
           builder: (context, chrome) => GlassAppBar(
             title: appBarTitle,
             centerTitle: centerTitle ?? true,
+            // [PlatformScaffold] paints the bar background ([_ScrollEdgeTint]).
+            surfaceStyle: .transparent,
             leading: chrome.leading != null
                 ? Row(mainAxisSize: .min, children: [chrome.leading!])
                 : null,
@@ -1059,6 +1061,9 @@ class const PlatformAppBar({
       return GlassAppBar(
         title: appBarTitle,
         centerTitle: centerTitle ?? true,
+        // [PlatformScaffold] paints the bar background ([_ScrollEdgeTint]) and the status bar blur:
+        // no iOS 27 scroll-under blur and hairline of the package on top of them.
+        surfaceStyle: .transparent,
         leading: leading is AppBarIndicator
             // Only as wide as its content: GlassAppBar gives the leading slot the full bar width.
             ? Row(mainAxisSize: .min, children: [leading!])

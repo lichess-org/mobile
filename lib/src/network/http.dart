@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart'
     show
+        AbortableRequest,
         BaseClient,
         BaseRequest,
         BaseResponse,
@@ -19,6 +20,7 @@ import 'package:http/http.dart'
         Client,
         ClientException,
         Request,
+        RequestAbortedException,
         Response,
         StreamedResponse;
 import 'package:http/io_client.dart';
@@ -514,6 +516,9 @@ class LichessClient(final Client _inner, final Ref _ref) implements Client {
   final BaseDeviceInfo _cachedDeviceInfo = _ref.read(preloadedDataProvider).requireValue.deviceInfo;
   final String _cachedSri = _ref.read(preloadedDataProvider).requireValue.sri;
 
+  /// The id of the signed in account, whose token the requests are signed with.
+  UserId? get signedInUserId => _ref.read(authControllerProvider)?.user.id;
+
   @override
   Future<StreamedResponse> send(BaseRequest request) async {
     final authUser = _ref.read(authControllerProvider);
@@ -553,6 +558,9 @@ class LichessClient(final Client _inner, final Ref _ref) implements Client {
       }
 
       return response;
+    } on RequestAbortedException {
+      _logger.fine('Request to ${request.url} aborted.');
+      rethrow;
     } catch (e, st) {
       _logger.log(quiet ? Level.FINEST : Level.WARNING, 'Request to ${request.url} failed:', e, st);
       rethrow;
@@ -634,10 +642,7 @@ class LichessClient(final Client _inner, final Ref _ref) implements Client {
     Object? body,
     Encoding? encoding,
   ]) async {
-    final request = Request(
-      method,
-      url.host.isNotEmpty ? url : lichessUri(url.path, url.hasQuery ? url.queryParameters : null),
-    );
+    final request = Request(method, _resolveLichessUri(url));
 
     if (headers != null) request.headers.addAll(headers);
     if (encoding != null) request.encoding = encoding;
@@ -809,6 +814,10 @@ void _checkResponseSuccess(Uri url, Response response) {
   throw ServerException(response.statusCode, message, url, jsonError);
 }
 
+/// Resolves a [url] without a host, such as `Uri(path: '/api/account')`, against the lichess server.
+Uri _resolveLichessUri(Uri url) =>
+    url.host.isNotEmpty ? url : lichessUri(url.path, url.hasQuery ? url.queryParameters : null);
+
 extension ClientExtension on Client {
   /// Sends an HTTP POST request with the given headers and body to the given URL and read response body.
   ///
@@ -853,14 +862,19 @@ extension ClientExtension on Client {
   /// returns a Future that completes to the body of the response as a JSON object
   /// mapped to [T].
   ///
+  /// The request is aborted when [abortTrigger] completes, throwing a [RequestAbortedException].
+  ///
   /// Throws a [ServerException] if the response doesn't have a success status code.
   /// Throws a [ClientException] if the response JSON body can't be decoded.
   Future<T> readJson<T>(
     Uri url, {
     Map<String, String>? headers,
     required T Function(Map<String, dynamic>) mapper,
+    Future<void>? abortTrigger,
   }) async {
-    final response = await get(url, headers: headers);
+    final request = AbortableRequest('GET', _resolveLichessUri(url), abortTrigger: abortTrigger);
+    if (headers != null) request.headers.addAll(headers);
+    final response = await Response.fromStream(await send(request));
     _checkResponseSuccess(url, response);
     final json = jsonUtf8Decoder.convert(response.bodyBytes);
     if (json is! Map<String, dynamic>) {
@@ -933,14 +947,17 @@ extension ClientExtension on Client {
   /// returns a Future that completes to the stream of the response as a ND-JSON
   /// object mapped to T.
   ///
+  /// The request is aborted when [abortTrigger] completes, throwing a [RequestAbortedException].
+  ///
   /// Throws a [ServerException] if the response doesn't have a success status code.
   /// Throws a [ClientException] if the response JSON body can't be decoded.
   Future<Stream<T>> readNdJsonStream<T>(
     Uri url, {
     Map<String, String>? headers,
     required T Function(Map<String, dynamic>) mapper,
+    Future<void>? abortTrigger,
   }) async {
-    final request = Request('GET', url);
+    final request = AbortableRequest('GET', _resolveLichessUri(url), abortTrigger: abortTrigger);
     if (headers != null) request.headers.addAll(headers);
     final response = await send(request);
     if (response.statusCode >= 400) {
@@ -951,10 +968,11 @@ extension ClientExtension on Client {
       throw ServerException(response.statusCode, '$message.', url, null);
     }
     try {
-      return response.stream.map(utf8.decode).where((e) => e.isNotEmpty && e != '\n').map((e) {
-        final json = jsonDecode(e) as Map<String, dynamic>;
-        return mapper(json);
-      });
+      return response.stream
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .where((e) => e.isNotEmpty)
+          .map((e) => mapper(jsonDecode(e) as Map<String, dynamic>));
     } catch (e, st) {
       _logger.severe('Could not read nd-json object as $T.', e, st);
       throw ClientException('Could not read nd-json object as $T: $e', url);

@@ -132,16 +132,21 @@ class _AppState() extends ConsumerState<Application> {
           }
         }
       }, fireImmediately: true);
-      ref.listenManual(boardPreferencesProvider, (prev, state) {
+      ref.listenManual(boardPreferencesProvider, (prev, state) async {
         if (prev == null ||
             prev.boardTheme != state.boardTheme ||
             prev.pieceSet != state.pieceSet) {
-          Future.wait([
-            HomeWidget.saveWidgetData<String>('boardTheme', state.boardTheme.name),
-            HomeWidget.saveWidgetData<String>('pieceSet', state.pieceSet.name),
-          ]).then((_) {
-            HomeWidget.updateWidget(iOSName: 'DailyPuzzleLargeWidget');
-          });
+          try {
+            await Future.wait([
+              HomeWidget.saveWidgetData<String>('boardTheme', state.boardTheme.name),
+              HomeWidget.saveWidgetData<String>('pieceSet', state.pieceSet.name),
+            ]);
+            if (Platform.isIOS) {
+              await HomeWidget.updateWidget(iOSName: 'DailyPuzzleLargeWidget');
+            }
+          } catch (e, st) {
+            _logger.warning('Could not update home widgets after a board change', e, st);
+          }
         }
       }, fireImmediately: true);
     }

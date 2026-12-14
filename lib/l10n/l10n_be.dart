@@ -1062,6 +1062,12 @@ class AppLocalizationsBe extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Спампаваць усе туры';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Скасаваць гэты тур';
 
   @override
@@ -5221,9 +5227,6 @@ class AppLocalizationsBe extends AppLocalizations {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'All updates';
-
-  @override
   String get contribute => 'Зрабіць унёсак';
 
   @override
@@ -5676,6 +5679,12 @@ class AppLocalizationsBe extends AppLocalizations {
 
   @override
   String get pieceSet => 'Набор фігур';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Убудаваць у свой сайт';
@@ -7127,9 +7136,6 @@ class AppLocalizationsBe extends AppLocalizations {
 
   @override
   String get studyContributor => 'Рэдактар';
-
-  @override
-  String get studyKick => 'Выдаліць';
 
   @override
   String get studyRemove => 'Remove';

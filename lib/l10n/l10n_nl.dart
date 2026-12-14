@@ -74,7 +74,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get mobileClearButton => 'Wissen';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Zetten wissen';
 
   @override
   String get mobileCodeExpiresMessage => 'De code verloopt na 5 minuten en kan slechts één keer gebruikt worden.';
@@ -1020,6 +1020,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Alle rondes downloaden';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Deel link van deze uitzending';
+
+  @override
+  String get broadcastDownloadPgn => 'PGN downloaden';
 
   @override
   String get broadcastResetRound => 'Deze ronde opnieuw instellen';
@@ -5166,10 +5172,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get really => 'echt waar';
 
   @override
-  String get lichessUpdates => 'Lichess tijdlijn';
-
-  @override
-  String get allUpdates => 'Alle updates';
+  String get lichessUpdates => 'Tijdlijn';
 
   @override
   String get contribute => 'Draag bij';
@@ -5624,6 +5627,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pieceSet => 'Schaakstukken';
+
+  @override
+  String get showLess => 'Minder weergeven';
+
+  @override
+  String get showMore => 'Meer weergeven';
 
   @override
   String get embedInYourWebsite => 'Insluiten in uw website';
@@ -6993,9 +7002,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get studyContributor => 'Bijdrager';
-
-  @override
-  String get studyKick => 'Verwijder';
 
   @override
   String get studyRemove => 'Verwijderen';

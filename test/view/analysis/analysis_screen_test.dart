@@ -182,6 +182,8 @@ void main() {
 
       // cannot go forward
       expect(tester.widget<BottomBarButton>(find.byKey(const Key('goto-next'))).onTap, isNull);
+      final mate = find.image(const AssetImage('assets/images/board-glyphs/mate.webp'));
+      expect(mate, findsOneWidget);
 
       // can go back
       expect(
@@ -194,6 +196,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final currentMove = find.textContaining('Kc1');
+      expect(mate, findsNothing);
       expect(currentMove, findsOneWidget);
       expect(
         tester
@@ -201,6 +204,10 @@ void main() {
             .isCurrentMove,
         isTrue,
       );
+
+      await tester.tap(find.byKey(const Key('goto-next')));
+      await tester.pumpAndSettle();
+      expect(mate, findsOneWidget);
     });
     testWidgets('displays the clocks of a game played with a time control', (tester) async {
       const pgn =

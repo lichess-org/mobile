@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -16,10 +17,13 @@ import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/common/socket.dart';
 import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
+import 'package:lichess_mobile/src/network/cupertino_web_socket.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:lichess_mobile/src/network/ok_http_web_socket.dart';
 import 'package:lichess_mobile/src/network/socket_host.dart';
 import 'package:logging/logging.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:web_socket_channel/adapter_web_socket_channel.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -38,6 +42,7 @@ const _kReconnectGracePeriod = Duration(seconds: 60);
 
 const _kResendAckDelay = Duration(milliseconds: 1500);
 const _kVersionGapRetryDelay = Duration(milliseconds: 200);
+const _kVersionGapMaxRetries = 10;
 const _kIdleTimeout = Duration(seconds: 2);
 
 /// The duration to wait in background before disconnecting the socket.
@@ -123,7 +128,7 @@ class SocketClient(
   /// Called when the last listener is removed from the socket stream.
   final VoidCallback? onStreamCancel,
 
-  /// Called when a versioned socket event gap failed to resolve after 10 retries.
+  /// Called when a versioned socket event gap failed to resolve in about 2 seconds.
   final VoidCallback? onEventGapFailure,
 
   /// The delay between the next ping after receiving a pong.
@@ -162,6 +167,11 @@ class SocketClient(
   Timer? _reconnectTimer;
   Timer? _ackResendTimer;
   Timer? _versionGapRetryTimer;
+
+  /// The versioned events that arrived ahead of [version], by version, waiting for the gap before
+  /// them to close.
+  final _versionGapEvents = SplayTreeMap<int, SocketEvent>();
+
   int _pongCount = 0;
   DateTime _lastPing = clock_package.clock.now();
 
@@ -266,10 +276,10 @@ class SocketClient(
 
     final authUser = getSession();
 
-    final Map<String, String> headers = authUser != null
-        ? {'Authorization': 'Bearer ${signBearerToken(authUser.token)}'}
-        : {};
-    WebSocket.userAgent = makeUserAgent(packageInfo, deviceInfo, sri, authUser?.user);
+    final headers = {
+      'User-Agent': makeUserAgent(packageInfo, deviceInfo, sri, authUser?.user),
+      if (authUser != null) 'Authorization': 'Bearer ${signBearerToken(authUser.token)}',
+    };
 
     nbConnectionAttempts++;
 
@@ -357,6 +367,7 @@ class SocketClient(
       final now = clock_package.clock.now();
       while (_resendWhenOpen.isNotEmpty) {
         final (ackId, message) = _resendWhenOpen.first;
+        if (ackId != null) _logger.fine('Sending queued ackable message $message on $route');
         channel.sink.add(message);
         _resendWhenOpen.removeAt(0);
         if (ackId != null) {
@@ -440,8 +451,10 @@ class SocketClient(
     final encoded = jsonEncode(message);
     final sink = _sink;
     if (sink != null) {
+      if (ackId != null) _logger.fine('Sending ackable message $encoded on $route');
       sink.add(encoded);
     } else if (!noRetry) {
+      if (ackId != null) _logger.fine('Not connected, queueing ackable message $encoded');
       // Not connected: queue the message so it is sent once the connection
       // (re)opens, instead of being silently dropped.
       _resendWhenOpen.add((ackId, encoded));
@@ -460,7 +473,7 @@ class SocketClient(
     _pongTimeoutTimer?.cancel();
     _reconnectTimer?.cancel();
     _ackResendTimer?.cancel();
-    _versionGapRetryTimer?.cancel();
+    _clearVersionGap();
     _streamController.close();
     _averageLag.dispose();
     _isFailing.dispose();
@@ -486,6 +499,9 @@ class SocketClient(
   /// Returns a [Future] that completes when the connection is closed.
   Future<void> _disconnect() {
     _connectionEpoch++;
+    // The next connection asks for the events after [version], and the server replays them or sends
+    // a `resync`: a gap left open would only reload the screen for nothing, and offline at that.
+    _clearVersionGap();
     _socketStreamSubscription?.cancel();
     _pingTimer?.cancel();
     _pongTimeoutTimer?.cancel();
@@ -513,38 +529,113 @@ class SocketClient(
         });
   }
 
-  void _handleEvent(SocketEvent event, [int retries = 10]) {
-    if (event.version != null && version != null) {
-      if (event.version! <= version!) {
-        _logger.fine('Already has event ${event.version}');
-        return;
-      }
-      if (event.version! > version! + 1) {
-        if (retries > 0) {
-          _logger.warning(
-            'Version gap, retrying... event: ${event.version}, socket: $version, retries: $retries',
-          );
-          _versionGapRetryTimer?.cancel();
-          _versionGapRetryTimer = Timer(
-            _kVersionGapRetryDelay,
-            () => _handleEvent(event, retries - 1),
-          );
-        } else {
-          onEventGapFailure?.call();
-          _logger.severe(
-            'Cannot solve event gap: version incoming ${event.version} vs current $version',
-          );
-          LichessBinding.instance.firebaseCrashlytics.recordError(
-            'Cannot solve event gap: version incoming ${event.version} vs current $version',
-            null,
-            information: ['socket.route: $route', 'event.topic: ${event.topic}'],
-          );
-        }
-        return;
-      }
-      version = event.version;
+  void _handleEvent(SocketEvent event) {
+    final fullVersion = _fullEventVersion(event);
+    if (fullVersion != null) {
+      version = fullVersion;
     }
 
+    final eventVersion = event.version;
+    final currentVersion = version;
+    if (eventVersion != null && currentVersion != null) {
+      if (eventVersion <= currentVersion) {
+        _logger.fine('Already has event $eventVersion');
+        return;
+      }
+      if (eventVersion > currentVersion + 1) {
+        _onVersionGap(event);
+        return;
+      }
+      version = eventVersion;
+    }
+
+    _dispatchEvent(event);
+
+    if (eventVersion != null || fullVersion != null) {
+      _replayGapEvents();
+    }
+  }
+
+  /// The version of the game state a `full` event carries, if [event] is one.
+  ///
+  /// A round socket sends `full` first on each connection, with the game as it is now. The socket
+  /// takes its version here, where the event is in the stream, rather than leave it to a listener:
+  /// listeners get events later, by which time the socket may have gone past it with the events
+  /// that came right behind. The version is taken as it is, even lower than the current one, as it
+  /// is after the server restarted with the game's history lost.
+  static int? _fullEventVersion(SocketEvent event) {
+    if (event.topic != 'full') return null;
+    final data = event.data;
+    if (data is! Map<String, dynamic>) return null;
+    final socketVersion = data['socket'];
+    return socketVersion is int ? socketVersion : null;
+  }
+
+  /// Holds [event], which arrived ahead of the next version, until the gap before it closes.
+  ///
+  /// As on the website, a gap gets [_kVersionGapMaxRetries] retries, [_kVersionGapRetryDelay]
+  /// apart, counted from the first event that opened it: the events that keep coming in while the
+  /// gap is open wait with it and do not start the count again. With moves less than 2 s apart,
+  /// restarting it at each event would retry forever and never call [onEventGapFailure]. Only the
+  /// version moving starts it again, as what is left of the gap is then a gap of its own.
+  void _onVersionGap(SocketEvent event) {
+    _versionGapEvents[event.version!] = event;
+    if (_versionGapRetryTimer != null) return;
+
+    _logger.warning('Version gap, retrying... event: ${event.version}, socket: $version');
+    var retries = 0;
+    var versionAtRetry = version;
+    _versionGapRetryTimer = Timer.periodic(_kVersionGapRetryDelay, (_) {
+      _replayGapEvents();
+      if (_versionGapEvents.isEmpty) return;
+      // The gap partly closed: what is left of it gets its own 2 s.
+      if (version != versionAtRetry) {
+        versionAtRetry = version;
+        retries = 0;
+      }
+      retries++;
+      if (retries < _kVersionGapMaxRetries) return;
+
+      final firstVersion = _versionGapEvents.firstKey();
+      final topic = _versionGapEvents[firstVersion]?.topic;
+      _clearVersionGap();
+      final message = 'Cannot solve event gap: version incoming $firstVersion vs current $version';
+      _logger.severe(message);
+      LichessBinding.instance.firebaseCrashlytics.recordError(
+        message,
+        null,
+        information: ['socket.route: $route', 'event.topic: $topic'],
+      );
+      onEventGapFailure?.call();
+    });
+  }
+
+  /// Dispatches, in order, the events held by [_onVersionGap] that [version] has caught up with,
+  /// and drops those it has gone past.
+  void _replayGapEvents() {
+    while (_versionGapEvents.isNotEmpty) {
+      final nextVersion = _versionGapEvents.firstKey()!;
+      final currentVersion = version;
+      if (currentVersion != null && nextVersion > currentVersion + 1) return;
+
+      final event = _versionGapEvents.remove(nextVersion)!;
+      if (currentVersion == null || nextVersion == currentVersion + 1) {
+        version = nextVersion;
+        _dispatchEvent(event);
+      } else {
+        _logger.fine('Already has event $nextVersion');
+      }
+      if (_versionGapEvents.isEmpty) _clearVersionGap();
+    }
+  }
+
+  void _clearVersionGap() {
+    _versionGapRetryTimer?.cancel();
+    _versionGapRetryTimer = null;
+    _versionGapEvents.clear();
+  }
+
+  void _dispatchEvent(SocketEvent event) {
     switch (event.topic) {
       case '_pong':
         _handlePong(pingDelay);
@@ -585,11 +676,11 @@ class SocketClient(
 
     _averageLag.value = Duration.zero;
     _startFailing();
-    // dart:io doesn't let a broken connection end on an error: it closes it, with
-    // [WebSocketStatus.protocolError] when the socket failed, and [WebSocketStatus.abnormalClosure]
-    // when it went away without a close frame. Any other code comes from a close frame the host
-    // sent, which says that it is up. So does an [error], which can only come from decoding a frame
-    // the host sent.
+    // Neither dart:io, [CupertinoWebSocket] nor [OkHttpWebSocket] lets a broken connection end on
+    // an error: they close it, with [WebSocketStatus.protocolError] when the socket failed, and
+    // [WebSocketStatus.abnormalClosure] when it went away without a close frame. Any other code
+    // comes from a close frame the host sent, which says that it is up. So does an [error], which
+    // can only come from decoding a frame the host sent.
     final isBroken =
         closeCode == WebSocketStatus.protocolError || closeCode == WebSocketStatus.abnormalClosure;
     if (_pongCount == 0 && isBroken) _reportHostFailure();
@@ -736,14 +827,19 @@ class SocketClient(
     if (event.data is! int) {
       return;
     }
+    _logger.fine('Server acked message ${event.data} on $route');
     _acks.removeWhere((rec) => rec.$2 == event.data);
   }
 
   void _resendAcks() {
+    final sink = _sink;
+    if (sink == null) return;
     final resendCutoff = clock_package.clock.now().subtract(const Duration(milliseconds: 2500));
     for (final (at, _, ack) in _acks) {
       if (at.isBefore(resendCutoff)) {
-        _sink?.add(jsonEncode(ack));
+        final encoded = jsonEncode(ack);
+        _logger.fine('Resending unacked message $encoded on $route');
+        sink.add(encoded);
       }
     }
   }
@@ -844,6 +940,12 @@ class SocketPool(
   /// The socket clients pool.
   final Map<Uri, SocketClient> _pool = {};
   final Map<Uri, Timer?> _disposeTimers = {};
+
+  /// The event gap callback of the last caller that opened each route.
+  ///
+  /// A controller that reloads is a new instance opening the same route, and gets the same client:
+  /// the callback of the one it replaced would do nothing.
+  final Map<Uri, VoidCallback> _eventGapCallbacks = {};
 
   /// Call when the app goes to the background.
   ///
@@ -992,6 +1094,7 @@ class SocketPool(
             _logger.fine('Disposing idle socket on $route.');
             _pool[route]?.dispose();
             _pool.remove(route);
+            _eventGapCallbacks.remove(route);
             // if during the idle time no new socket is requested, we reconnect
             // the default socket
             // Not while the app is in the background: the socket is closed there to spare the
@@ -1004,7 +1107,7 @@ class SocketPool(
             }
           });
         },
-        onEventGapFailure: onEventGapFailure,
+        onEventGapFailure: () => _eventGapCallbacks[route]?.call(),
       );
       _mirrorCurrentClientState(newClient);
       _pool[route] = newClient;
@@ -1018,6 +1121,9 @@ class SocketPool(
     });
 
     final client = _pool[route]!;
+    if (onEventGapFailure != null) {
+      _eventGapCallbacks[route] = onEventGapFailure;
+    }
 
     if (forceReconnect == true || !client.isActive) {
       client.connect();
@@ -1150,18 +1256,38 @@ final webSocketChannelFactoryProvider = Provider<WebSocketChannelFactory>((Ref r
 
 /// Whether [error] is the network simply not being there.
 ///
-/// These are the two [WebSocketChannelFactory.create] documents, and the only two that say nothing
-/// beyond that. Anything else means the server answered.
-bool _isTransportUnavailable(Object error) => error is SocketException || error is TimeoutException;
+/// These are the exceptions [WebSocketChannelFactory.create] documents that say nothing beyond
+/// that, along with the [CupertinoWebSocketException]s and [OkHttpWebSocketException]s that mean
+/// the same. Anything else means the server answered.
+bool _isTransportUnavailable(Object error) => switch (error) {
+  SocketException() || TimeoutException() => true,
+  CupertinoWebSocketException(:final isTransportUnavailable) => isTransportUnavailable,
+  OkHttpWebSocketException(:final isTransportUnavailable) => isTransportUnavailable,
+  _ => false,
+};
 
 /// Whether [error], thrown while connecting, says that the host could not be reached: what a host
 /// that is down, or blocked on the user's network, looks like.
 ///
 /// An [HttpException] is a connection closed before the host answered the upgrade request, which
 /// is how a middlebox blocking the host may cut it. Unlike a [WebSocketException], for an upgrade
-/// the host refused.
-bool isSocketHostFailure(Object error) =>
-    _isTransportUnavailable(error) || error is TlsException || error is HttpException;
+/// the host refused. On iOS, [CupertinoWebSocketException.isHostFailure] makes the same split, and
+/// [OkHttpWebSocketException.isHostFailure] on Android.
+bool isSocketHostFailure(Object error) => switch (error) {
+  CupertinoWebSocketException(:final isHostFailure) => isHostFailure,
+  OkHttpWebSocketException(:final isHostFailure) => isHostFailure,
+  _ => _isTransportUnavailable(error) || error is TlsException || error is HttpException,
+};
+
+/// Whether to open the WebSocket connections with `NSURLSession` on iOS rather than with `dart:io`.
+///
+/// On by default; `--dart-define=CUPERTINO_WEBSOCKET=false` turns it off, to compare the two.
+const _useCupertinoWebSocket = bool.fromEnvironment('CUPERTINO_WEBSOCKET', defaultValue: true);
+
+/// Whether to open the WebSocket connections with OkHttp on Android rather than with `dart:io`.
+///
+/// On by default; `--dart-define=OKHTTP_WEBSOCKET=false` turns it off, to compare the two.
+const _useOkHttpWebSocket = bool.fromEnvironment('OKHTTP_WEBSOCKET', defaultValue: true);
 
 /// A factory to create a [WebSocketChannel].
 ///
@@ -1169,14 +1295,42 @@ bool isSocketHostFailure(Object error) =>
 class const WebSocketChannelFactory() {
   /// Creates a [WebSocketChannel] from the given [url].
   ///
+  /// On iOS the connection goes through `NSURLSession` (see [CupertinoWebSocket]), and on Android
+  /// through OkHttp (see [OkHttpWebSocket]), so that it follows the system proxy and VPN settings;
+  /// elsewhere it is a `dart:io` [WebSocket].
+  ///
   /// Throws a [TimeoutException] if the connection takes too long.
-  /// Throws a [SocketException] if the connection fails.
+  /// Throws a [SocketException] (`dart:io`), a [CupertinoWebSocketException] (iOS) or an
+  /// [OkHttpWebSocketException] (Android) if the connection fails.
   Future<WebSocketChannel> create(
     String url, {
-    Map<String, dynamic>? headers,
+    Map<String, String> headers = const {},
     Duration timeout = const Duration(seconds: 10),
   }) async {
-    final socket = await WebSocket.connect(url, headers: headers).timeout(timeout);
+    if (_useCupertinoWebSocket && Platform.isIOS) {
+      final socket = await CupertinoWebSocket.connect(
+        Uri.parse(url),
+        headers: headers,
+        timeout: timeout,
+      );
+      return AdapterWebSocketChannel(socket);
+    }
+
+    if (_useOkHttpWebSocket && Platform.isAndroid) {
+      final socket = await OkHttpWebSocket.connect(
+        Uri.parse(url),
+        headers: headers,
+        timeout: timeout,
+      );
+      return AdapterWebSocketChannel(socket);
+    }
+
+    // `dart:io` adds a `User-Agent` header to its own rather than replacing it.
+    final ioHeaders = Map.of(headers);
+    if (ioHeaders.remove('User-Agent') case final userAgent?) {
+      WebSocket.userAgent = userAgent;
+    }
+    final socket = await WebSocket.connect(url, headers: ioHeaders).timeout(timeout);
 
     return IOWebSocketChannel(socket);
   }

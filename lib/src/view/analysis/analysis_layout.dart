@@ -176,10 +176,7 @@ class const AnalysisLayout({
             return Padding(
               padding: const EdgeInsets.all(kTabletBoardTableSidePadding),
               child: Row(
-                textDirection: switch (boardPrefs.landscapeBoardPosition) {
-                  .left => TextDirection.ltr,
-                  .right => TextDirection.rtl,
-                },
+                textDirection: boardPrefs.landscapeBoardPosition.textDirection,
                 mainAxisSize: MainAxisSize.max,
                 children: [
                   Column(

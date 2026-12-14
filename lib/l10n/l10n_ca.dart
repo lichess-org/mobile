@@ -74,7 +74,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get mobileClearButton => 'Neteja';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Neteja moviments';
 
   @override
   String get mobileCodeExpiresMessage => 'El codi caduca al cap de 5 minuts i només es pot utilitzar una vegada.';
@@ -1020,6 +1020,12 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Baixa totes les rondes';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
 
   @override
   String get broadcastResetRound => 'Restablir aquesta ronda';
@@ -5169,9 +5175,6 @@ class AppLocalizationsCa extends AppLocalizations {
   String get lichessUpdates => 'Flux de Lichess';
 
   @override
-  String get allUpdates => 'Totes les actualitzacions';
-
-  @override
   String get contribute => 'Contribuïu-hi';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get pieceSet => 'Conjunt de peces';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Integrar en el seu lloc web';
@@ -6993,9 +7002,6 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get studyContributor => 'Contribuïdor';
-
-  @override
-  String get studyKick => 'Expulsa';
 
   @override
   String get studyRemove => 'Suprimeix';

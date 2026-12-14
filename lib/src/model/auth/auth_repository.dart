@@ -160,7 +160,7 @@ class AuthRepository(final Ref _ref, final FlutterAppAuth _appAuth) {
       headers: {'Authorization': 'Bearer ${signBearerToken(token)}'},
       mapper: User.fromServerJson,
     );
-    return AuthUser(token: token, user: user.lightUser);
+    return AuthUser(token: token, user: user.lightUser, realName: user.profile?.realName);
   }
 
   /// Sign out the current user by revoking the auth token.

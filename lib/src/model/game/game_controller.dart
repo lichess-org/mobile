@@ -102,6 +102,15 @@ class GameController(final GameFullId gameFullId)
   /// Whether the app was put in background since the previous move was sent.
   bool _wasInBackground = false;
 
+  /// Whether the local clock measures the think time since the server clock switched sides, so that
+  /// it can be sent as the move time.
+  ///
+  /// Like lila's `shouldSendMoveTime`, it is only set once a clock update arrives with a move
+  /// event: a clock started when the game is loaded misses the time the server clock ran before,
+  /// and sending its think time would have the server count that time as lag, using up the lag
+  /// compensation quota. Until then a move is sent with the average lag instead.
+  bool _shouldSendMoveTime = false;
+
   static Uri socketUri(GameFullId gameFullId) => Uri(path: '/play/$gameFullId/v6');
 
   SocketPool get _socketPool => ref.read(socketPoolProvider);
@@ -130,6 +139,10 @@ class GameController(final GameFullId gameFullId)
 
   @override
   Future<GameState> build() async {
+    // [ref] is the notifier's current one: after a rebuild it belongs to the build that replaced
+    // this one.
+    final buildRef = ref;
+    _shouldSendMoveTime = false;
     _socketClient = _openSocket();
 
     _onFullReload = () {
@@ -161,7 +174,6 @@ class GameController(final GameFullId gameFullId)
 
     final rawFullEvent = await fullEventCompleter.future;
     final fullEvent = GameFullEvent.fromJson(rawFullEvent.data as Map<String, dynamic>);
-    _socketClient.version = fullEvent.socketEventVersion;
 
     final game = fullEvent.game.prefs != null
         ? fullEvent.game
@@ -185,11 +197,8 @@ class GameController(final GameFullId gameFullId)
         onEmergency: onClockEmergency,
         onFlag: onFlag,
       );
-      if (game.clock!.running) {
-        final pos = game.lastPosition;
-        if (pos.fullmoves > 1) {
-          _clock!.startSide(pos.turn);
-        }
+      if (game.activeClockSide case final side?) {
+        _clock!.startSide(side);
       }
     }
 
@@ -199,12 +208,25 @@ class GameController(final GameFullId gameFullId)
 
     _initialZenPref = game.prefs?.zenMode;
 
+    final chatState = await initChat(game.chat);
+
+    // The socket takes the version of the `full` event as soon as it gets it, and the events right
+    // behind it went by while there was no state to apply them to. On reconnecting, the server
+    // sends the game as it is now, which [handleSocketEvent] applies to the state.
+    // A build that was replaced has its result ignored, and [_socketClient] is the new build's.
+    if (buildRef.mounted &&
+        !_socketClient.isDisposed &&
+        _socketClient.version != fullEvent.socketEventVersion) {
+      _logger.fine('Events went by while the game was loading, reconnecting');
+      _socketClient.connect();
+    }
+
     return GameState(
       gameFullId: gameFullId,
       game: game,
       stepCursor: game.steps.length - 1,
       liveClock: _clock != null ? (white: _clock!.whiteTime, black: _clock!.blackTime) : null,
-      chatState: await initChat(game.chat),
+      chatState: chatState,
       chatDisabledViaPrefs: ref.read(gamePreferencesProvider).enableChat == false,
     );
   }
@@ -287,13 +309,7 @@ class GameController(final GameFullId gameFullId)
 
     _playMoveFeedback(sanMove, skipAnimationDelay: viaDragAndDrop ?? false);
 
-    _sendMoveToSocket(
-      move,
-      isPremove: isPremove ?? false,
-      // same logic as web client
-      // we want to send client lag only at the beginning of the game when the clock is not running yet
-      withLag: curState.game.clock != null && curState.activeClockSide == null,
-    );
+    _sendMoveToSocket(move, isPremove: isPremove ?? false);
   }
 
   /// Called if the player cancels the move when confirm move preference is enabled
@@ -355,13 +371,7 @@ class GameController(final GameFullId gameFullId)
 
     ref.read(soundServiceProvider).play(.confirmation);
 
-    _sendMoveToSocket(
-      moveToConfirm,
-      isPremove: false,
-      // same logic as web client
-      // we want to send client lag only at the beginning of the game when the clock is not running yet
-      withLag: curState.game.clock != null && curState.activeClockSide == null,
-    );
+    _sendMoveToSocket(moveToConfirm, isPremove: false);
   }
 
   void cursorAt(int cursor) {
@@ -582,13 +592,24 @@ class GameController(final GameFullId gameFullId)
     }
   }
 
-  void _sendMoveToSocket(Move move, {required bool isPremove, required bool withLag}) {
-    final thinkTime = _clock?.stop();
-    final moveTime = _clock != null
-        ? isPremove == true
-              ? Duration.zero
-              : thinkTime
+  /// Sends [move] to the server, with the move time when it is known, as the web client does.
+  ///
+  /// A premove is sent with a zero move time, so that the server counts all the time it took to
+  /// reach it as lag. A move made while the local clock is not ticking (before both players have
+  /// moved), or before [_shouldSendMoveTime] is set, is sent without a move time but with the
+  /// average lag, which the server uses instead.
+  void _sendMoveToSocket(Move move, {required bool isPremove}) {
+    final clock = _clock;
+    final wasRunning = clock?.isRunning ?? false;
+    final thinkTime = clock?.stop();
+    final Duration? moveTime = clock == null || !_shouldSendMoveTime
+        ? null
+        : isPremove
+        ? Duration.zero
+        : wasRunning
+        ? thinkTime
         : null;
+    final withLag = clock != null && (!_shouldSendMoveTime || !wasRunning);
 
     final (topic, data) = switch (move) {
       NormalMove() => ('move', {'u': move.uci}),
@@ -597,18 +618,25 @@ class GameController(final GameFullId gameFullId)
 
     final withBlur = _wasInBackground;
     _wasInBackground = false;
-    _socketClient.send(
-      topic,
-      {
-        ...data,
-        if (moveTime != null) 's': (moveTime.inMilliseconds * 0.1).round().toRadixString(36),
-        if (withBlur) 'b': 1,
-      },
-      ackable: true,
-      withLag: _clock != null && (moveTime == null || withLag),
+    final payload = {
+      ...data,
+      if (moveTime != null) 's': (moveTime.inMilliseconds * 0.1).round().toRadixString(36),
+      if (withBlur) 'b': 1,
+    };
+    _logger.fine(
+      'Sending $topic $payload (move time: ${moveTime?.inMilliseconds} ms, think time: '
+      '${thinkTime?.inMilliseconds} ms, premove: $isPremove, clock was running: $wasRunning, '
+      'with lag: $withLag)',
     );
+    _socketClient.send(topic, payload, ackable: true, withLag: withLag);
 
-    _transientMoveTimer = Timer(const Duration(seconds: 10), _reloadGame);
+    // A move sent before the event of the previous one came back replaces its timer: left running,
+    // that one would reload the game 10 s later for nothing.
+    _transientMoveTimer?.cancel();
+    _transientMoveTimer = Timer(const Duration(seconds: 10), () {
+      _logger.fine('No move event 10 s after sending $topic $payload, reloading the game');
+      _reloadGame();
+    });
   }
 
   /// Move feedback while playing
@@ -684,7 +712,6 @@ class GameController(final GameFullId gameFullId)
       // First message sent when the socket is reconnected
       case 'full':
         final fullEvent = GameFullEvent.fromJson(event.data as Map<String, dynamic>);
-        _socketClient.version = fullEvent.socketEventVersion;
 
         // The resync replaces our steps with the server's authoritative ones, so
         // any optimistically-applied move is now either confirmed or gone: clear
@@ -719,10 +746,16 @@ class GameController(final GameFullId gameFullId)
         );
 
         if (newGame.clock != null) {
+          final activeSide = state.requireValue.activeClockSide;
+          // The think time stays valid only if the clock keeps ticking for the same side: a clock
+          // (re)started now would miss the time the server clock already ran.
+          if (_clock?.isRunning != true || _clock?.activeSide != activeSide) {
+            _shouldSendMoveTime = false;
+          }
           _updateClock(
             white: newGame.clock!.white,
             black: newGame.clock!.black,
-            activeSide: state.requireValue.activeClockSide,
+            activeSide: activeSide,
           );
         }
 
@@ -751,6 +784,17 @@ class GameController(final GameFullId gameFullId)
         final curState = state.requireValue;
         final data = MoveEvent.fromJson(event.data as Map<String, dynamic>);
         final playedSide = data.ply.isOdd ? Side.white : Side.black;
+        final lastPly = curState.game.lastPly;
+        final outcome = data.ply == lastPly + 1
+            ? 'adding it to the board'
+            : data.ply <= lastPly
+            ? 'already on the board'
+            : 'skipped, a ply is missing';
+        _logger.fine(
+          'Received ${event.topic} v${event.version} ${event.data} '
+          '(${playedSide == curState.game.youAre ? 'own' : 'opponent'} move, '
+          'local last ply: $lastPly, $outcome)',
+        );
 
         GameState newState = curState.copyWith(
           game: curState.game.copyWith(
@@ -803,6 +847,7 @@ class GameController(final GameFullId gameFullId)
               // default lag of 10ms is also used by web client
               : data.clock?.lag ?? const Duration(milliseconds: 10);
 
+          _shouldSendMoveTime = true;
           _updateClock(
             white: data.clock!.white,
             black: data.clock!.black,
@@ -1264,19 +1309,8 @@ sealed class const GameState._() with _$GameState, ChatMixinState {
     return timeLeft;
   }
 
-  Side? get activeClockSide {
-    if (game.clock == null && game.correspondenceClock == null) {
-      return null;
-    }
-    if (game.status == GameStatus.started) {
-      final pos = game.lastPosition;
-      if (pos.fullmoves > 1) {
-        return pos.turn;
-      }
-    }
-
-    return null;
-  }
+  /// The side whose clock is ticking, see [PlayableGame.activeClockSide].
+  Side? get activeClockSide => game.activeClockSide;
 
   String get analysisPgn => game.makePgn();
 

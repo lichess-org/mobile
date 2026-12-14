@@ -1,5 +1,6 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lichess_mobile/src/model/account/account_preferences.dart';
@@ -115,13 +116,47 @@ class OpeningExplorerMoveTable extends ConsumerWidget {
 
   final bool _isLoading;
 
-  String formatNum(int num) => NumberFormat.decimalPatternDigits().format(num);
+  String formatNum(int num) => NumberFormat.compact().format(num);
 
   static const columnWidths = {
-    0: FractionColumnWidth(0.15),
-    1: FractionColumnWidth(0.35),
-    2: FractionColumnWidth(0.50),
+    0: IntrinsicColumnWidth(),
+    1: IntrinsicColumnWidth(),
+    2: IntrinsicColumnWidth(),
+    3: FlexColumnWidth(),
   };
+
+  // The cells are spaced by their start padding; the bar is padded at its end too, the same as the
+  // edge of the table. The right-aligned percentage is usually far from the move anyway, as its
+  // column is sized for the longest moves.
+  static const _cellPadding = EdgeInsetsDirectional.only(
+    start: kExplorerTableRowHorizontalPadding,
+    top: kExplorerTableRowVerticalPadding,
+    bottom: kExplorerTableRowVerticalPadding,
+  );
+  static const _percentPadding = EdgeInsetsDirectional.only(
+    start: kExplorerTableRowHorizontalPadding / 2,
+    top: kExplorerTableRowVerticalPadding,
+    bottom: kExplorerTableRowVerticalPadding,
+  );
+  static const _barPadding = kExplorerTableRowPadding;
+  static const _numberStyle = TextStyle(fontFeatures: [FontFeature.tabularFigures()]);
+
+  /// Long moves, to size the move column.
+  static const _kWidestSans = ['exd8=Q+', 'O-O-O+', 'Nbxd7+'];
+
+  /// Candidates for widest counts. Compact format depends on locale.
+  static const _kWidestCounts = [
+    888,
+    8880,
+    88800,
+    888000,
+    8880000,
+    88800000,
+    888000000,
+    8880000000,
+    88800000000,
+    888000000000,
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -133,6 +168,33 @@ class OpeningExplorerMoveTable extends ConsumerWidget {
         .watch(pieceNotationProvider)
         .maybeWhen(data: (value) => value, orElse: () => defaultAccountPreferences.pieceNotation);
     final games = whiteWins + draws + blackWins;
+    final moveStyle = TextStyle(
+      fontFamily: pieceNotation == PieceNotation.symbol ? 'ChessFont' : null,
+    );
+
+    List<Widget> statsCells({
+      required int moveGames,
+      required int white,
+      required int draws,
+      required int black,
+    }) => [
+      Padding(
+        padding: _percentPadding,
+        child: Text(
+          '${((moveGames / games) * 100).round()}%',
+          style: _numberStyle,
+          textAlign: TextAlign.end,
+        ),
+      ),
+      Padding(
+        padding: _cellPadding,
+        child: Text(formatNum(moveGames), style: _numberStyle, textAlign: TextAlign.end),
+      ),
+      Padding(
+        padding: _barPadding,
+        child: _WinPercentageChart(whiteWins: white, draws: draws, blackWins: black),
+      ),
+    ];
 
     return Table(
       columnWidths: columnWidths,
@@ -141,15 +203,39 @@ class OpeningExplorerMoveTable extends ConsumerWidget {
           decoration: BoxDecoration(color: ColorScheme.of(context).surfaceDim),
           children: [
             Padding(
-              padding: kExplorerTableRowPadding,
-              child: Text(context.l10n.move, style: kHeaderTextStyle),
+              padding: _cellPadding,
+              child: _SizedForWidest(
+                samples: [for (final san in _kWidestSans) Text(san, style: moveStyle)],
+                child: Text(context.l10n.move, style: kHeaderTextStyle),
+              ),
+            ),
+            // Extends over share and count column.
+            Padding(
+              padding: _percentPadding,
+              child: _SizedForWidest(
+                samples: const [Text('100%', style: _numberStyle)],
+                child: SizedBox(
+                  width: 0,
+                  child: OverflowBox(
+                    maxWidth: double.infinity,
+                    fit: OverflowBoxFit.deferToChild,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(context.l10n.games, style: kHeaderTextStyle, maxLines: 1),
+                  ),
+                ),
+              ),
             ),
             Padding(
-              padding: kExplorerTableRowPadding,
-              child: Text(context.l10n.games, style: kHeaderTextStyle),
+              padding: _cellPadding,
+              child: _SizedForWidest(
+                samples: [
+                  for (final count in _kWidestCounts) Text(formatNum(count), style: _numberStyle),
+                ],
+                child: const SizedBox.shrink(),
+              ),
             ),
             Padding(
-              padding: kExplorerTableRowPadding,
+              padding: _barPadding,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -169,42 +255,25 @@ class OpeningExplorerMoveTable extends ConsumerWidget {
         ),
         ...List.generate(moves.length, (int index) {
           final move = moves.get(index);
-          final percentGames = ((move.games / games) * 100).round();
+          void onTap() => onMoveSelected?.call(Move.parse(move.uci)!);
           return TableRow(
             decoration: BoxDecoration(
               color: index.isEven ? context.lichessTheme.rowEven : context.lichessTheme.rowOdd,
             ),
             children: [
               TableRowInkWell(
-                onTap: () => onMoveSelected?.call(Move.parse(move.uci)!),
+                onTap: onTap,
                 child: Padding(
-                  padding: kExplorerTableRowPadding,
-                  child: Text(
-                    move.san,
-                    style: TextStyle(
-                      fontFamily: pieceNotation == PieceNotation.symbol ? 'ChessFont' : null,
-                    ),
-                  ),
+                  padding: _cellPadding,
+                  child: Text(move.san, style: moveStyle),
                 ),
               ),
-              TableRowInkWell(
-                onTap: () => onMoveSelected?.call(Move.parse(move.uci)!),
-                child: Padding(
-                  padding: kExplorerTableRowPadding,
-                  child: Text('${formatNum(move.games)} ($percentGames%)'),
-                ),
-              ),
-              TableRowInkWell(
-                onTap: () => onMoveSelected?.call(Move.parse(move.uci)!),
-                child: Padding(
-                  padding: kExplorerTableRowPadding,
-                  child: _WinPercentageChart(
-                    whiteWins: move.white,
-                    draws: move.draws,
-                    blackWins: move.black,
-                  ),
-                ),
-              ),
+              ...statsCells(
+                moveGames: move.games,
+                white: move.white,
+                draws: move.draws,
+                black: move.black,
+              ).map((cell) => TableRowInkWell(onTap: onTap, child: cell)),
             ],
           );
         }),
@@ -217,19 +286,11 @@ class OpeningExplorerMoveTable extends ConsumerWidget {
             ),
             children: [
               Container(
-                padding: kExplorerTableRowPadding,
+                padding: _cellPadding,
                 alignment: Alignment.centerLeft,
-                child: const Icon(Icons.functions),
+                child: const Icon(Icons.functions, size: 20),
               ),
-              Padding(padding: kExplorerTableRowPadding, child: Text('${formatNum(games)} (100%)')),
-              Padding(
-                padding: kExplorerTableRowPadding,
-                child: _WinPercentageChart(
-                  whiteWins: whiteWins,
-                  draws: draws,
-                  blackWins: blackWins,
-                ),
-              ),
+              ...statsCells(moveGames: games, white: whiteWins, draws: draws, black: blackWins),
             ],
           )
         else
@@ -237,14 +298,15 @@ class OpeningExplorerMoveTable extends ConsumerWidget {
             decoration: BoxDecoration(color: ColorScheme.of(context).surfaceContainerLow),
             children: [
               Padding(
-                padding: kExplorerTableRowPadding,
+                padding: _cellPadding,
                 child: Text(
                   String.fromCharCode(Icons.not_interested_outlined.codePoint),
                   style: TextStyle(fontFamily: Icons.not_interested_outlined.fontFamily),
                 ),
               ),
-              Padding(padding: kExplorerTableRowPadding, child: Text(context.l10n.noGameFound)),
-              const Padding(padding: kExplorerTableRowPadding, child: SizedBox.shrink()),
+              const SizedBox.shrink(),
+              const SizedBox.shrink(),
+              Padding(padding: _barPadding, child: Text(context.l10n.noGameFound)),
             ],
           ),
       ],
@@ -255,45 +317,55 @@ class OpeningExplorerMoveTable extends ConsumerWidget {
     columnWidths: columnWidths,
     children: List.generate(
       10,
-      (int index) => TableRow(
+      (int index) => const TableRow(
         children: [
-          Padding(
-            padding: kExplorerTableRowPadding,
-            child: Container(
-              height: 20,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(5),
-              ),
-            ),
-          ),
-          Padding(
-            padding: kExplorerTableRowPadding,
-            child: Container(
-              height: 20,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(5),
-              ),
-            ),
-          ),
-          Padding(
-            padding: kExplorerTableRowPadding,
-            child: Container(
-              height: 20,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(5),
-              ),
-            ),
-          ),
+          Padding(padding: _cellPadding, child: _LoadingCell(width: 36)),
+          Padding(padding: _percentPadding, child: _LoadingCell(width: 32)),
+          Padding(padding: _cellPadding, child: _LoadingCell(width: 36)),
+          Padding(padding: _barPadding, child: _LoadingCell()),
         ],
       ),
     ),
   );
+}
+
+/// Shows [child], sized to be at least as wide as each of the [samples], which are not shown and
+/// take no height.
+class const _SizedForWidest({required final Widget child, required final List<Widget> samples})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        child,
+        for (final sample in samples)
+          SizedBox(
+            height: 0,
+            child: Visibility(
+              visible: false,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: sample,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A placeholder of a cell of [OpeningExplorerMoveTable.loading], as wide as [width] or the column.
+class const _LoadingCell({final double width = double.infinity}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 20,
+      width: width,
+      decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(5)),
+    );
+  }
 }
 
 class const IndexingIndicator() extends StatefulWidget {
@@ -473,7 +545,13 @@ class const _WinPercentageChart({
   required final int blackWins,
 }) extends StatelessWidget {
   int percentGames(int games) => ((games / (whiteWins + draws + blackWins)) * 100).round();
-  String label(int percent) => percent < 20 ? '' : '$percent%';
+
+  /// The share of a section, without the percent sign in narrower ones, and none in the narrowest.
+  String label(int percent) => percent > 20
+      ? '$percent%'
+      : percent > 12
+      ? '$percent'
+      : '';
 
   @override
   Widget build(BuildContext context) {
@@ -492,6 +570,7 @@ class const _WinPercentageChart({
               child: Text(
                 label(percentWhite),
                 textAlign: TextAlign.center,
+                softWrap: false,
                 style: const TextStyle(color: Colors.black),
               ),
             ),
@@ -503,6 +582,7 @@ class const _WinPercentageChart({
               child: Text(
                 label(percentDraws),
                 textAlign: TextAlign.center,
+                softWrap: false,
                 style: const TextStyle(color: Colors.white),
               ),
             ),
@@ -514,6 +594,7 @@ class const _WinPercentageChart({
               child: Text(
                 label(percentBlack),
                 textAlign: TextAlign.center,
+                softWrap: false,
                 style: const TextStyle(color: Colors.white),
               ),
             ),

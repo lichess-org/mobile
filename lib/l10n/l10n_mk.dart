@@ -1022,6 +1022,12 @@ class AppLocalizationsMk extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Download all rounds';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Reset this round';
 
   @override
@@ -5169,9 +5175,6 @@ class AppLocalizationsMk extends AppLocalizations {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'All updates';
-
-  @override
   String get contribute => 'Придонес';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get pieceSet => 'Дизајн на фигурите';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Вгради во твојот сајт';
@@ -6993,9 +7002,6 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get studyContributor => 'Contributor';
-
-  @override
-  String get studyKick => 'Kick';
 
   @override
   String get studyRemove => 'Remove';

@@ -21,6 +21,7 @@
   <string name="chessEngine" comment="Chess engine settings screen title.">체스 엔진</string>
   <string name="chooseCustomBackground" comment="Theme settings entry that opens the custom background picker.">사용자 지정 배경 고르기</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">지우기</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">수 지우기</string>
   <string name="codeExpiresMessage" comment="Shown below the login code field in the email sign in flow.">코드는 5분 뒤 만료되고 한 번만 사용할 수 있습니다.</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">코드</string>
   <string name="codeLengthMessage" comment="Validation error when the entered login code has the wrong length. %s is the expected length, e.g. 6.">코드의 길이는 %s자입니다.</string>

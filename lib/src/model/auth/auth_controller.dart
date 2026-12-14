@@ -8,6 +8,7 @@ import 'package:lichess_mobile/src/model/auth/auth_repository.dart';
 import 'package:lichess_mobile/src/model/auth/auth_storage.dart';
 import 'package:lichess_mobile/src/model/auth/auth_user.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:logging/logging.dart';
 
 export 'auth_user.dart';
@@ -113,7 +114,7 @@ class AuthController() extends Notifier<AuthUser?> {
       );
       await storage.writeOthers(
         previous != null && previous.user.id != authUser.user.id
-            ? others.insert(0, previous)
+            ? others.insert(0, _withLoadedProfile(previous))
             : others,
       );
       await storage.write(authUser);
@@ -142,6 +143,49 @@ class AuthController() extends Notifier<AuthUser?> {
         }),
       );
     }
+  }
+
+  /// The last profile loaded for the active account, given by [rememberProfile], with the token of
+  /// the session it was loaded for.
+  ({String token, User profile})? _profile;
+
+  /// Remembers the loaded [profile] of the active account, and stores it with its session.
+  ///
+  /// When another account becomes active, it is applied to the session moved to the other accounts,
+  /// so that the account switcher shows its current name, flair and real name. It is also stored
+  /// with the active session right away, so that the switcher shows it even if the account is left
+  /// before its profile loads again, e.g. after a restart offline. Not applied to the state, which
+  /// would make every provider that watches the session rebuild.
+  ///
+  /// Storing it is best effort: a failure is logged, the profile is applied when the account is
+  /// left anyway.
+  Future<void> rememberProfile(User profile) {
+    final session = state;
+    if (session == null || session.user.id != profile.id) return Future.value();
+    _profile = (token: session.token, profile: profile);
+
+    return _serialized(() async {
+      try {
+        final storage = ref.read(authStorageProvider);
+        // Compared with the stored session, not the state, which never gets the profile.
+        final stored = await storage.read();
+        if (stored == null || stored.token != session.token) return;
+        final updated = _withLoadedProfile(stored);
+        if (updated != stored) await storage.write(updated);
+      } catch (e, st) {
+        _logger.warning('Could not store the profile of the active session:', e, st);
+      }
+    });
+  }
+
+  /// The [session], updated with the remembered profile if it was loaded for that session.
+  AuthUser _withLoadedProfile(AuthUser session) {
+    final profile = _profile;
+    if (profile == null || profile.token != session.token) return session;
+    return session.copyWith(
+      user: profile.profile.lightUser,
+      realName: profile.profile.profile?.realName,
+    );
   }
 
   /// Signs out the user from the active account.
@@ -199,33 +243,43 @@ class AuthController() extends Notifier<AuthUser?> {
     required String token,
     required bool forever,
   }) async {
+    final terminated = state;
     await ref
         .read(accountRepositoryProvider)
         .closeAccount(username: username, password: password, token: token, forever: forever);
-    await _signOutTerminatedAccount();
+    await _signOutTerminatedAccount(terminated);
   }
 
   /// Schedules the deletion of the account of the signed in user, then signs them out of the app.
   Future<void> deleteAccount({required String username, required String password}) async {
+    final terminated = state;
     await ref.read(accountRepositoryProvider).deleteAccount(username: username, password: password);
-    await _signOutTerminatedAccount();
+    await _signOutTerminatedAccount(terminated);
   }
 
-  /// Signs out of a closed or deleted account.
+  /// Signs out of the [terminated] session of a closed or deleted account.
   ///
   /// The server revokes the account tokens and unregisters its devices from push notifications
   /// when it closes or deletes the account, so the sign out only clears the local session.
-  Future<void> _signOutTerminatedAccount() async {
-    try {
-      await ref.read(authStorageProvider).delete();
-    } catch (e, st) {
-      // The account is closed: a failure here must not be reported as a failure to close it. The
-      // stored session is dropped by the next token check, since its token is revoked.
-      _logger.severe('Could not delete the session of the closed account:', e, st);
-    }
-    if (!ref.mounted) return;
-    state = null;
-    _authEventsController.add(AuthEvent.signOut);
+  ///
+  /// Does nothing if another account replaced [terminated] meanwhile, by the token check of a 401
+  /// response, which the revoked token gets. If that check signed the user out instead, the sign
+  /// out event is still emitted, since the check does not emit it.
+  Future<void> _signOutTerminatedAccount(AuthUser? terminated) {
+    // Serialized, so that a profile stored by [rememberProfile] can't write the session back.
+    return _serialized(() async {
+      if (ref.mounted && state != null && state?.token != terminated?.token) return;
+      try {
+        await ref.read(authStorageProvider).delete();
+      } catch (e, st) {
+        // The account is closed: a failure here must not be reported as a failure to close it. The
+        // stored session is dropped by the next token check, since its token is revoked.
+        _logger.severe('Could not delete the session of the closed account:', e, st);
+      }
+      if (!ref.mounted) return;
+      state = null;
+      _authEventsController.add(AuthEvent.signOut);
+    });
   }
 
   /// Checks whether the token of [authUser], a session that got a 401 response, is still valid.

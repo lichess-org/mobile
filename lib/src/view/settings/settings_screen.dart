@@ -62,7 +62,10 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                   leading: switch (account) {
-                    AsyncData(:final User value) => AccountAvatar(value),
+                    AsyncData(:final User value) => AccountAvatar(
+                      initials: value.initials,
+                      flair: value.flair,
+                    ),
                     _ => const Icon(Icons.manage_accounts_outlined),
                   },
                   trailing: Theme.of(context).platform == TargetPlatform.iOS
@@ -166,6 +169,16 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
           ),
           ListSection(
             hasLeading: true,
+            footer: Padding(
+              padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 8.0),
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(
+                  context.l10n.preferencesFrequentDisconnectsAdvice,
+                  style: TextTheme.of(context).bodySmall,
+                ),
+              ),
+            ),
             children: [
               SettingsListTile(
                 icon: const Icon(Icons.lan_outlined),
@@ -189,6 +202,11 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                   );
                 },
               ),
+            ],
+          ),
+          ListSection(
+            hasLeading: true,
+            children: [
               ListTile(
                 leading: const Icon(Icons.storage_outlined),
                 title: Text(context.l10n.mobileLocalDatabaseSize),

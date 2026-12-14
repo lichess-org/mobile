@@ -199,7 +199,11 @@ class RetroController(final RetroOptions options)
           try {
             final entry = await ref
                 .read(openingExplorerRepositoryProvider)
-                .getMasterDatabase(branch.position.fen, since: MasterDb.earliestDate);
+                .getMasterDatabase(
+                  branch.position.fen,
+                  since: MasterDb.earliestDate,
+                  withGames: false,
+                );
 
             final masterMovesPlayedMoreThanOnce = entry.moves.where(
               (move) => move.white + move.draws + move.black > 1,
@@ -553,6 +557,17 @@ sealed class const RetroState._()
   bool get hasMistakes => mistakes.isNotEmpty;
 
   Mistake? get currentMistake => mistakes.getOrNull(currentMistakeIndex);
+
+  /// Options to analyse the game from the position of the current mistake, before the move that was
+  /// played.
+  AnalysisOptions get currentMistakeAnalysisOptions => AnalysisOptions.archivedGame(
+    gameId: gameId,
+    orientation: pov,
+    initialMoveCursor: switch (currentMistake) {
+      final mistake? => mistake.branch.position.ply - root.position.ply,
+      null => null,
+    },
+  );
 
   EngineGaugeParams get engineGaugeParams => (
     isLocalEngineAvailable: true,

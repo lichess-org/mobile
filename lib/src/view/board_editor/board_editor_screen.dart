@@ -61,15 +61,13 @@ class const BoardEditorScreen({super.key, final BoardEditorControllerParams? par
           IconButton(
             icon: const Icon(Icons.photo_camera_outlined),
             tooltip: 'Camera',
-            onPressed: () => showBoardFromImageSheet(
-              context,
-              boardReader,
-              onBoardRead: (board) {
-                final notifier = ref.read(boardEditorControllerProvider(params).notifier);
-                notifier.loadFen(board.placement);
-                notifier.setOrientation(board.orientation);
-              },
-            ),
+            onPressed: () async {
+              final board = await showBoardFromImageSheet(context, boardReader);
+              if (board == null || !context.mounted) return;
+              final notifier = ref.read(boardEditorControllerProvider(params).notifier);
+              notifier.loadFen(board.placement);
+              notifier.setOrientation(board.orientation);
+            },
           ),
           SemanticIconButton(
             semanticsLabel: context.l10n.mobileSharePositionAsFEN,

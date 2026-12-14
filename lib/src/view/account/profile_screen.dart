@@ -81,7 +81,7 @@ class _ProfileScreenState() extends ConsumerState<ProfileScreen> {
                     user: user.lightUser,
                     isOnline: online,
                     seenAt: user.seenAt,
-                    avatar: AccountAvatar(user),
+                    avatar: AccountAvatar(initials: user.initials, flair: user.flair),
                   ),
             loading: () => const SizedBox.shrink(),
             error: (error, _) => const SizedBox.shrink(),
