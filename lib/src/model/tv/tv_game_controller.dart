@@ -155,7 +155,9 @@ class TvGameController(final TvGameControllerParams params)
   /// the game as it is now, which [handleSocketEvent] applies to the state.
   void _reconnectIfEventsWereMissed(int fullVersion) {
     final socketClient = _socketClient;
-    if (socketClient == null || socketClient.version == fullVersion) return;
+    if (socketClient == null || socketClient.isDisposed || socketClient.version == fullVersion) {
+      return;
+    }
     socketClient.connect();
   }
 

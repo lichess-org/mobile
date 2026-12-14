@@ -139,6 +139,9 @@ class GameController(final GameFullId gameFullId)
 
   @override
   Future<GameState> build() async {
+    // [ref] is the notifier's current one: after a rebuild it belongs to the build that replaced
+    // this one.
+    final buildRef = ref;
     _shouldSendMoveTime = false;
     _socketClient = _openSocket();
 
@@ -210,7 +213,10 @@ class GameController(final GameFullId gameFullId)
     // The socket takes the version of the `full` event as soon as it gets it, and the events right
     // behind it went by while there was no state to apply them to. On reconnecting, the server
     // sends the game as it is now, which [handleSocketEvent] applies to the state.
-    if (_socketClient.version != fullEvent.socketEventVersion) {
+    // A build that was replaced has its result ignored, and [_socketClient] is the new build's.
+    if (buildRef.mounted &&
+        !_socketClient.isDisposed &&
+        _socketClient.version != fullEvent.socketEventVersion) {
       _logger.fine('Events went by while the game was loading, reconnecting');
       _socketClient.connect();
     }
