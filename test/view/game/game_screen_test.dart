@@ -2154,7 +2154,8 @@ void main() {
       sendServerSocketMessages(GameController.socketUri(testGameFullId), [
         '''{"t": "berserk", "d": "black"}''',
       ]);
-      // wait for socket message handling
+      // wait for socket message handling (on iOS, the berserk state lands after the first frame)
+      await tester.pump();
       await tester.pump();
 
       expect(find.byIcon(LichessIcons.body_cut), findsNWidgets(3));
