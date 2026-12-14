@@ -1,5 +1,6 @@
 import 'package:lichess_mobile/src/model/engine/engine_slot.dart';
 import 'package:lichess_mobile/src/model/engine/external_engine.dart';
+import 'package:lichess_mobile/src/model/engine/oex_engine.dart';
 import 'package:meta/meta.dart';
 import 'package:multistockfish/multistockfish.dart';
 
@@ -100,4 +101,25 @@ final class const ExternalEngineSpec(final ExternalEngine engine) extends Engine
 
   @override
   String toString() => 'ExternalEngineSpec(${engine.id})';
+}
+
+/// A third-party engine installed on Android via the Open Exchange (OEX) protocol.
+///
+/// Equality is by `<packageName>:<fileName>`, so two callers asking for the same OEX engine
+/// share one process.
+final class const OexEngineSpec(final OexEngine engine) extends EngineSpec {
+  @override
+  EngineSlot get slot => .oex;
+
+  @override
+  String get label => 'oex';
+
+  @override
+  bool operator ==(Object other) => other is OexEngineSpec && other.engine.id == engine.id;
+
+  @override
+  int get hashCode => engine.id.hashCode;
+
+  @override
+  String toString() => 'OexEngineSpec(${engine.id})';
 }

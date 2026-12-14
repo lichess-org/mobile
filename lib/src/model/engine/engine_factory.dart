@@ -7,6 +7,8 @@ import 'package:lichess_mobile/src/model/engine/engine_slot.dart';
 import 'package:lichess_mobile/src/model/engine/engine_spec.dart';
 import 'package:lichess_mobile/src/model/engine/engine_transport.dart';
 import 'package:lichess_mobile/src/model/engine/external_engine_transport.dart';
+import 'package:lichess_mobile/src/model/engine/oex_engine_repository.dart';
+import 'package:lichess_mobile/src/model/engine/oex_engine_transport.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:logging/logging.dart';
 
@@ -205,6 +207,10 @@ Future<EngineTransport> _connectTransport(EngineSpec spec, Ref ref) => switch (s
   final ExternalEngineSpec external => ExternalEngineTransport.connect(
     external,
     ref.read(defaultClientProvider),
+  ),
+  final OexEngineSpec oex => OexEngineTransport.connect(
+    oex,
+    ref.read(oexEngineRepositoryProvider),
   ),
 };
 

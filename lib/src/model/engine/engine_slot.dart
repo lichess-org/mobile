@@ -20,7 +20,11 @@ enum EngineSlot() {
 
   /// An engine reached over HTTP through the Lichess engine broker. Not a native library, so any
   /// number of them can be live at once.
-  external;
+  external,
 
-  bool get isNative => this != .external;
+  /// An Android Open Exchange (OEX) engine running in its own OS child process. Isolated from
+  /// in-process native libraries, so multiple specs do not collide on globals.
+  oex;
+
+  bool get isNative => this != .external && this != .oex;
 }
