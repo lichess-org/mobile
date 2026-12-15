@@ -188,13 +188,15 @@ class ChessClock({
   }
 
   void _tick() {
-    final newTime = _activeTime.value - _stopwatch.elapsed;
-    _activeTime.value = newTime < Duration.zero ? Duration.zero : newTime;
+    _flushElapsed();
     _checkEmergency();
     if (_activeTime.value == Duration.zero) {
       onFlag?.call();
     }
-    _scheduleTick();
+    // [onFlag] may have stopped the clock.
+    if (isRunning) {
+      _scheduleTick();
+    }
   }
 
   void _checkEmergency() {

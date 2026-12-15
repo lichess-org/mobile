@@ -112,10 +112,28 @@ class ClockToolController() extends Notifier<ClockState> {
     );
   }
 
+  /// Stops the clock, and flags the active side if it ran out of time since the last tick.
+  ///
+  /// [ChessClock] flags only on its ticks, and here the local clock decides who lost on time. A side
+  /// already at zero is not flagged: it is in its simple delay with no main time left.
+  ///
+  /// Returns the think time of the active side, or `null` if the clock was not running.
+  Duration? _stopClock() {
+    final wasRunning = _clock.isRunning;
+    final timeBefore = _clock.activeTime.value;
+    final thinkTime = _clock.stop();
+    if (!wasRunning) return null;
+    if (timeBefore > Duration.zero && _clock.activeTime.value == Duration.zero) {
+      _onFlagged();
+    }
+    return thinkTime;
+  }
+
   void onTap(ClockSide playerType) {
     final started = state.activeSide != null;
     final wasRunning = _clock.isRunning;
-    final thinkTime = wasRunning ? _clock.stop() : null;
+    final thinkTime = _stopClock();
+    if (state.flagged != null) return;
     state = state.copyWith(
       activeSide: playerType.opposite,
       topMoves: playerType == ClockSide.top && started ? state.topMoves + 1 : state.topMoves,
@@ -220,7 +238,8 @@ class ClockToolController() extends Notifier<ClockState> {
 
   void pause() {
     _pausedDelayRemaining = _remainingDelay();
-    _clock.stop();
+    _stopClock();
+    if (state.flagged != null) return;
     state = state.copyWith(paused: true);
   }
 

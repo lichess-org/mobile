@@ -278,6 +278,50 @@ void main() {
     });
   });
 
+  test('stop clock after running out of time between two ticks', () {
+    fakeAsync((async) {
+      int flagCount = 0;
+      final clock = ChessClock(
+        whiteTime: const Duration(milliseconds: 1050),
+        blackTime: const Duration(seconds: 5),
+        onFlag: () {
+          flagCount++;
+        },
+      );
+      clock.start();
+      async.elapse(const Duration(seconds: 1));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 50));
+      async.elapse(const Duration(milliseconds: 90));
+      clock.stop();
+      expect(clock.whiteTime.value, Duration.zero);
+      // only ticks call onFlag: the caller of stop() decides what running out of time means
+      expect(flagCount, 0);
+    });
+  });
+
+  test('flag callback stopping the clock', () {
+    fakeAsync((async) {
+      int flagCount = 0;
+      late final ChessClock clock;
+      clock = ChessClock(
+        whiteTime: const Duration(seconds: 1),
+        blackTime: const Duration(seconds: 5),
+        onFlag: () {
+          flagCount++;
+          clock.stop();
+        },
+      );
+      clock.start();
+      async.elapse(const Duration(seconds: 1));
+      expect(flagCount, 1);
+      expect(clock.isRunning, isFalse);
+
+      // the clock does not tick anymore
+      async.elapse(const Duration(seconds: 1));
+      expect(flagCount, 1);
+    });
+  });
+
   test('onEmergency', () {
     fakeAsync((async) {
       int onEmergencyCount = 0;
