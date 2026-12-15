@@ -112,7 +112,8 @@ class ClockToolController() extends Notifier<ClockState> {
     );
   }
 
-  /// Stops the clock, and flags the active side if it ran out of time since the last tick.
+  /// Stops the clock, and flags the active side if it ran out of time before its tick could flag it
+  /// (a late timer).
   ///
   /// [ChessClock] flags only on its ticks, and here the local clock decides who lost on time. A side
   /// already at zero is not flagged: it is in its simple delay with no main time left.

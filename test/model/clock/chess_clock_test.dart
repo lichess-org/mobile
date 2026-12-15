@@ -278,7 +278,7 @@ void main() {
     });
   });
 
-  test('stop clock after running out of time between two ticks', () {
+  test('ticks on the boundaries of the time shown, and flags as soon as the time runs out', () {
     fakeAsync((async) {
       int flagCount = 0;
       final clock = ChessClock(
@@ -289,13 +289,37 @@ void main() {
         },
       );
       clock.start();
-      async.elapse(const Duration(seconds: 1));
-      expect(clock.whiteTime.value, const Duration(milliseconds: 50));
-      async.elapse(const Duration(milliseconds: 90));
-      clock.stop();
-      expect(clock.whiteTime.value, Duration.zero);
-      // only ticks call onFlag: the caller of stop() decides what running out of time means
+      async.elapse(const Duration(milliseconds: 50));
+      expect(clock.whiteTime.value, const Duration(seconds: 1));
+      async.elapse(const Duration(milliseconds: 999));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 100));
       expect(flagCount, 0);
+      async.elapse(const Duration(milliseconds: 1));
+      expect(clock.whiteTime.value, Duration.zero);
+      expect(flagCount, 1);
+    });
+  });
+
+  test('set the time of the running side', () {
+    fakeAsync((async) {
+      final clock = ChessClock(
+        whiteTime: const Duration(seconds: 5),
+        blackTime: const Duration(seconds: 5),
+      );
+      clock.start();
+      async.elapse(const Duration(milliseconds: 1050));
+      // e.g. a time received from the server: it already accounts for the elapsed time
+      clock.setTime(Side.white, const Duration(milliseconds: 2950));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 2950));
+      async.elapse(const Duration(milliseconds: 50));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 2900));
+      clock.incTime(Side.white, const Duration(seconds: 2));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 4900));
+      async.elapse(const Duration(milliseconds: 100));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 4800));
+      // the think time still counts from the start of the turn
+      expect(clock.stop(), const Duration(milliseconds: 1200));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 4800));
     });
   });
 

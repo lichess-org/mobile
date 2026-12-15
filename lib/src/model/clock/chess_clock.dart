@@ -10,6 +10,11 @@ const _tickDelay = Duration(milliseconds: 100);
 typedef _EmergencyState = ({bool shouldTriggerEmergencyCallback, DateTime? nextEmergency});
 
 /// A chess clock.
+///
+/// Like the web client's clock, it never subtracts time in steps: the active side's time left is
+/// always computed from its time when the clock started and the time elapsed since. Ticks only
+/// publish that time to [whiteTime] and [blackTime], on the boundaries of the time shown, and check
+/// whether the active side ran out of time.
 class ChessClock({
   required Duration whiteTime,
   required Duration blackTime,
@@ -26,9 +31,12 @@ class ChessClock({
   this : _activeSide = Side.white;
 
   Timer? _timer;
-  Timer? _startDelayTimer;
+
+  /// When the active side started counting down, after the start delay: it can be in the future.
   DateTime? _lastStarted;
-  final _stopwatch = clock.stopwatch();
+
+  /// The active side's time at [_lastStarted].
+  Duration _timeAtStart = Duration.zero;
   _EmergencyState _whiteEmergencyState = (
     shouldTriggerEmergencyCallback: true,
     nextEmergency: null,
@@ -80,50 +88,50 @@ class ChessClock({
   }
 
   /// Sets the time for the given side.
+  ///
+  /// The time of a running side is its time left now: the time it ran so far is not subtracted
+  /// from it again.
   void setTime(Side side, Duration time) {
-    if (side == _activeSide) {
-      // The new time already accounts for the time elapsed so far.
-      _stopwatch.reset();
+    if (isRunning && side == _activeSide) {
+      // Keep [_lastStarted], from which the think time is measured.
+      _timeAtStart = time + _elapsed;
+      _scheduleTick();
     }
-    if (side == Side.white) {
-      _whiteTime.value = time;
-    } else {
-      _blackTime.value = time;
-    }
+    _notifierOf(side).value = time;
   }
 
   /// Increments the time for either side.
   void incTimes({Duration? whiteInc, Duration? blackInc}) {
     if (whiteInc != null) {
-      _whiteTime.value += whiteInc;
+      incTime(Side.white, whiteInc);
     }
     if (blackInc != null) {
-      _blackTime.value += blackInc;
+      incTime(Side.black, blackInc);
     }
   }
 
   /// Increments the time for the given side.
   void incTime(Side side, Duration increment) {
-    if (side == Side.white) {
-      _whiteTime.value += increment;
-    } else {
-      _blackTime.value += increment;
+    if (isRunning && side == _activeSide) {
+      _timeAtStart += increment;
+      _scheduleTick();
     }
+    _notifierOf(side).value += increment;
   }
 
   /// Starts the clock and switch to the given side.
   ///
   /// Trying to start an already running clock on the same side is a no-op.
   ///
-  /// The [delay] parameter can be used to add a delay before the clock starts counting down. This is useful for lag compensation.
+  /// The [delay] parameter can be used to add a delay before the clock starts counting down. This
+  /// is useful for lag compensation.
   ///
-  /// Returns the think time of the active side before switching or `null` if the clock is not running.
+  /// Returns the think time of the active side before switching or `null` if the clock is not
+  /// running.
   Duration? startSide(Side side, {Duration? delay}) {
     if (isRunning && _activeSide == side) {
       return _thinkTime;
     }
-    // Stop the previous side first, so that its time since the last tick is counted and its tick
-    // timer does not keep running down the new side during the start delay.
     final thinkTime = isRunning ? stop() : null;
     _activeSide = side;
     start(delay: delay);
@@ -132,34 +140,34 @@ class ChessClock({
 
   /// Starts the clock.
   ///
-  /// The [delay] parameter can be used to add a delay before the clock starts counting down. This is useful for lag compensation.
+  /// The [delay] parameter can be used to add a delay before the clock starts counting down. This
+  /// is useful for lag compensation.
   void start({Duration? delay}) {
+    if (isRunning) stop();
     _lastStarted = clock.now().add(delay ?? Duration.zero);
-    _startDelayTimer?.cancel();
-    _startDelayTimer = Timer(delay ?? Duration.zero, _scheduleTick);
+    _timeAtStart = _activeTime.value;
+    _scheduleTick();
   }
 
   /// Pauses the clock.
   ///
   /// Returns the current think time for the active side.
   Duration stop() {
-    _flushElapsed();
-    _stopwatch.stop();
-    _startDelayTimer?.cancel();
     _timer?.cancel();
-    final thinkTime = _thinkTime ?? Duration.zero;
+    if (!isRunning) return Duration.zero;
+    _activeTime.value = _timeLeft;
+    final thinkTime = _thinkTime!;
     _lastStarted = null;
     return thinkTime;
   }
 
   void dispose() {
     _timer?.cancel();
-    _startDelayTimer?.cancel();
     _whiteTime.dispose();
     _blackTime.dispose();
   }
 
-  /// Returns the current think time for the active side.
+  /// Returns the current think time for the active side, negative during the start delay.
   Duration? get _thinkTime {
     if (_lastStarted == null) {
       return null;
@@ -167,28 +175,39 @@ class ChessClock({
     return clock.now().difference(_lastStarted!);
   }
 
-  ValueNotifier<Duration> get _activeTime {
-    return activeSide == Side.white ? _whiteTime : _blackTime;
+  /// The time the active side has run since [_lastStarted], zero during the start delay.
+  Duration get _elapsed {
+    final thinkTime = _thinkTime;
+    return thinkTime == null || thinkTime.isNegative ? Duration.zero : thinkTime;
   }
 
-  /// Subtracts from the active side the time elapsed since the last tick, which would otherwise be
-  /// lost when the clock stops between two ticks.
-  void _flushElapsed() {
-    if (!_stopwatch.isRunning) return;
-    final newTime = _activeTime.value - _stopwatch.elapsed;
-    _activeTime.value = newTime < Duration.zero ? Duration.zero : newTime;
-    _stopwatch.reset();
+  /// The active side's time left now.
+  Duration get _timeLeft {
+    final timeLeft = _timeAtStart - _elapsed;
+    return timeLeft.isNegative ? Duration.zero : timeLeft;
   }
 
+  ValueNotifier<Duration> _notifierOf(Side side) => side == Side.white ? _whiteTime : _blackTime;
+
+  ValueNotifier<Duration> get _activeTime => _notifierOf(_activeSide);
+
+  /// Schedules the next tick when the time shown changes: after the start delay, at the next
+  /// [_tickDelay] boundary of the time left.
   void _scheduleTick() {
-    _stopwatch.reset();
-    _stopwatch.start();
     _timer?.cancel();
-    _timer = Timer(_tickDelay, _tick);
+    final untilStart = _lastStarted!.difference(clock.now());
+    final sinceBoundary = Duration(
+      microseconds: _timeLeft.inMicroseconds % _tickDelay.inMicroseconds,
+    );
+    _timer = Timer(
+      (untilStart.isNegative ? Duration.zero : untilStart) +
+          (sinceBoundary == Duration.zero ? _tickDelay : sinceBoundary),
+      _tick,
+    );
   }
 
   void _tick() {
-    _flushElapsed();
+    _activeTime.value = _timeLeft;
     _checkEmergency();
     if (_activeTime.value == Duration.zero) {
       onFlag?.call();
