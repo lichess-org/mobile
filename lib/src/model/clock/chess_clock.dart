@@ -72,15 +72,19 @@ class ChessClock({
   /// Sets the time for either side.
   void setTimes({Duration? whiteTime, Duration? blackTime}) {
     if (whiteTime != null) {
-      _whiteTime.value = whiteTime;
+      setTime(Side.white, whiteTime);
     }
     if (blackTime != null) {
-      _blackTime.value = blackTime;
+      setTime(Side.black, blackTime);
     }
   }
 
   /// Sets the time for the given side.
   void setTime(Side side, Duration time) {
+    if (side == _activeSide) {
+      // The new time already accounts for the time elapsed so far.
+      _stopwatch.reset();
+    }
     if (side == Side.white) {
       _whiteTime.value = time;
     } else {
