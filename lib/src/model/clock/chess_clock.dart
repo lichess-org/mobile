@@ -1,13 +1,14 @@
 import 'dart:async';
 
-import 'package:clock/clock.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/foundation.dart';
+import 'package:lichess_mobile/src/utils/monotonic_time.dart';
 
 const _emergencyDelay = Duration(seconds: 20);
 const _tickDelay = Duration(milliseconds: 100);
 
-typedef _EmergencyState = ({bool shouldTriggerEmergencyCallback, DateTime? nextEmergency});
+/// [nextEmergency] is a [monotonicNow] timestamp.
+typedef _EmergencyState = ({bool shouldTriggerEmergencyCallback, Duration? nextEmergency});
 
 /// A chess clock.
 ///
@@ -15,6 +16,8 @@ typedef _EmergencyState = ({bool shouldTriggerEmergencyCallback, DateTime? nextE
 /// always computed from its time when the clock started and the time elapsed since. Ticks only
 /// publish that time to [whiteTime] and [blackTime], on the boundaries of the time shown, and check
 /// whether the active side ran out of time.
+///
+/// Time is measured with [monotonicNow], so a change to the device time does not affect the clock.
 class ChessClock({
   required Duration whiteTime,
   required Duration blackTime,
@@ -32,8 +35,9 @@ class ChessClock({
 
   Timer? _timer;
 
-  /// When the active side started counting down, after the start delay: it can be in the future.
-  DateTime? _lastStarted;
+  /// When the active side started counting down, after the start delay, as a [monotonicNow]
+  /// timestamp: it can be in the future.
+  Duration? _lastStarted;
 
   /// The active side's time at [_lastStarted].
   Duration _timeAtStart = Duration.zero;
@@ -144,7 +148,7 @@ class ChessClock({
   /// is useful for lag compensation.
   void start({Duration? delay}) {
     if (isRunning) stop();
-    _lastStarted = clock.now().add(delay ?? Duration.zero);
+    _lastStarted = monotonicNow() + (delay ?? Duration.zero);
     _timeAtStart = _activeTime.value;
     _scheduleTick();
   }
@@ -172,7 +176,7 @@ class ChessClock({
     if (_lastStarted == null) {
       return null;
     }
-    return clock.now().difference(_lastStarted!);
+    return monotonicNow() - _lastStarted!;
   }
 
   /// The time the active side has run since [_lastStarted], zero during the start delay.
@@ -195,7 +199,7 @@ class ChessClock({
   /// [_tickDelay] boundary of the time left.
   void _scheduleTick() {
     _timer?.cancel();
-    final untilStart = _lastStarted!.difference(clock.now());
+    final untilStart = _lastStarted! - monotonicNow();
     final sinceBoundary = Duration(
       microseconds: _timeLeft.inMicroseconds % _tickDelay.inMicroseconds,
     );
@@ -224,10 +228,10 @@ class ChessClock({
         timeLeft <= emergencyThreshold! &&
         _activeSideEmergencyState.shouldTriggerEmergencyCallback &&
         (_activeSideEmergencyState.nextEmergency == null ||
-            _activeSideEmergencyState.nextEmergency!.isBefore(clock.now()))) {
+            _activeSideEmergencyState.nextEmergency! < monotonicNow())) {
       _activeSideEmergencyState = (
         shouldTriggerEmergencyCallback: false,
-        nextEmergency: clock.now().add(_emergencyDelay),
+        nextEmergency: monotonicNow() + _emergencyDelay,
       );
       onEmergency?.call(_activeSide);
     } else if (emergencyThreshold != null && timeLeft > emergencyThreshold! * 1.5) {

@@ -1,7 +1,9 @@
+import 'package:clock/clock.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lichess_mobile/src/model/clock/chess_clock.dart';
+import 'package:lichess_mobile/src/utils/monotonic_time.dart';
 
 void main() {
   test('make clock', () {
@@ -396,6 +398,51 @@ void main() {
       clock.startSide(Side.white);
       async.elapse(const Duration(milliseconds: 100));
       expect(onEmergencyCount, 1);
+    });
+  });
+
+  test('ignores changes to the device time', () {
+    fakeAsync((async) {
+      final startTime = clock.now();
+      // The device time: the fake time, shifted when the test changes the device time.
+      var deviceTimeShift = Duration.zero;
+      withMonotonicTime(() => async.elapsed, () {
+        withClock(Clock(() => startTime.add(async.elapsed + deviceTimeShift)), () {
+          int flagCount = 0;
+          final chessClock = ChessClock(
+            whiteTime: const Duration(seconds: 5),
+            blackTime: const Duration(seconds: 5),
+            onFlag: () {
+              flagCount++;
+            },
+          );
+          chessClock.start();
+          async.elapse(const Duration(seconds: 1));
+          expect(chessClock.whiteTime.value, const Duration(seconds: 4));
+
+          // The device time jumps forward: white must not lose that time.
+          deviceTimeShift += const Duration(minutes: 1);
+          async.elapse(const Duration(seconds: 1));
+          expect(chessClock.whiteTime.value, const Duration(seconds: 3));
+          expect(flagCount, 0);
+
+          // The device time jumps back: white must not get its time back, and setting the time
+          // must not push the next tick away.
+          deviceTimeShift -= const Duration(minutes: 10);
+          chessClock.setTime(Side.white, const Duration(seconds: 3));
+          async.elapse(const Duration(seconds: 1));
+          expect(chessClock.whiteTime.value, const Duration(seconds: 2));
+
+          expect(chessClock.startSide(Side.black), const Duration(seconds: 3));
+          async.elapse(const Duration(seconds: 1));
+          expect(chessClock.blackTime.value, const Duration(seconds: 4));
+
+          chessClock.startSide(Side.white);
+          async.elapse(const Duration(seconds: 2));
+          expect(chessClock.whiteTime.value, Duration.zero);
+          expect(flagCount, 1);
+        });
+      });
     });
   });
 }
