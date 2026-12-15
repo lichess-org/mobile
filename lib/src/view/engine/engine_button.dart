@@ -382,7 +382,7 @@ class const _EnginePopup({
     };
     final displayName =
         externalEngine?.name ??
-        (engine?.value ?? oexEngine?.name) ??
+        (engineSpec == null ? oexEngine?.name : null) ??
         engineDisplayName(engine?.value, spec: engineSpec);
 
     return ListTile(
