@@ -154,6 +154,25 @@ void main() {
     });
   });
 
+  test('set times then start side (running clock, between two ticks)', () {
+    fakeAsync((async) {
+      final clock = ChessClock(
+        whiteTime: const Duration(seconds: 5),
+        blackTime: const Duration(seconds: 5),
+      );
+      clock.start();
+      async.elapse(const Duration(milliseconds: 1050));
+      // e.g. times received from the server: they already account for the elapsed time
+      clock.setTimes(whiteTime: const Duration(seconds: 3), blackTime: const Duration(seconds: 4));
+      clock.startSide(Side.black);
+      expect(clock.whiteTime.value, const Duration(seconds: 3));
+      expect(clock.blackTime.value, const Duration(seconds: 4));
+      async.elapse(const Duration(seconds: 1));
+      expect(clock.whiteTime.value, const Duration(seconds: 3));
+      expect(clock.blackTime.value, const Duration(seconds: 3));
+    });
+  });
+
   test('start side with delay (running clock)', () {
     fakeAsync((async) {
       final clock = ChessClock(
