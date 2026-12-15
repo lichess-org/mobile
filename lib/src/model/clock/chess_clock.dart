@@ -203,11 +203,12 @@ class ChessClock({
     final sinceBoundary = Duration(
       microseconds: _timeLeft.inMicroseconds % _tickDelay.inMicroseconds,
     );
-    _timer = Timer(
-      (untilStart.isNegative ? Duration.zero : untilStart) +
-          (sinceBoundary == Duration.zero ? _tickDelay : sinceBoundary),
-      _tick,
-    );
+    final delay =
+        (untilStart.isNegative ? Duration.zero : untilStart) +
+        (sinceBoundary == Duration.zero ? _tickDelay : sinceBoundary);
+    // Timers wait whole milliseconds, rounded down: round up, so that the tick does not come just
+    // before the boundary, from where it would schedule zero-length timers until the boundary.
+    _timer = Timer(Duration(milliseconds: (delay.inMicroseconds + 999) ~/ 1000), _tick);
   }
 
   void _tick() {

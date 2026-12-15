@@ -302,6 +302,22 @@ void main() {
     });
   });
 
+  test('schedules ticks in whole milliseconds, not before the boundaries of the time shown', () {
+    fakeAsync((async) {
+      final clock = ChessClock(
+        whiteTime: const Duration(microseconds: 1050700),
+        blackTime: const Duration(seconds: 5),
+      );
+      clock.start();
+      // The Dart VM rounds a timer down to whole milliseconds: 50.7 ms would fire before the
+      // boundary.
+      expect(async.pendingTimers.single.duration, const Duration(milliseconds: 51));
+      async.elapse(const Duration(milliseconds: 51));
+      expect(clock.whiteTime.value, const Duration(microseconds: 999700));
+      expect(async.pendingTimers.single.duration, const Duration(milliseconds: 100));
+    });
+  });
+
   test('set the time of the running side', () {
     fakeAsync((async) {
       final clock = ChessClock(
