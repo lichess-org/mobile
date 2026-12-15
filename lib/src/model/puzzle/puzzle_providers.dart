@@ -8,6 +8,7 @@ import 'package:lichess_mobile/src/model/puzzle/puzzle_batch_storage.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_opening.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_preferences.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_repository.dart';
+import 'package:lichess_mobile/src/model/puzzle/puzzle_session.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_storage.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_theme.dart';
 import 'package:lichess_mobile/src/model/puzzle/storm.dart';
@@ -82,12 +83,18 @@ final puzzleReplayProvider = FutureProvider.autoDispose
       final authUser = ref.watch(authControllerProvider);
       if (authUser == null) return null;
       final repo = ref.read(puzzleRepositoryProvider);
-      final remaining = await repo.puzzleReplay(params.days, params.theme);
+      const angle = PuzzleTheme(PuzzleThemeKey.mix);
+      final session = ref.read(puzzleSessionProvider((userId: authUser.user.id, angle: angle)));
+      final replayed = session.attempts.where((a) => a.win).map((a) => a.id).toSet();
+      final remaining = (await repo.puzzleReplay(
+        params.days,
+        params.theme,
+      )).removeWhere(replayed.contains);
       if (remaining.isEmpty) return null;
       final puzzle = await repo.fetch(remaining.first);
       return PuzzleContext(
         puzzle: puzzle,
-        angle: const PuzzleTheme(PuzzleThemeKey.mix),
+        angle: angle,
         userId: authUser.user.id,
         replayRemaining: remaining.removeAt(0),
       );
