@@ -1,4 +1,3 @@
-import 'package:clock/clock.dart' as clock;
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +6,7 @@ import 'package:lichess_mobile/src/model/clock/chess_clock.dart';
 import 'package:lichess_mobile/src/model/clock/clock_tool_preferences.dart';
 import 'package:lichess_mobile/src/model/common/time_increment.dart';
 import 'package:lichess_mobile/src/service/sound_service.dart';
+import 'package:lichess_mobile/src/utils/monotonic_time.dart';
 
 part 'clock_tool_controller.freezed.dart';
 
@@ -41,7 +41,7 @@ class ClockToolController() extends Notifier<ClockState> {
     ClockSide.top: Duration.zero,
     ClockSide.bottom: Duration.zero,
   };
-  DateTime? _delayStartedAt;
+  Duration? _delayStartedAt;
   Duration? _delayDuration;
   Duration? _pausedDelayRemaining;
   Duration? _activeTurnStartedWithTime;
@@ -310,7 +310,7 @@ class ClockToolController() extends Notifier<ClockState> {
 
   void _markDelay(Duration? delay) {
     if (delay != null && delay > Duration.zero) {
-      _delayStartedAt = clock.clock.now();
+      _delayStartedAt = monotonicNow();
       _delayDuration = delay;
     } else {
       _delayStartedAt = null;
@@ -322,7 +322,7 @@ class ClockToolController() extends Notifier<ClockState> {
     final startedAt = _delayStartedAt;
     final duration = _delayDuration;
     if (startedAt == null || duration == null) return null;
-    final remaining = duration - clock.clock.now().difference(startedAt);
+    final remaining = duration - (monotonicNow() - startedAt);
     return remaining > Duration.zero ? remaining : null;
   }
 }
