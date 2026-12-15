@@ -41,6 +41,8 @@ class ClockToolController() extends Notifier<ClockState> {
     ClockSide.top: Duration.zero,
     ClockSide.bottom: Duration.zero,
   };
+
+  /// When the current delay started, as a [ChessClock.now] timestamp.
   Duration? _delayStartedAt;
   Duration? _delayDuration;
   Duration? _pausedDelayRemaining;
@@ -66,7 +68,14 @@ class ClockToolController() extends Notifier<ClockState> {
       bottomIncrement: bottomIncrement,
     );
 
-    _clock = ChessClock(blackTime: topTime, whiteTime: bottomTime, onFlag: _onFlagged);
+    // The clock tool is used over the board, like the other offline clocks: a [Stopwatch], which
+    // pauses the game when the device is put to sleep on Android.
+    _clock = ChessClock(
+      blackTime: topTime,
+      whiteTime: bottomTime,
+      onFlag: _onFlagged,
+      now: stopwatchNow,
+    );
 
     // Add listeners for both clocks
     _clock.whiteTime.addListener(onClockEmergency);
@@ -310,7 +319,7 @@ class ClockToolController() extends Notifier<ClockState> {
 
   void _markDelay(Duration? delay) {
     if (delay != null && delay > Duration.zero) {
-      _delayStartedAt = monotonicNow();
+      _delayStartedAt = _clock.now();
       _delayDuration = delay;
     } else {
       _delayStartedAt = null;
@@ -322,7 +331,7 @@ class ClockToolController() extends Notifier<ClockState> {
     final startedAt = _delayStartedAt;
     final duration = _delayDuration;
     if (startedAt == null || duration == null) return null;
-    final remaining = duration - (monotonicNow() - startedAt);
+    final remaining = duration - (_clock.now() - startedAt);
     return remaining > Duration.zero ? remaining : null;
   }
 }

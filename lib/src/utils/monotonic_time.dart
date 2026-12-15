@@ -15,70 +15,72 @@ final _monotonicTimeKey = Object();
 ///
 /// When the zone overrides [clock] (in `fakeAsync` and widget tests), it follows that clock
 /// instead, so that tests control the time elapsed.
-Duration monotonicNow() {
+Duration monotonicNow() => _now(_systemMonotonicNow);
+
+/// A monotonic timestamp read from a [Stopwatch]: like [monotonicNow], it does not change when the
+/// device time is changed, but whether it counts the time the device was asleep depends on the
+/// platform. The Dart VM reads `CLOCK_MONOTONIC_RAW` on iOS, which counts it, and
+/// `CLOCK_MONOTONIC` on Android, which does not.
+///
+/// When the zone overrides [clock] (in `fakeAsync` and widget tests), it follows that clock
+/// instead, so that tests control the time elapsed.
+Duration stopwatchNow() => _now(_stopwatch.call);
+
+Duration _now(Duration Function() systemNow) {
   final override = Zone.current[_monotonicTimeKey] as Duration Function()?;
   if (override != null) return override();
-  return identical(clock, const Clock()) ? _systemMonotonicNow() : clock.now().difference(_epoch);
+  return identical(clock, const Clock()) ? systemNow() : clock.now().difference(_epoch);
 }
 
-/// Runs [body] with [monotonicNow] returning the time given by [now], independently of [clock].
+/// Runs [body] with [monotonicNow] and [stopwatchNow] returning the time given by [now],
+/// independently of [clock].
 ///
 /// Lets a test change [clock], as the device time can change, without changing the monotonic time.
 @visibleForTesting
 T withMonotonicTime<T>(Duration Function() now, T Function() body) =>
     runZoned(body, zoneValues: {_monotonicTimeKey: now});
 
-/// The system's monotonic clock that keeps counting while the device is asleep.
-///
-/// A [Stopwatch] does not count that time: the Dart VM reads `CLOCK_MONOTONIC` on Android and
-/// Linux, and `CLOCK_MONOTONIC_RAW` on iOS and macOS. Falls back to a [Stopwatch] where no such
-/// clock is available.
-final Duration Function() _systemMonotonicNow = _awakeAndAsleepClock() ?? _stopwatchClock();
+final Duration Function() _stopwatch = _stopwatchClock();
 
 Duration Function() _stopwatchClock() {
   final stopwatch = Stopwatch()..start();
   return () => stopwatch.elapsed;
 }
 
-Duration Function()? _awakeAndAsleepClock() {
+/// The system's monotonic clock that keeps counting while the device is asleep.
+///
+/// On iOS and macOS, that is the [Stopwatch]. On Android and Linux, where the [Stopwatch] does not
+/// count that time, `CLOCK_BOOTTIME`. Falls back to the [Stopwatch] if that clock is not available.
+final Duration Function() _systemMonotonicNow = _bootTimeClock() ?? _stopwatch;
+
+Duration Function()? _bootTimeClock() {
+  if (!Platform.isAndroid && !Platform.isLinux) return null;
   try {
-    final Duration Function()? now;
-    if (Platform.isIOS || Platform.isMacOS) {
-      // `CLOCK_MONOTONIC` counts sleep on Darwin, unlike `CLOCK_MONOTONIC_RAW`.
-      const clockMonotonic = 6;
-      now = () => Duration(microseconds: _clockGettimeNsecNp(clockMonotonic) ~/ 1000);
-    } else if (Platform.isAndroid || Platform.isLinux) {
-      const clockBoottime = 7;
-      // Allocated once and never freed: it lives as long as the app.
-      final timespec = calloc<_Timespec>();
-      now = () {
-        if (_clockGettime(clockBoottime, timespec) != 0) {
-          throw StateError('clock_gettime(CLOCK_BOOTTIME) failed');
-        }
-        final ts = timespec.ref;
-        return Duration(seconds: ts.tvSec, microseconds: ts.tvNsec ~/ 1000);
-      };
-    } else {
-      now = null;
+    const clockBoottime = 7;
+    // Allocated once and never freed: it lives as long as the app.
+    final timespec = calloc<_Timespec>();
+    Duration now() {
+      if (_clockGettime(clockBoottime, timespec) != 0) {
+        throw StateError('clock_gettime(CLOCK_BOOTTIME) failed');
+      }
+      final ts = timespec.ref;
+      return Duration(seconds: ts.tvSec, microseconds: ts.tvNsec ~/ 1000);
     }
+
     // Checks once that the clock works, so that the app never switches clocks while running. A
     // native symbol that cannot be resolved throws here, on its first call.
-    now?.call();
+    now();
     return now;
   } catch (e, st) {
-    debugPrint('Monotonic clock unavailable, falling back to Stopwatch: $e\n$st');
+    debugPrint('CLOCK_BOOTTIME unavailable, falling back to Stopwatch: $e\n$st');
     return null;
   }
 }
 
-// The Dart runtime resolves these C library functions in the process, as it resolves `malloc` and
-// `free` for `package:ffi`. They never call back into Dart, so they are leaf calls.
-
-/// `uint64_t clock_gettime_nsec_np(clockid_t clock_id)`, on iOS and macOS.
-@Native<Uint64 Function(Int32)>(symbol: 'clock_gettime_nsec_np', isLeaf: true)
-external int _clockGettimeNsecNp(int clockId);
-
-/// `int clock_gettime(clockid_t clock_id, struct timespec *tp)`, on Android and Linux.
+/// `int clock_gettime(clockid_t clock_id, struct timespec *tp)`, from the C library.
+///
+/// The Dart runtime resolves it in the process, as it resolves `malloc` and `free` for
+/// `package:ffi`. It never calls back into Dart, so it is a leaf call.
 @Native<Int32 Function(Int32, Pointer<_Timespec>)>(symbol: 'clock_gettime', isLeaf: true)
 external int _clockGettime(int clockId, Pointer<_Timespec> tp);
 

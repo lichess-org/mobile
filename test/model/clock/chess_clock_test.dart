@@ -417,6 +417,26 @@ void main() {
     });
   });
 
+  test('measures time with the given time source', () {
+    fakeAsync((async) {
+      // A time source that counts the time the device is asleep, while timers do not run.
+      var asleep = Duration.zero;
+      final chessClock = ChessClock(
+        whiteTime: const Duration(minutes: 1),
+        blackTime: const Duration(minutes: 1),
+        now: () => async.elapsed + asleep,
+      );
+      chessClock.start();
+      async.elapse(const Duration(seconds: 1));
+      expect(chessClock.whiteTime.value, const Duration(seconds: 59));
+
+      asleep += const Duration(seconds: 30);
+      async.elapse(const Duration(milliseconds: 100));
+      expect(chessClock.whiteTime.value, const Duration(seconds: 28, milliseconds: 900));
+      expect(chessClock.stop(), const Duration(seconds: 31, milliseconds: 100));
+    });
+  });
+
   test('ignores changes to the device time', () {
     fakeAsync((async) {
       final startTime = clock.now();
