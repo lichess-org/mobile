@@ -72,15 +72,19 @@ class ChessClock({
   /// Sets the time for either side.
   void setTimes({Duration? whiteTime, Duration? blackTime}) {
     if (whiteTime != null) {
-      _whiteTime.value = whiteTime;
+      setTime(Side.white, whiteTime);
     }
     if (blackTime != null) {
-      _blackTime.value = blackTime;
+      setTime(Side.black, blackTime);
     }
   }
 
   /// Sets the time for the given side.
   void setTime(Side side, Duration time) {
+    if (side == _activeSide) {
+      // The new time already accounts for the time elapsed so far.
+      _stopwatch.reset();
+    }
     if (side == Side.white) {
       _whiteTime.value = time;
     } else {
@@ -118,8 +122,10 @@ class ChessClock({
     if (isRunning && _activeSide == side) {
       return _thinkTime;
     }
+    // Stop the previous side first, so that its time since the last tick is counted and its tick
+    // timer does not keep running down the new side during the start delay.
+    final thinkTime = isRunning ? stop() : null;
     _activeSide = side;
-    final thinkTime = _thinkTime;
     start(delay: delay);
     return thinkTime;
   }
@@ -137,6 +143,7 @@ class ChessClock({
   ///
   /// Returns the current think time for the active side.
   Duration stop() {
+    _flushElapsed();
     _stopwatch.stop();
     _startDelayTimer?.cancel();
     _timer?.cancel();
@@ -164,6 +171,15 @@ class ChessClock({
     return activeSide == Side.white ? _whiteTime : _blackTime;
   }
 
+  /// Subtracts from the active side the time elapsed since the last tick, which would otherwise be
+  /// lost when the clock stops between two ticks.
+  void _flushElapsed() {
+    if (!_stopwatch.isRunning) return;
+    final newTime = _activeTime.value - _stopwatch.elapsed;
+    _activeTime.value = newTime < Duration.zero ? Duration.zero : newTime;
+    _stopwatch.reset();
+  }
+
   void _scheduleTick() {
     _stopwatch.reset();
     _stopwatch.start();
@@ -172,13 +188,15 @@ class ChessClock({
   }
 
   void _tick() {
-    final newTime = _activeTime.value - _stopwatch.elapsed;
-    _activeTime.value = newTime < Duration.zero ? Duration.zero : newTime;
+    _flushElapsed();
     _checkEmergency();
     if (_activeTime.value == Duration.zero) {
       onFlag?.call();
     }
-    _scheduleTick();
+    // [onFlag] may have stopped the clock.
+    if (isRunning) {
+      _scheduleTick();
+    }
   }
 
   void _checkEmergency() {

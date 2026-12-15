@@ -119,6 +119,79 @@ void main() {
     });
   });
 
+  test('stop clock between two ticks', () {
+    fakeAsync((async) {
+      final clock = ChessClock(
+        whiteTime: const Duration(seconds: 5),
+        blackTime: const Duration(seconds: 5),
+      );
+      clock.start();
+      async.elapse(const Duration(milliseconds: 1050));
+      expect(clock.whiteTime.value, const Duration(seconds: 4));
+      final thinkTime = clock.stop();
+      expect(thinkTime, const Duration(milliseconds: 1050));
+      // the time elapsed since the last tick is not lost
+      expect(clock.whiteTime.value, const Duration(milliseconds: 3950));
+      async.elapse(const Duration(seconds: 1));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 3950));
+    });
+  });
+
+  test('start side (running clock, between two ticks)', () {
+    fakeAsync((async) {
+      final clock = ChessClock(
+        whiteTime: const Duration(seconds: 5),
+        blackTime: const Duration(seconds: 5),
+      );
+      clock.start();
+      async.elapse(const Duration(milliseconds: 1050));
+      final thinkTime = clock.startSide(Side.black);
+      expect(thinkTime, const Duration(milliseconds: 1050));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 3950));
+      async.elapse(const Duration(seconds: 1));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 3950));
+      expect(clock.blackTime.value, const Duration(seconds: 4));
+    });
+  });
+
+  test('set times then start side (running clock, between two ticks)', () {
+    fakeAsync((async) {
+      final clock = ChessClock(
+        whiteTime: const Duration(seconds: 5),
+        blackTime: const Duration(seconds: 5),
+      );
+      clock.start();
+      async.elapse(const Duration(milliseconds: 1050));
+      // e.g. times received from the server: they already account for the elapsed time
+      clock.setTimes(whiteTime: const Duration(seconds: 3), blackTime: const Duration(seconds: 4));
+      clock.startSide(Side.black);
+      expect(clock.whiteTime.value, const Duration(seconds: 3));
+      expect(clock.blackTime.value, const Duration(seconds: 4));
+      async.elapse(const Duration(seconds: 1));
+      expect(clock.whiteTime.value, const Duration(seconds: 3));
+      expect(clock.blackTime.value, const Duration(seconds: 3));
+    });
+  });
+
+  test('start side with delay (running clock)', () {
+    fakeAsync((async) {
+      final clock = ChessClock(
+        whiteTime: const Duration(seconds: 5),
+        blackTime: const Duration(seconds: 5),
+      );
+      clock.start();
+      async.elapse(const Duration(seconds: 1));
+      clock.startSide(Side.black, delay: const Duration(milliseconds: 500));
+      // the new side does not run down during the delay
+      async.elapse(const Duration(milliseconds: 500));
+      expect(clock.whiteTime.value, const Duration(seconds: 4));
+      expect(clock.blackTime.value, const Duration(seconds: 5));
+      async.elapse(const Duration(seconds: 1));
+      expect(clock.whiteTime.value, const Duration(seconds: 4));
+      expect(clock.blackTime.value, const Duration(seconds: 4));
+    });
+  });
+
   test('start with delay', () {
     fakeAsync((async) {
       final clock = ChessClock(
@@ -202,6 +275,50 @@ void main() {
       // no more onFlag calls
       async.elapse(const Duration(seconds: 5));
       expect(flagCount, 3);
+    });
+  });
+
+  test('stop clock after running out of time between two ticks', () {
+    fakeAsync((async) {
+      int flagCount = 0;
+      final clock = ChessClock(
+        whiteTime: const Duration(milliseconds: 1050),
+        blackTime: const Duration(seconds: 5),
+        onFlag: () {
+          flagCount++;
+        },
+      );
+      clock.start();
+      async.elapse(const Duration(seconds: 1));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 50));
+      async.elapse(const Duration(milliseconds: 90));
+      clock.stop();
+      expect(clock.whiteTime.value, Duration.zero);
+      // only ticks call onFlag: the caller of stop() decides what running out of time means
+      expect(flagCount, 0);
+    });
+  });
+
+  test('flag callback stopping the clock', () {
+    fakeAsync((async) {
+      int flagCount = 0;
+      late final ChessClock clock;
+      clock = ChessClock(
+        whiteTime: const Duration(seconds: 1),
+        blackTime: const Duration(seconds: 5),
+        onFlag: () {
+          flagCount++;
+          clock.stop();
+        },
+      );
+      clock.start();
+      async.elapse(const Duration(seconds: 1));
+      expect(flagCount, 1);
+      expect(clock.isRunning, isFalse);
+
+      // the clock does not tick anymore
+      async.elapse(const Duration(seconds: 1));
+      expect(flagCount, 1);
     });
   });
 
