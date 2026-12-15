@@ -73,6 +73,15 @@ String finishedTournamentGameEvent() =>
 }
 ''';
 
+/// The game of [finishedTournamentGameEvent], still being played: white to move.
+String ongoingTournamentGameEvent() => finishedTournamentGameEvent()
+    .replaceFirst(
+      '"status": {"id": 31, "name": "resign"},',
+      '"status": {"id": 20, "name": "started"},',
+    )
+    .replaceFirst('"winner": "white",', '')
+    .replaceFirst('"running": false,', '"running": true,');
+
 /// A [MockClient] that serves the tournament so the pushed/existing
 /// [TournamentScreen] can load.
 MockClient tournamentMockClient() => MockClient((request) {
@@ -168,5 +177,87 @@ void main() {
     // (not merely hidden), and no second tournament screen was pushed.
     expect(find.byType(GameScreen, skipOffstage: false), findsNothing);
     expect(find.byType(TournamentScreen), findsOneWidget);
+  });
+
+  testWidgets('Back to tournament from the game menu pops back to the existing tournament screen', (
+    tester,
+  ) async {
+    final app = await makeTestProviderScopeApp(
+      tester,
+      home: const Scaffold(body: SizedBox.shrink()),
+      overrides: {
+        lichessClientProvider: lichessClientProvider.overrideWith(
+          (ref) => LichessClient(tournamentMockClient(), ref),
+        ),
+      },
+    );
+    await tester.pumpWidget(app);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+
+    navigator.push(TournamentScreen.buildRoute(_tournamentId));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    navigator.push(GameScreen.buildRoute(source: const ExistingGameSource(_gameId)));
+    await tester.pump();
+
+    await showResultDialog(tester);
+
+    // Tapping the barrier dismisses the result dialog, which also has a back to tournament button.
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byIcon(Icons.menu).hitTestable());
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Back to tournament').hitTestable());
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(GameScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(TournamentScreen, skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('Back to tournament from the game menu keeps an ongoing game below the tournament', (
+    tester,
+  ) async {
+    final app = await makeTestProviderScopeApp(
+      tester,
+      home: const Scaffold(body: SizedBox.shrink()),
+      overrides: {
+        lichessClientProvider: lichessClientProvider.overrideWith(
+          (ref) => LichessClient(tournamentMockClient(), ref),
+        ),
+      },
+    );
+    await tester.pumpWidget(app);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+
+    navigator.push(TournamentScreen.buildRoute(_tournamentId));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    navigator.push(GameScreen.buildRoute(source: const ExistingGameSource(_gameId)));
+    await tester.pump();
+
+    await tester.pump(kFakeWebSocketConnectionLag);
+    sendServerSocketMessages(GameController.socketUri(_gameId), [ongoingTournamentGameEvent()]);
+    await tester.pump();
+
+    await tester.tap(find.byIcon(Icons.menu).hitTestable());
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Back to tournament').hitTestable());
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    // A tournament screen was pushed over the game, which stays in the stack to go back to.
+    expect(find.byType(GameScreen, skipOffstage: false), findsOneWidget);
+    expect(find.byType(TournamentScreen, skipOffstage: false), findsNWidgets(2));
+
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(GameScreen), findsOneWidget);
   });
 }
