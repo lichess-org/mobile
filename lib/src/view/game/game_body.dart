@@ -14,6 +14,7 @@ import 'package:lichess_mobile/src/model/common/speed.dart';
 import 'package:lichess_mobile/src/model/game/game_board_params.dart';
 import 'package:lichess_mobile/src/model/game/game_controller.dart';
 import 'package:lichess_mobile/src/model/game/game_live_activity_controller.dart';
+import 'package:lichess_mobile/src/model/game/game_picture_in_picture.dart';
 import 'package:lichess_mobile/src/model/game/game_preferences.dart';
 import 'package:lichess_mobile/src/model/game/playable_game.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
@@ -101,6 +102,8 @@ class const GameBody({
 
     // Keeps the game's iOS Live Activity in sync while the game screen is open.
     ref.watch(gameLiveActivityControllerProvider(gameId));
+    // Shows the game in the iOS Picture in Picture window when the app goes to the background.
+    ref.watch(gamePictureInPictureProvider(gameId));
 
     // Only watch the coarse async phase here so a move (which changes the
     // GameState value but not the phase) does NOT rebuild the whole body. The

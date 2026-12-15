@@ -20,6 +20,9 @@
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		8E71ED42C124B1DC264C35B5 /* SharePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23144F22AF9BFCA0EB65C4B6 /* SharePlugin.swift */; };
 		17CFFE08A32FA7A2DC603D2B /* LiveActivityPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AFD1799D9076A152C22919C /* LiveActivityPlugin.swift */; };
+		5C1A7E2B9D3F4A6B8C0E1F02 /* PictureInPicturePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1A7E2B9D3F4A6B8C0E1F01 /* PictureInPicturePlugin.swift */; };
+		5C1A7E2B9D3F4A6B8C0E1F04 /* PictureInPictureBoardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1A7E2B9D3F4A6B8C0E1F03 /* PictureInPictureBoardView.swift */; };
+		5C1A7E2B9D3F4A6B8C0E1F06 /* ChessgroundAssets in Frameworks */ = {isa = PBXBuildFile; productRef = 5C1A7E2B9D3F4A6B8C0E1F05 /* ChessgroundAssets */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
@@ -75,6 +78,8 @@
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		23144F22AF9BFCA0EB65C4B6 /* SharePlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharePlugin.swift; sourceTree = "<group>"; };
 		2AFD1799D9076A152C22919C /* LiveActivityPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveActivityPlugin.swift; sourceTree = "<group>"; };
+		5C1A7E2B9D3F4A6B8C0E1F01 /* PictureInPicturePlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PictureInPicturePlugin.swift; sourceTree = "<group>"; };
+		5C1A7E2B9D3F4A6B8C0E1F03 /* PictureInPictureBoardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PictureInPictureBoardView.swift; sourceTree = "<group>"; };
 		2F2A90DC2F6DF5F3008DA3C7 /* LichessWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LichessWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		2F2A90DD2F6DF5F3008DA3C7 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		2F2A90DF2F6DF5F3008DA3C7 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
@@ -111,7 +116,12 @@
 		1E953CA416915866F530DF5C /* Exceptions for "LichessWidgets" folder in "Runner" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Daily Puzzle Widget/BoardStyle.swift",
+				"Daily Puzzle Widget/Views/ChessBoardView.swift",
+				"Daily Puzzle Widget/Views/ChessPieceView.swift",
+				"Daily Puzzle Widget/Views/DailyPuzzleWidgetLayout.swift",
 				"Game Live Activity/GameActivityAttributes.swift",
+				LichessAppGroup.swift,
 				Localizable.xcstrings,
 			);
 			target = 97C146ED1CF9000F007C117D /* Runner */;
@@ -160,6 +170,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */,
+				5C1A7E2B9D3F4A6B8C0E1F06 /* ChessgroundAssets in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -216,6 +227,8 @@
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				23144F22AF9BFCA0EB65C4B6 /* SharePlugin.swift */,
 				2AFD1799D9076A152C22919C /* LiveActivityPlugin.swift */,
+				5C1A7E2B9D3F4A6B8C0E1F01 /* PictureInPicturePlugin.swift */,
+				5C1A7E2B9D3F4A6B8C0E1F03 /* PictureInPictureBoardView.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -298,6 +311,7 @@
 			name = Runner;
 			packageProductDependencies = (
 				78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */,
+				5C1A7E2B9D3F4A6B8C0E1F05 /* ChessgroundAssets */,
 			);
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
@@ -472,6 +486,8 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				8E71ED42C124B1DC264C35B5 /* SharePlugin.swift in Sources */,
 				17CFFE08A32FA7A2DC603D2B /* LiveActivityPlugin.swift in Sources */,
+				5C1A7E2B9D3F4A6B8C0E1F02 /* PictureInPicturePlugin.swift in Sources */,
+				5C1A7E2B9D3F4A6B8C0E1F04 /* PictureInPictureBoardView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1078,6 +1094,11 @@
 			productName = XMLKit;
 		};
 		2FCBD8E22F8D91DF00E9C376 /* ChessgroundAssets */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2FCBD8E12F8D91DF00E9C376 /* XCRemoteSwiftPackageReference "flutter-chessground" */;
+			productName = ChessgroundAssets;
+		};
+		5C1A7E2B9D3F4A6B8C0E1F05 /* ChessgroundAssets */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 2FCBD8E12F8D91DF00E9C376 /* XCRemoteSwiftPackageReference "flutter-chessground" */;
 			productName = ChessgroundAssets;

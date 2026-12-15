@@ -32,6 +32,10 @@ import flutter_local_notifications
       LiveActivityPlugin.register(with: liveActivityRegistrar)
     }
 
+    if let pipRegistrar = engineBridge.pluginRegistry.registrar(forPlugin: "PictureInPicturePlugin") {
+      PictureInPicturePlugin.register(with: pipRegistrar)
+    }
+
     let BADGE_CHANNEL = FlutterMethodChannel(name: "mobile.lichess.org/badge",
                                                     binaryMessenger: engineBridge.applicationRegistrar.messenger())
 
