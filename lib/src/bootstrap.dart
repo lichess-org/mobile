@@ -34,8 +34,8 @@ Future<void> bootstrapApp({
     if (defaultTargetPlatform == TargetPlatform.iOS) LiquidGlassWidgets.initialize(),
   ]);
 
-  // Must run before [initializeApp], which uses the system colors to pick the default board theme
-  // on first run.
+  // Must run before [initializePreferences], which uses the system colors to pick the default board
+  // theme on first run.
   //
   // Skip display initialization when the app is started in the background by Unified Push to
   // avoid a crash.
