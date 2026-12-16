@@ -29,6 +29,7 @@ dependencies:
   device_preview: ^3.0.0
   dynamic_system_colors: ^1.9.0
   fast_immutable_collections: ^12.0.0
+  ffi: ^2.2.0
   file_picker: ^13.3.2
   firebase_core: ^5.1.0
   firebase_crashlytics: ^6.0.1

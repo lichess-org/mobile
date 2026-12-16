@@ -1,7 +1,9 @@
+import 'package:clock/clock.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lichess_mobile/src/model/clock/chess_clock.dart';
+import 'package:lichess_mobile/src/utils/monotonic_time.dart';
 
 void main() {
   test('make clock', () {
@@ -278,7 +280,7 @@ void main() {
     });
   });
 
-  test('stop clock after running out of time between two ticks', () {
+  test('ticks on the boundaries of the time shown, and flags as soon as the time runs out', () {
     fakeAsync((async) {
       int flagCount = 0;
       final clock = ChessClock(
@@ -289,13 +291,53 @@ void main() {
         },
       );
       clock.start();
-      async.elapse(const Duration(seconds: 1));
-      expect(clock.whiteTime.value, const Duration(milliseconds: 50));
-      async.elapse(const Duration(milliseconds: 90));
-      clock.stop();
-      expect(clock.whiteTime.value, Duration.zero);
-      // only ticks call onFlag: the caller of stop() decides what running out of time means
+      async.elapse(const Duration(milliseconds: 50));
+      expect(clock.whiteTime.value, const Duration(seconds: 1));
+      async.elapse(const Duration(milliseconds: 999));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 100));
       expect(flagCount, 0);
+      async.elapse(const Duration(milliseconds: 1));
+      expect(clock.whiteTime.value, Duration.zero);
+      expect(flagCount, 1);
+    });
+  });
+
+  test('schedules ticks in whole milliseconds, not before the boundaries of the time shown', () {
+    fakeAsync((async) {
+      final clock = ChessClock(
+        whiteTime: const Duration(microseconds: 1050700),
+        blackTime: const Duration(seconds: 5),
+      );
+      clock.start();
+      // The Dart VM rounds a timer down to whole milliseconds: 50.7 ms would fire before the
+      // boundary.
+      expect(async.pendingTimers.single.duration, const Duration(milliseconds: 51));
+      async.elapse(const Duration(milliseconds: 51));
+      expect(clock.whiteTime.value, const Duration(microseconds: 999700));
+      expect(async.pendingTimers.single.duration, const Duration(milliseconds: 100));
+    });
+  });
+
+  test('set the time of the running side', () {
+    fakeAsync((async) {
+      final clock = ChessClock(
+        whiteTime: const Duration(seconds: 5),
+        blackTime: const Duration(seconds: 5),
+      );
+      clock.start();
+      async.elapse(const Duration(milliseconds: 1050));
+      // e.g. a time received from the server: it already accounts for the elapsed time
+      clock.setTime(Side.white, const Duration(milliseconds: 2950));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 2950));
+      async.elapse(const Duration(milliseconds: 50));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 2900));
+      clock.incTime(Side.white, const Duration(seconds: 2));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 4900));
+      async.elapse(const Duration(milliseconds: 100));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 4800));
+      // the think time still counts from the start of the turn
+      expect(clock.stop(), const Duration(milliseconds: 1200));
+      expect(clock.whiteTime.value, const Duration(milliseconds: 4800));
     });
   });
 
@@ -372,6 +414,71 @@ void main() {
       clock.startSide(Side.white);
       async.elapse(const Duration(milliseconds: 100));
       expect(onEmergencyCount, 1);
+    });
+  });
+
+  test('measures time with the given time source', () {
+    fakeAsync((async) {
+      // A time source that counts the time the device is asleep, while timers do not run.
+      var asleep = Duration.zero;
+      final chessClock = ChessClock(
+        whiteTime: const Duration(minutes: 1),
+        blackTime: const Duration(minutes: 1),
+        now: () => async.elapsed + asleep,
+      );
+      chessClock.start();
+      async.elapse(const Duration(seconds: 1));
+      expect(chessClock.whiteTime.value, const Duration(seconds: 59));
+
+      asleep += const Duration(seconds: 30);
+      async.elapse(const Duration(milliseconds: 100));
+      expect(chessClock.whiteTime.value, const Duration(seconds: 28, milliseconds: 900));
+      expect(chessClock.stop(), const Duration(seconds: 31, milliseconds: 100));
+    });
+  });
+
+  test('ignores changes to the device time', () {
+    fakeAsync((async) {
+      final startTime = clock.now();
+      // The device time: the fake time, shifted when the test changes the device time.
+      var deviceTimeShift = Duration.zero;
+      withMonotonicTime(() => async.elapsed, () {
+        withClock(Clock(() => startTime.add(async.elapsed + deviceTimeShift)), () {
+          int flagCount = 0;
+          final chessClock = ChessClock(
+            whiteTime: const Duration(seconds: 5),
+            blackTime: const Duration(seconds: 5),
+            onFlag: () {
+              flagCount++;
+            },
+          );
+          chessClock.start();
+          async.elapse(const Duration(seconds: 1));
+          expect(chessClock.whiteTime.value, const Duration(seconds: 4));
+
+          // The device time jumps forward: white must not lose that time.
+          deviceTimeShift += const Duration(minutes: 1);
+          async.elapse(const Duration(seconds: 1));
+          expect(chessClock.whiteTime.value, const Duration(seconds: 3));
+          expect(flagCount, 0);
+
+          // The device time jumps back: white must not get its time back, and setting the time
+          // must not push the next tick away.
+          deviceTimeShift -= const Duration(minutes: 10);
+          chessClock.setTime(Side.white, const Duration(seconds: 3));
+          async.elapse(const Duration(seconds: 1));
+          expect(chessClock.whiteTime.value, const Duration(seconds: 2));
+
+          expect(chessClock.startSide(Side.black), const Duration(seconds: 3));
+          async.elapse(const Duration(seconds: 1));
+          expect(chessClock.blackTime.value, const Duration(seconds: 4));
+
+          chessClock.startSide(Side.white);
+          async.elapse(const Duration(seconds: 2));
+          expect(chessClock.whiteTime.value, Duration.zero);
+          expect(flagCount, 1);
+        });
+      });
     });
   });
 }
