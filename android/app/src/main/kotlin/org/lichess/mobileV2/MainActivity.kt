@@ -37,30 +37,35 @@ class MainActivity: FlutterActivity() {
   }
 
   // Flutter does not tell Android what frame rate it wants, so some devices keep it at 60 Hz. Vote
-  // for the display's highest refresh rate on Flutter's surface each time it is created. Unlike
-  // pinning a display mode (WindowManager.LayoutParams.preferredDisplayModeId), the vote is clamped
-  // to the refresh rate limit set by the user, and it only counts while the surface draws, so an
-  // adaptive refresh rate display can still drop to its idle rate.
+  // for the display's highest refresh rate on Flutter's surface whenever its size changes, which
+  // also happens after it is created and when a foldable switches screens. Unlike pinning a display
+  // mode (WindowManager.LayoutParams.preferredDisplayModeId), the vote is clamped to the refresh
+  // rate limit set by the user, and it only counts while the surface draws, so an adaptive refresh
+  // rate display can still drop to its idle rate. Before Android 11 there is no frame rate vote, so
+  // pin the mode: those versions have neither adaptive refresh rate nor such conflicts.
   override fun onFlutterSurfaceViewCreated(flutterSurfaceView: FlutterSurfaceView) {
     super.onFlutterSurfaceViewCreated(flutterSurfaceView)
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
     flutterSurfaceView.holder.addCallback(object : SurfaceHolder.Callback {
-      override fun surfaceCreated(holder: SurfaceHolder) {
+      override fun surfaceCreated(holder: SurfaceHolder) {}
+
+      override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         val display = flutterSurfaceView.display ?: return
         val current = display.mode
-        val maxRefreshRate = display.supportedModes
+        val fastest = display.supportedModes
           .filter {
             it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
           }
-          .maxOfOrNull { it.refreshRate } ?: return
-        try {
-          holder.surface.setFrameRate(maxRefreshRate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
-        } catch (e: Exception) {
-          Log.w("FrameRate", "Failed to set the surface frame rate", e)
+          .maxByOrNull { it.refreshRate } ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          try {
+            holder.surface.setFrameRate(fastest.refreshRate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+          } catch (e: Exception) {
+            Log.w("FrameRate", "Failed to set the surface frame rate", e)
+          }
+        } else if (window.attributes.preferredDisplayModeId != fastest.modeId) {
+          window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
         }
       }
-
-      override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
 
       override fun surfaceDestroyed(holder: SurfaceHolder) {}
     })
