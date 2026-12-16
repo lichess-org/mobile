@@ -50,20 +50,26 @@ class MainActivity: FlutterActivity() {
 
       override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         val display = flutterSurfaceView.display ?: return
-        val current = display.mode
-        val fastest = display.supportedModes
-          .filter {
-            it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
-          }
-          .maxByOrNull { it.refreshRate } ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          // The vote is only a rate, which the system clamps to what the current mode allows, so
+          // it does not need to match the current resolution.
+          val maxRefreshRate = display.supportedModes.maxOfOrNull { it.refreshRate } ?: return
           try {
-            holder.surface.setFrameRate(fastest.refreshRate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+            holder.surface.setFrameRate(maxRefreshRate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
           } catch (e: Exception) {
             Log.w("FrameRate", "Failed to set the surface frame rate", e)
           }
-        } else if (window.attributes.preferredDisplayModeId != fastest.modeId) {
-          window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
+        } else {
+          val current = display.mode
+          val fastest = display.supportedModes
+            .filter {
+              it.physicalWidth == current.physicalWidth &&
+                it.physicalHeight == current.physicalHeight
+            }
+            .maxByOrNull { it.refreshRate } ?: return
+          if (window.attributes.preferredDisplayModeId != fastest.modeId) {
+            window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
+          }
         }
       }
 
