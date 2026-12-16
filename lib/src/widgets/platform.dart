@@ -810,6 +810,9 @@ class const PlatformAppBar({
   /// the leading capsule is as wide as its content.
   final double? leadingWidth,
   final Widget? title,
+
+  /// Label in the iOS back history when [title] is not plain text.
+  final String? routeTitle,
   final double? titleSpacing,
   final TextStyle? titleTextStyle,
 
@@ -1039,7 +1042,7 @@ class const PlatformAppBar({
               backButtonLeading != null || (automaticallyImplyLeading && !isFullscreenDialog),
           onBack: backButtonLeading?.onPressed,
           // The name of this route in the history menu of the back button of the routes above it.
-          routeTitle: _plainTitle(title),
+          routeTitle: routeTitle ?? _plainTitle(title),
           buttonSettings: buttonSettings,
           horizontalInset: Styles.horizontalBodyPadding.left,
           builder: (context, chrome) => GlassAppBar(

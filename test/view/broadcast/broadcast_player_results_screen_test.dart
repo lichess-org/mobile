@@ -6,6 +6,7 @@ import 'package:lichess_mobile/src/model/broadcast/broadcast.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_player_results_screen.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show GlassPinnedBarChrome;
 import 'package:material_ui/material_ui.dart';
 
 import '../../network/fake_http_client_factory.dart';
@@ -146,6 +147,12 @@ void expectGameTileShows(String expected) {
 }
 
 void main() {
+  testWidgets('the back history names the player after loading', (tester) async {
+    await pumpPlayerResultsScreen(tester, points: '1', customPoints: null);
+    final bar = tester.widget<GlassPinnedBarChrome>(find.byType(GlassPinnedBarChrome));
+    expect(bar.routeTitle, 'Test Player');
+  }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
+
   group('BroadcastPlayerResultsScreen game result display', () {
     group('without custom scoring', () {
       testWidgets('win shows 1', variant: kPlatformVariant, (tester) async {
