@@ -216,7 +216,7 @@ class const _LoadReplayPuzzle({required final GlobalKey boardKey, required final
     final replayPuzzle = ref.watch(puzzleReplayProvider((days: days, theme: _angle.key)));
 
     switch (replayPuzzle) {
-      case AsyncData(:final value):
+      case AsyncData(:final value, isLoading: false):
         if (value == null) {
           return const _PuzzleScaffold(
             angle: _angle,
@@ -698,6 +698,13 @@ class _BottomBarState() extends ConsumerState<_BottomBar> {
               BottomBarButton(
                 onTap: puzzleState.nextContext != null
                     ? () => ref.read(ctrlProvider.notifier).onLoadPuzzle(puzzleState.nextContext!)
+                    : puzzleState.nextPuzzleLoadFailed
+                    ? () => ref.read(ctrlProvider.notifier).retryNextReplayPuzzle()
+                    : puzzleState.replayFinished
+                    ? () {
+                        ref.invalidate(puzzleReplayProvider);
+                        ref.invalidate(ctrlProvider);
+                      }
                     : null,
                 highlighted: true,
                 label: context.l10n.puzzleContinueTraining,

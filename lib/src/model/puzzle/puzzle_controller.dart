@@ -17,6 +17,7 @@ import 'package:lichess_mobile/src/model/puzzle/puzzle_providers.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_queue_filler.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_repository.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_session.dart';
+import 'package:lichess_mobile/src/model/ui_events.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/service/move_feedback.dart';
 import 'package:lichess_mobile/src/service/puzzle_service.dart';
@@ -239,7 +240,12 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
 
   Future<PuzzleContext?> _nextReplayPuzzle() async {
     final remaining = _replayRemaining;
-    if (remaining == null || remaining.isEmpty) return null;
+    if (remaining == null || remaining.isEmpty) {
+      if (ref.mounted) {
+        state = state.copyWith(replayFinished: true);
+      }
+      return null;
+    }
     try {
       final nextPuzzle = await _repository.fetch(remaining.first);
       return PuzzleContext(
@@ -249,7 +255,19 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
         replayRemaining: remaining.removeAt(0),
       );
     } catch (_) {
+      if (ref.mounted) {
+        ref.read(uiEventBusProvider).emit(const ShowErrorEvent('Error loading next puzzle'));
+        state = state.copyWith(nextPuzzleLoadFailed: true);
+      }
       return null;
+    }
+  }
+
+  Future<void> retryNextReplayPuzzle() async {
+    state = state.copyWith(nextPuzzleLoadFailed: false);
+    final next = await _nextReplayPuzzle();
+    if (next != null && ref.mounted) {
+      onLoadPuzzle(next);
     }
   }
 
@@ -476,6 +494,8 @@ sealed class const PuzzleState._() with _$PuzzleState {
     required bool isChangingDifficulty,
     required bool shouldBlinkNextArrow,
     PuzzleContext? nextContext,
+    @Default(false) bool nextPuzzleLoadFailed,
+    @Default(false) bool replayFinished,
   }) = _PuzzleState;
 
   Position get currentPosition => node.position;
