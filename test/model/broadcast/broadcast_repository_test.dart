@@ -126,6 +126,29 @@ void main() {
       expect(response.isFollowing, isTrue);
       expect(response.playerWithOverallResult.player.fideId, const FideId(1503014));
     });
+
+    test('getRound skips photos with missing urls', () async {
+      const roundId = '4T5bzEja';
+      final mockClient = MockClient((request) {
+        if (request.url.path == '/api/broadcast/-/-/$roundId') {
+          return mockResponse(
+            '''
+{"round":{"id":"3OKUnbEG","name":"Round 5","slug":"round-5","createdAt":1717657432648},"tour":{"id":"YtMYEYu9","name":"UzChess Cup","slug":"uzchess-cup","createdAt":1717657161219},"games":[],"photos":{"1503014":{"medium":"https://example.com/photo.jpg"}}}
+''',
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return mockResponse('', 404);
+      });
+
+      final container = await lichessClientContainer(mockClient);
+      final repo = container.read(broadcastRepositoryProvider);
+
+      final response = await repo.getRound(const BroadcastRoundId(roundId));
+
+      expect(response.photos, isEmpty);
+    });
   });
 }
 

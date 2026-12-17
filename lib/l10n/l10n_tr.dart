@@ -74,7 +74,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get mobileClearButton => 'Temizle';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Hamleleri temizle';
 
   @override
   String get mobileCodeExpiresMessage => 'Kodun geçerlilik süresi 5 dakikadır ve yalnızca bir kez kullanılabilir.';
@@ -208,7 +208,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get mobileOpeningExplorerNotAvailableOffline => 'Açılış Kaşifi çevrimdışı kullanılamaz.';
 
   @override
-  String get mobileOrImportPgnFile => 'Veya bir PGN dosyası aktar';
+  String get mobileOrImportPgnFile => 'Veya bir PGN dosyası yükle';
 
   @override
   String get mobileOverTheBoard => 'Tahta üzerinde çevrimdışı oyna';
@@ -1022,6 +1022,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Bütün turları indir';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Bu yayını URL ile paylaş';
+
+  @override
+  String get broadcastDownloadPgn => 'PGN\'yi indir';
+
+  @override
   String get broadcastResetRound => 'Bu turu sıfırla';
 
   @override
@@ -1453,7 +1459,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get coordinatesNameSquare => 'Kareleri yaz';
 
   @override
-  String get coordinatesPracticeOnlySomeFilesAndRanks => 'Sadece bazı dosyaları & rütbeleri uygulayın';
+  String get coordinatesPracticeOnlySomeFilesAndRanks => 'Sadece bazı dikeyleri & yatayları çalış';
 
   @override
   String get coordinatesEnterTheCoordinate => 'Koordinatı girin';
@@ -5169,9 +5175,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get lichessUpdates => 'Lichess akışı';
 
   @override
-  String get allUpdates => 'Tüm güncellemeler';
-
-  @override
   String get contribute => 'Katkıda bulun';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pieceSet => 'Taş seti';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'İnternet sitenizde gömülü olarak paylaşın';
@@ -6995,9 +7004,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get studyContributor => 'Katılımcı';
 
   @override
-  String get studyKick => 'Çıkar';
-
-  @override
   String get studyRemove => 'Çıkar';
 
   @override
@@ -7070,7 +7076,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get studyCopyChapterPgn => 'PGN\'yi kopyala';
 
   @override
-  String get studyCopyRawChapterPgn => 'PGN kopyala';
+  String get studyCopyRawChapterPgn => 'Ham PGN kopyala';
 
   @override
   String get studyDownloadGame => 'Oyunu indir';

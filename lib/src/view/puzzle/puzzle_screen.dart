@@ -408,6 +408,7 @@ class _BodyState() extends ConsumerState<_Body> {
             return Padding(
               padding: const EdgeInsets.all(kTabletBoardTableSidePadding),
               child: Row(
+                textDirection: boardPreferences.landscapeBoardPosition.textDirection,
                 mainAxisSize: MainAxisSize.max,
                 children: [
                   PuzzleBoard(

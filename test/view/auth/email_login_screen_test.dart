@@ -19,6 +19,11 @@ const _accountResponse =
 /// check. The prefix 'johndoe2' is included on purpose: only an exact match means the name exists.
 const _autocompleteResponse = '["johndoe","johndoe2"]';
 
+/// Whether [request] is background traffic that this screen did not produce: the connectivity
+/// checks and the socket domains fetched before the app socket connects.
+bool isBackgroundRequest(http.Request request) =>
+    internetCheckUris.contains(request.url) || request.url.path == '/api/mobile/sockets';
+
 /// Client that walks the happy path of the email login protocol.
 MockClientHandler happyPath({
   Uri Function(Uri url)? recordUrl,
@@ -29,8 +34,7 @@ MockClientHandler happyPath({
   int autocompleteStatus = 200,
 }) {
   return (request) {
-    // The connectivity checks run on their own schedule and are not traffic this screen produced.
-    if (internetCheckUris.contains(request.url)) {
+    if (isBackgroundRequest(request)) {
       return mockResponse('', 200);
     }
     recordUrl?.call(request.url);
@@ -115,8 +119,7 @@ void main() {
       testWidgets(email.isEmpty ? '(empty)' : email, (tester) async {
         var requests = 0;
         final app = await makeApp(tester, (request) {
-          // The connectivity checks are not traffic this screen produced.
-          if (!internetCheckUris.contains(request.url)) {
+          if (!isBackgroundRequest(request)) {
             requests++;
           }
           return mockResponse('', 204);
@@ -156,8 +159,7 @@ void main() {
   testWidgets('does not send a request without a username', (tester) async {
     var requests = 0;
     final app = await makeApp(tester, (request) {
-      // The connectivity checks are not traffic this screen produced.
-      if (!internetCheckUris.contains(request.url)) {
+      if (!isBackgroundRequest(request)) {
         requests++;
       }
       return mockResponse('', 204);

@@ -9,7 +9,7 @@ class AppLocalizationsSk extends AppLocalizations {
   AppLocalizationsSk([String locale = 'sk']) : super(locale);
 
   @override
-  String get mobileAcceptDraw => 'Accept draw?';
+  String get mobileAcceptDraw => 'Súhlasíte s remízou?';
 
   @override
   String get mobileAccount => 'Účet';
@@ -21,7 +21,7 @@ class AppLocalizationsSk extends AppLocalizations {
   String get mobileAccountPreferencesHelp => 'Tieto preferencie sa použijú na Vaše konto Lichess a budú sa používať vo všetkých zariadeniach.';
 
   @override
-  String get mobileAddToStudy => 'Add to study';
+  String get mobileAddToStudy => 'Pridať do štúdia';
 
   @override
   String get mobileAllGames => 'Všetky partie';
@@ -40,7 +40,7 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String mobileAreYouSureDownloadNnue(String param) {
-    return 'Are you sure you want to download the NNUE file ($param)?';
+    return 'Ste si istí že chcete stiahnuť NNUE súbory ($param)?';
   }
 
   @override
@@ -65,10 +65,10 @@ class AppLocalizationsSk extends AppLocalizations {
   String get mobileChapterName => 'Chapter Name';
 
   @override
-  String get mobileChessEngine => 'Chess engine';
+  String get mobileChessEngine => 'Šachový engine';
 
   @override
-  String get mobileChooseCustomBackground => 'Choose a custom background';
+  String get mobileChooseCustomBackground => 'Nastaviť si vlastné pozadie';
 
   @override
   String get mobileClearButton => 'Odstrániť';
@@ -80,15 +80,15 @@ class AppLocalizationsSk extends AppLocalizations {
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
 
   @override
-  String get mobileCodeFieldLabel => 'Code';
+  String get mobileCodeFieldLabel => 'Kód';
 
   @override
   String mobileCodeLengthMessage(String param) {
-    return 'The code is $param characters long.';
+    return 'Kód je dlhý $param znakov.';
   }
 
   @override
-  String get mobileCopied => 'Copied.';
+  String get mobileCopied => 'Skopírované.';
 
   @override
   String get mobileCorrespondenceClearSavedMove => 'Vymazať uložený ťah';
@@ -103,13 +103,13 @@ class AppLocalizationsSk extends AppLocalizations {
   String get mobileCustomizeHomeTipDismiss => 'Zrušiť';
 
   @override
-  String get mobileDeleteAllLogsConfirmation => 'Do you want to delete all logs?';
+  String get mobileDeleteAllLogsConfirmation => 'Naozaj chcete zmazať všetky záznamy?';
 
   @override
-  String get mobileDangerZone => 'Danger zone';
+  String get mobileDangerZone => 'Nebezpečná zóna';
 
   @override
-  String get mobileDeleteYourAccount => 'Delete your account';
+  String get mobileDeleteYourAccount => 'Zmazať účet';
 
   @override
   String get mobileDisplayModeCompact => 'Kompaktný';
@@ -118,19 +118,19 @@ class AppLocalizationsSk extends AppLocalizations {
   String get mobileDisplayModeDetailed => 'Detailný';
 
   @override
-  String get mobileDoYouAcceptChallenge => 'Do you accept the challenge?';
+  String get mobileDoYouAcceptChallenge => 'Súhlasíte s výzvou?';
 
   @override
-  String get mobileDownloadMyGames => 'Download my games';
+  String get mobileDownloadMyGames => 'Stiahnuť moje hry';
 
   @override
   String get mobileFeedbackButton => 'Spätná väzba';
 
   @override
-  String get mobileFilters => 'Filters';
+  String get mobileFilters => 'Filtre';
 
   @override
-  String get mobileFlipClock => 'Flip clock';
+  String get mobileFlipClock => 'Prehodiť hodiny';
 
   @override
   String get mobileFlipPiecesAfterMove => 'Flip pieces and opponent info after move';
@@ -158,7 +158,7 @@ class AppLocalizationsSk extends AppLocalizations {
   String get mobileGoodMoveButThereIsBetter => 'Dobrý ťah, ale existuje aj lepší';
 
   @override
-  String get mobileHello => 'Hello';
+  String get mobileHello => 'Ahoj';
 
   @override
   String get mobileHomeTab => 'Domov';
@@ -265,7 +265,7 @@ class AppLocalizationsSk extends AppLocalizations {
   String get mobilePerfShortUltraBullet => 'Ultra';
 
   @override
-  String get mobilePgnCopied => 'PGN copied.';
+  String get mobilePgnCopied => 'PGN bolo skopírované.';
 
   @override
   String mobilePlayersMatchingSearchTerm(String param) {
@@ -279,7 +279,7 @@ class AppLocalizationsSk extends AppLocalizations {
   String get mobilePositionRight => 'Vpravo';
 
   @override
-  String get mobilePracticeMode => 'Practice mode';
+  String get mobilePracticeMode => 'Skúšobný mód';
 
   @override
   String get mobilePrefMagnifyDraggedPiece => 'Zväčšiť uchopenú figúrku';
@@ -1060,6 +1060,12 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Stiahnuť všetky kolá';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
 
   @override
   String get broadcastResetRound => 'Resetovať toto kolo';
@@ -5225,9 +5231,6 @@ class AppLocalizationsSk extends AppLocalizations {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'All updates';
-
-  @override
   String get contribute => 'Prispieť';
 
   @override
@@ -5680,6 +5683,12 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get pieceSet => 'Vzhľad figúr';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Vložiť na web';
@@ -7135,9 +7144,6 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get studyContributor => 'Prispievateľ';
-
-  @override
-  String get studyKick => 'Vyhodiť';
 
   @override
   String get studyRemove => 'Remove';

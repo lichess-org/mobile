@@ -28,12 +28,16 @@ SocketClient makeTestSocketClient({
   WebSocketChannelFactory fakeChannelFactory = defaultFakeWebSocketChannelFactory,
   int? version,
   VoidCallback? onEventGapFailure,
+  String Function()? resolveHost,
+  void Function(String host)? onHostFailure,
 }) {
   final client = SocketClient(
     defaultSocketUri,
     version: version,
     channelFactory: fakeChannelFactory,
     onEventGapFailure: onEventGapFailure,
+    resolveHost: resolveHost ?? () => 'socket.test',
+    onHostFailure: onHostFailure,
     getSession: () => null,
     sri: 'testSri',
     packageInfo: PackageInfo(
@@ -63,6 +67,33 @@ SocketClient makeTestSocketClient({
 
 void main() {
   TestLichessBinding.ensureInitialized();
+
+  group('lichessWSUri', () {
+    test('builds a secure URI for a host without a port', () {
+      expect(
+        lichessWSUri('/socket/v5', host: 'socket1.lichess.org').toString(),
+        'wss://socket1.lichess.org/socket/v5',
+      );
+    });
+
+    test('keeps the port of a host', () {
+      expect(
+        lichessWSUri('/socket/v5', host: 'localhost:8080').toString(),
+        'ws://localhost:8080/socket/v5',
+      );
+      expect(
+        lichessWSUri('/socket/v5', host: 'socket.example.org:8443').toString(),
+        'wss://socket.example.org:8443/socket/v5',
+      );
+    });
+
+    test('builds an unsecure URI for a local host without a port', () {
+      expect(
+        lichessWSUri('/socket/v5', host: '192.168.1.10').toString(),
+        'ws://192.168.1.10/socket/v5',
+      );
+    });
+  });
 
   group('SocketClient', () {
     test('handles ping/pong', () async {
@@ -113,6 +144,175 @@ void main() {
       expect(socketClient.nbConnectionSuccess, 1);
 
       socketClient.close();
+    });
+
+    test('reports the host of each failed connection, and connects to the host resolved', () {
+      final hosts = ['socket1.test', 'socket2.test'];
+      var hostIndex = 0;
+      final failedHosts = <String>[];
+      final connectedHosts = <String>[];
+      FakeWebSocketChannel? channel;
+      final fakeChannelFactory = FakeWebSocketChannelFactory((uri) {
+        connectedHosts.add(uri.host);
+        if (connectedHosts.length == 1) throw const SocketException('Connection failed');
+        // The third connection opens, but never answers a ping.
+        return channel = FakeWebSocketChannel(uri)..shouldSendPong = connectedHosts.length < 3;
+      });
+
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: fakeChannelFactory,
+          resolveHost: () => hosts[hostIndex],
+          onHostFailure: (host) {
+            failedHosts.add(host);
+            hostIndex = (hostIndex + 1) % hosts.length;
+          },
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 150));
+
+        expect(failedHosts, ['socket1.test']);
+        expect(socketClient.isConnected, isTrue);
+        expect(connectedHosts, ['socket1.test', 'socket2.test']);
+
+        // A connection that answered pings and is then closed, by a server restart say, is no
+        // sign that its host is broken.
+        channel!.closeFromServer();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(failedHosts, ['socket1.test']);
+        expect(connectedHosts, ['socket1.test', 'socket2.test', 'socket2.test']);
+
+        // One broken before it answered a ping is.
+        channel!.breakFromServer();
+        async.elapse(const Duration(milliseconds: 1));
+        expect(failedHosts, ['socket1.test', 'socket2.test']);
+
+        socketClient.close();
+        async.flushTimers();
+      });
+    });
+
+    test('a connection dart:io reports broken before it answered a ping reports its host', () {
+      var attempts = 0;
+      final failedHosts = <String>[];
+      final channels = <FakeWebSocketChannel>[];
+      final fakeChannelFactory = FakeWebSocketChannelFactory((uri) {
+        attempts++;
+        // Closed before the host answered the upgrade, as a middlebox blocking it may do.
+        if (attempts == 1) throw const HttpException('Connection closed before full header');
+        final channel = FakeWebSocketChannel(uri)..shouldSendPong = attempts == 4;
+        channels.add(channel);
+        return channel;
+      });
+
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: fakeChannelFactory,
+          onHostFailure: failedHosts.add,
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(failedHosts, hasLength(1));
+
+        channels.last.breakFromServer();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(failedHosts, hasLength(2));
+
+        channels.last.breakFromServer(WebSocketStatus.protocolError);
+        async.elapse(const Duration(milliseconds: 150));
+        expect(failedHosts, hasLength(3));
+
+        // Once the connection answered pings, a break is no sign that its host is broken.
+        expect(socketClient.isConnected, isTrue);
+        channels.last.breakFromServer();
+        async.elapse(const Duration(milliseconds: 1));
+        expect(failedHosts, hasLength(3));
+
+        socketClient.close();
+        async.flushTimers();
+      });
+    });
+
+    test('a frame that cannot be decoded is no sign that its host is broken', () {
+      final failedHosts = <String>[];
+      FakeWebSocketChannel? channel;
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: FakeWebSocketChannelFactory(
+            (uri) => channel = FakeWebSocketChannel(uri)..shouldSendPong = false,
+          ),
+          onHostFailure: failedHosts.add,
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 10));
+
+        // What the stream carries when a frame the host sent fails to decode.
+        channel!.closeFromServer(const FormatException('Unexpected character'));
+        async.elapse(const Duration(milliseconds: 1));
+
+        expect(failedHosts, isEmpty);
+
+        socketClient.close();
+        async.flushTimers();
+      });
+    });
+
+    test('a host that answers is not reported, whatever it answers', () {
+      var attempts = 0;
+      final failedHosts = <String>[];
+      FakeWebSocketChannel? channel;
+      final fakeChannelFactory = FakeWebSocketChannelFactory((uri) {
+        attempts++;
+        // An upgrade the host refuses: a route it doesn't know, a rate limit.
+        if (attempts == 1) {
+          throw const WebSocketException('Connection was not upgraded to websocket');
+        }
+        return channel = FakeWebSocketChannel(uri)..shouldSendPong = false;
+      });
+
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: fakeChannelFactory,
+          onHostFailure: failedHosts.add,
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(attempts, 2);
+
+        // A connection the host closes before it answered a ping.
+        channel!.closeFromServer();
+        async.elapse(const Duration(milliseconds: 1));
+
+        expect(failedHosts, isEmpty);
+
+        socketClient.close();
+        async.flushTimers();
+      });
+    });
+
+    test('a connection that answered pings and then times out does not report its host', () {
+      FakeWebSocketChannel? channel;
+      final failedHosts = <String>[];
+      fakeAsync((async) {
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: FakeWebSocketChannelFactory(
+            (uri) => channel = FakeWebSocketChannel(uri),
+          ),
+          onHostFailure: failedHosts.add,
+        );
+        socketClient.connect();
+        async.elapse(const Duration(milliseconds: 150));
+        expect(socketClient.isConnected, isTrue);
+
+        // The device moved to another network: the connection answers nothing any more.
+        channel!.shouldSendPong = false;
+        async.elapse(const Duration(milliseconds: 300));
+
+        expect(failedHosts, isEmpty);
+
+        socketClient.close();
+        async.flushTimers();
+      });
     });
 
     test('logs a connection failure at the level its cause deserves', () async {
@@ -1074,7 +1274,229 @@ void main() {
     });
   });
 
+  test('gives up on an event gap 2 s after it opened, while later events keep coming in', () {
+    fakeAsync((async) {
+      final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
+
+      int onEventGapFailureCalled = 0;
+
+      final socketClient = makeTestSocketClient(
+        fakeChannelFactory: FakeWebSocketChannelFactory((_) => fakeChannel),
+        version: 0,
+        onEventGapFailure: () {
+          onEventGapFailureCalled++;
+        },
+      );
+      socketClient.connect();
+
+      final versions = <int?>[];
+      socketClient.stream.listen((event) => versions.add(event.version));
+
+      async.elapse(kFakeWebSocketConnectionLag);
+
+      // Event 2 is lost: event 3 opens a gap, and moves keep coming in every 500 ms.
+      sendServerSocketMessages(defaultSocketUri, ['{"t":"test","v":1,"d":"data"}']);
+      for (var v = 3; v <= 6; v++) {
+        async.elapse(const Duration(milliseconds: 500));
+        sendServerSocketMessages(defaultSocketUri, ['{"t":"test","v":$v,"d":"data"}']);
+      }
+      async.elapse(const Duration(milliseconds: 100));
+      expect(onEventGapFailureCalled, 0);
+
+      async.elapse(const Duration(milliseconds: 500));
+      expect(onEventGapFailureCalled, 1, reason: 'the gap has been open for 2 s');
+      expect(versions, [1]);
+
+      async.elapse(const Duration(seconds: 5));
+      expect(onEventGapFailureCalled, 1, reason: 'the held events were dropped with the gap');
+
+      socketClient.close();
+    });
+  });
+
+  test('drops an event gap when the connection goes down', () {
+    fakeAsync((async) {
+      final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
+
+      int onEventGapFailureCalled = 0;
+
+      final socketClient = makeTestSocketClient(
+        fakeChannelFactory: FakeWebSocketChannelFactory((_) => fakeChannel),
+        version: 0,
+        onEventGapFailure: () {
+          onEventGapFailureCalled++;
+        },
+      );
+      socketClient.connect();
+      socketClient.stream.listen((_) {});
+
+      async.elapse(kFakeWebSocketConnectionLag);
+
+      sendServerSocketMessages(defaultSocketUri, [
+        '{"t":"test","v":1,"d":"data"}',
+        '{"t":"test","v":3,"d":"data"}',
+      ]);
+      async.elapse(const Duration(milliseconds: 500));
+
+      // The reconnect asks for the events after version 1: the gap is no reason to reload.
+      fakeChannel.breakFromServer();
+      async.elapse(const Duration(seconds: 3));
+      expect(onEventGapFailureCalled, 0);
+
+      socketClient.close();
+      async.flushTimers();
+    });
+  });
+
+  test('takes the version of a full event, where it is in the stream', () {
+    fakeAsync((async) {
+      final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
+
+      int onEventGapFailureCalled = 0;
+
+      final socketClient = makeTestSocketClient(
+        fakeChannelFactory: FakeWebSocketChannelFactory((_) => fakeChannel),
+        version: 120,
+        onEventGapFailure: () {
+          onEventGapFailureCalled++;
+        },
+      );
+      socketClient.connect();
+
+      final events = <String>[];
+      socketClient.stream.listen((event) => events.add('${event.topic} ${event.version}'));
+
+      async.elapse(kFakeWebSocketConnectionLag);
+
+      // The server restarted and lost the game's history: its versions start again, lower. The
+      // move right behind the full event comes before any listener sees it.
+      sendServerSocketMessages(defaultSocketUri, [
+        '{"t":"full","d":{"socket":3}}',
+        '{"t":"move","v":4,"d":"data"}',
+      ]);
+      async.flushMicrotasks();
+      expect(socketClient.version, 4);
+      expect(events, ['full null', 'move 4']);
+
+      // Events held behind a gap are replayed once a full event closes it.
+      sendServerSocketMessages(defaultSocketUri, ['{"t":"move","v":7,"d":"data"}']);
+      async.elapse(const Duration(milliseconds: 400));
+      sendServerSocketMessages(defaultSocketUri, ['{"t":"full","d":{"socket":6}}']);
+      async.flushMicrotasks();
+      expect(socketClient.version, 7);
+      expect(events, ['full null', 'move 4', 'full null', 'move 7']);
+
+      async.elapse(const Duration(seconds: 3));
+      expect(onEventGapFailureCalled, 0);
+
+      socketClient.close();
+      async.flushTimers();
+    });
+  });
+
+  test('gives what is left of a gap that partly closed its own 2 s', () {
+    fakeAsync((async) {
+      final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
+
+      int onEventGapFailureCalled = 0;
+
+      final socketClient = makeTestSocketClient(
+        fakeChannelFactory: FakeWebSocketChannelFactory((_) => fakeChannel),
+        version: 0,
+        onEventGapFailure: () {
+          onEventGapFailureCalled++;
+        },
+      );
+      socketClient.connect();
+
+      final versions = <int?>[];
+      socketClient.stream.listen((event) => versions.add(event.version));
+
+      async.elapse(kFakeWebSocketConnectionLag);
+
+      // Events 2 and 4 are late.
+      sendServerSocketMessages(defaultSocketUri, [
+        '{"t":"test","v":1,"d":"data"}',
+        '{"t":"test","v":3,"d":"data"}',
+        '{"t":"test","v":5,"d":"data"}',
+      ]);
+      async.elapse(const Duration(milliseconds: 1850));
+
+      // Event 2 comes just in time: 3 follows it, and the gap before 5 starts its own count.
+      sendServerSocketMessages(defaultSocketUri, ['{"t":"test","v":2,"d":"data"}']);
+      async.elapse(const Duration(milliseconds: 1000));
+      expect(versions, [1, 2, 3]);
+      expect(onEventGapFailureCalled, 0);
+
+      async.elapse(const Duration(milliseconds: 1200));
+      expect(onEventGapFailureCalled, 1);
+
+      socketClient.close();
+      async.flushTimers();
+    });
+  });
+
+  test('replays the events held by a gap once the version catches up', () {
+    fakeAsync((async) {
+      final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
+
+      int onEventGapFailureCalled = 0;
+
+      final socketClient = makeTestSocketClient(
+        fakeChannelFactory: FakeWebSocketChannelFactory((_) => fakeChannel),
+        version: 0,
+        onEventGapFailure: () {
+          onEventGapFailureCalled++;
+        },
+      );
+      socketClient.connect();
+
+      final versions = <int?>[];
+      socketClient.stream.listen((event) => versions.add(event.version));
+
+      async.elapse(kFakeWebSocketConnectionLag);
+
+      sendServerSocketMessages(defaultSocketUri, [
+        '{"t":"test","v":1,"d":"data"}',
+        '{"t":"test","v":4,"d":"data"}',
+        '{"t":"test","v":3,"d":"data"}',
+      ]);
+      async.elapse(const Duration(milliseconds: 400));
+      expect(versions, [1]);
+
+      // A controller reloading the game sets the version itself: event 3 is then behind it.
+      socketClient.version = 3;
+      async.elapse(const Duration(milliseconds: 200));
+      expect(versions, [1, 4]);
+
+      async.elapse(const Duration(seconds: 3));
+      expect(onEventGapFailureCalled, 0);
+
+      socketClient.close();
+    });
+  });
+
   group('SocketPool', () {
+    test('gives a reused client the event gap callback of the last caller', () async {
+      final container = await makeContainer();
+      final pool = container.read(socketPoolProvider);
+      final route = Uri(path: '/watch/abcdefgh/white/v6');
+
+      var calls = '';
+      final client = pool.open(route, onEventGapFailure: () => calls += 'first');
+      expect(pool.open(route, onEventGapFailure: () => calls += 'second'), same(client));
+
+      client.onEventGapFailure?.call();
+      expect(calls, 'second');
+
+      // An opener with no callback keeps the one there is.
+      pool.open(route);
+      client.onEventGapFailure?.call();
+      expect(calls, 'secondsecond');
+
+      await client.close();
+    });
+
     test('closes the socket once the app has been in the background for a while', () async {
       final container = await makeContainer();
       final pool = container.read(socketPoolProvider);

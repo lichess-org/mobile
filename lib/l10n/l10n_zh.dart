@@ -74,7 +74,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobileClearButton => '清空';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => '清空着法记录';
 
   @override
   String get mobileCodeExpiresMessage => '验证码 5 分钟后过期，且只能使用一次。';
@@ -1000,6 +1000,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => '下载所有轮次';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => '通过 URL 分享转播';
+
+  @override
+  String get broadcastDownloadPgn => '下载 PGN';
 
   @override
   String get broadcastResetRound => '重置此轮次';
@@ -5141,9 +5147,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lichessUpdates => 'Lichess 动态';
 
   @override
-  String get allUpdates => '全部动态';
-
-  @override
   String get contribute => '协助我们';
 
   @override
@@ -5596,6 +5599,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pieceSet => '棋子样式';
+
+  @override
+  String get showLess => '收起';
+
+  @override
+  String get showMore => '展开';
 
   @override
   String get embedInYourWebsite => '嵌入到您的网站';
@@ -6924,9 +6933,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get studyContributor => '贡献者';
 
   @override
-  String get studyKick => '踢出';
-
-  @override
   String get studyRemove => '移除';
 
   @override
@@ -7762,6 +7768,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get mobileAllowTakebacksAndHints => '允許悔棋和提示';
 
   @override
+  String get mobileAppLogs => '應用程式紀錄';
+
+  @override
+  String get mobileAmoledBlack => '黑色主題';
+
+  @override
   String get mobileAreYouSure => '您確定嗎？';
 
   @override
@@ -7794,6 +7806,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get mobileClearButton => '清除';
 
   @override
+  String get mobileCodeFieldLabel => '驗證碼';
+
+  @override
   String get mobileCopied => '已複製。';
 
   @override
@@ -7824,7 +7839,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get mobileDoYouAcceptChallenge => '你要接受挑戰嗎？';
 
   @override
+  String get mobileDownloadMyGames => '下載棋局';
+
+  @override
   String get mobileFeedbackButton => '問題反饋';
+
+  @override
+  String get mobileFilters => '篩選條件';
+
+  @override
+  String get mobileFlipClock => '翻轉計時器';
 
   @override
   String mobileGoodDay(String param) {
@@ -7846,13 +7870,33 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get mobileGoodMoveButThereIsBetter => '好著，但有更好的選擇';
 
   @override
+  String get mobileHello => '您好';
+
+  @override
   String get mobileHomeTab => '首頁';
+
+  @override
+  String mobileIfAccountMatchesCodeSent(String param1, String param2) {
+    return '如果帳號與 $param1 相符，系统已發送了 $param2 位驗證碼至該電子信箱。請檢查您的收件箱並在下方輸入該驗證碼。';
+  }
+
+  @override
+  String get mobileInvalidOrExpiredLoginCode => '驗證碼無效或已過期。';
+
+  @override
+  String get mobileMoveOnRelease => '在手指鬆開時移動該棋子';
 
   @override
   String get mobileMustBeLoggedIn => '您必須登入才能查看此頁面。';
 
   @override
+  String get mobileNbOfflinePuzzles => '離線謎題';
+
+  @override
   String get mobileNewGame => '開始新局';
+
+  @override
+  String get mobileNextMistake => '下一個錯著';
 
   @override
   String get mobileNoSearchResults => '沒有任何搜尋結果';
@@ -7873,6 +7917,60 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get mobileOverTheBoard => '實體對弈';
 
   @override
+  String get mobilePasteFromClipboard => '從剪貼簿貼上';
+
+  @override
+  String get mobilePerfShortAntichess => '棄子棋';
+
+  @override
+  String get mobilePerfShortAtomic => '原子棋';
+
+  @override
+  String get mobilePerfShortBlitz => '超快棋';
+
+  @override
+  String get mobilePerfShortBullet => '子彈棋';
+
+  @override
+  String get mobilePerfShortChess960 => 'Chess 960';
+
+  @override
+  String get mobilePerfShortClassical => '慢棋';
+
+  @override
+  String get mobilePerfShortCorrespondence => '通訊棋。';
+
+  @override
+  String get mobilePerfShortCrazyhouse => 'Crazy';
+
+  @override
+  String get mobilePerfShortFromPosition => '自訂局面。';
+
+  @override
+  String get mobilePerfShortHorde => '部落棋';
+
+  @override
+  String get mobilePerfShortKingOfTheHill => '山丘之王';
+
+  @override
+  String get mobilePerfShortPuzzle => '謎題';
+
+  @override
+  String get mobilePerfShortRacingKings => '競速棋';
+
+  @override
+  String get mobilePerfShortRapid => '快棋';
+
+  @override
+  String get mobilePerfShortThreeCheck => '三次將軍';
+
+  @override
+  String get mobilePerfShortUltraBullet => '超子彈棋';
+
+  @override
+  String get mobilePgnCopied => '已複製 PGN。';
+
+  @override
   String mobilePlayersMatchingSearchTerm(String param) {
     return '名稱包含「$param」的玩家';
   }
@@ -7882,6 +7980,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mobilePositionRight => '靠右';
+
+  @override
+  String get mobilePracticeMode => '練習模式';
 
   @override
   String get mobilePrefMagnifyDraggedPiece => '放大被拖曳的棋子';
@@ -7908,10 +8009,19 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get mobilePuzzlesTab => '謎題';
 
   @override
+  String get mobileRateThisApp => '為此應用程式評分';
+
+  @override
   String get mobileRecentSearches => '搜尋紀錄';
 
   @override
   String get mobileRemoveBookmark => '移除書籤';
+
+  @override
+  String get mobileSelectAStudy => '選擇研究';
+
+  @override
+  String get mobileSendMeACode => '發送驗證碼';
 
   @override
   String get mobileServerAnalysis => '伺服器分析';
@@ -7981,6 +8091,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get mobileSettingsTouchFeedbackSubtitle => '啟用後，移動棋子或吃子時裝置會短暫震動。';
+
+  @override
+  String get mobileShare => '分享';
 
   @override
   String get mobileShareGamePGN => '分享 PGN';
@@ -13830,9 +13943,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get studyContributor => '共同研究者';
-
-  @override
-  String get studyKick => '踢出';
 
   @override
   String get studyLeaveTheStudy => '退出研究';

@@ -11,6 +11,7 @@ import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/lichess_assets.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/view/team/team_channel_screen.dart';
+import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/haptic_refresh_indicator.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
@@ -131,11 +132,18 @@ class const _ChannelsList({required final IList<TeamUpdatesByTeam> teams}) exten
                 : hasUnread
                 ? Badge.count(count: entry.unread)
                 : null,
-            onTap: () async {
-              await Navigator.of(context).pushHidingTabBar(
-                TeamChannelScreen.buildRoute(teamId: entry.team.id, initialTeam: entry.team),
+            onTap: () {
+              final navigator = Navigator.of(context);
+              final route = TeamChannelScreen.buildRoute(
+                teamId: entry.team.id,
+                initialTeam: entry.team,
               );
-              ref.invalidate(teamUpdatesProvider);
+              // In the account menu sheet, the channel is a page of the sheet.
+              if (NavigationSheetScope.maybeOf(context) != null) {
+                navigator.push(route);
+              } else {
+                navigator.pushHidingTabBar(route);
+              }
             },
           );
         },

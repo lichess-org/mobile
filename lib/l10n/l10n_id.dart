@@ -1003,6 +1003,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Unduh semua ronde';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Atur ulang ronde ini';
 
   @override
@@ -5145,9 +5151,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'All updates';
-
-  @override
   String get contribute => 'Kontribusi';
 
   @override
@@ -5600,6 +5603,12 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pieceSet => 'Susunan buah catur';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Salin dalam website Anda';
@@ -6926,9 +6935,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get studyContributor => 'Kontributor';
-
-  @override
-  String get studyKick => 'Diusir';
 
   @override
   String get studyRemove => 'Remove';

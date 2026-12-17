@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,7 @@ import 'package:lichess_mobile/src/model/auth/auth_storage.dart';
 import 'package:lichess_mobile/src/model/auth/bearer.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
+import 'package:lichess_mobile/src/network/aggregator.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 
 import '../../network/fake_http_client_factory.dart';
@@ -18,6 +21,16 @@ import 'fake_auth_storage.dart';
 
 const _accountResponse =
     '{"id":"newuser","username":"newUser","createdAt":1290415680000,"seenAt":1290415680000,"perfs":{}}';
+
+final _testUserProfile = User.fromServerJson({
+  'id': 'testuser',
+  'username': 'testUser',
+  'createdAt': 1290415680000,
+  'seenAt': 1290415680000,
+  'perfs': <String, dynamic>{},
+  'flair': 'nature.tree',
+  'profile': {'realName': 'Test User'},
+});
 
 const _otherAuthUser = AuthUser(
   token: 'otherToken',
@@ -38,6 +51,8 @@ Future<ProviderContainer> _makeContainer({
   IList<AuthUser> others = const IListConst([]),
   Set<String> validTokens = const {},
   List<http.Request>? requests,
+  String Function(String token)? homeResponse,
+  Future<void>? closeResponseSent,
 }) async {
   final container = await makeContainer(
     authUser: authUser,
@@ -51,6 +66,9 @@ Future<ProviderContainer> _makeContainer({
                 return mockResponse('newToken', 200);
               case '/api/account':
                 return mockResponse(_accountResponse, 200);
+              case '/api/mobile/home' when homeResponse != null:
+                final authorization = request.headers['Authorization']!;
+                return mockResponse(homeResponse(authorization.substring('Bearer '.length)), 200);
               case '/api/token/test':
                 final token = request.body;
                 return mockResponse(
@@ -59,6 +77,8 @@ Future<ProviderContainer> _makeContainer({
                 );
               case '/api/token':
                 return mockResponse('', 204);
+              case '/account/close' when closeResponseSent != null:
+                return closeResponseSent.then((_) => http.Response('', 200));
               default:
                 return Future.value(http.Response('', 200));
             }
@@ -151,6 +171,163 @@ void main() {
       expect(container.read(authControllerProvider), _anotherAuthUser);
       expect(await const AuthStorage().read(), _anotherAuthUser);
       expect(await const AuthStorage().readOthers(), IList(const [fakeAuthUser, _otherAuthUser]));
+    });
+
+    test('rememberProfile stores the profile with the active session, not in the state', () async {
+      final container = await _makeContainer();
+
+      await container.read(authControllerProvider.notifier).rememberProfile(_testUserProfile);
+
+      expect(container.read(authControllerProvider), fakeAuthUser);
+      expect(
+        await const AuthStorage().read(),
+        const AuthUser(
+          token: 'testToken',
+          user: LightUser(id: UserId('testuser'), name: 'testUser', flair: 'nature.tree'),
+          realName: 'Test User',
+        ),
+      );
+    });
+
+    test('rememberProfile ignores the profile of an account that is not active', () async {
+      final container = await _makeContainer();
+
+      await container
+          .read(authControllerProvider.notifier)
+          .rememberProfile(_testUserProfile.copyWith(id: const UserId('otheruser')));
+
+      expect(await const AuthStorage().read(), fakeAuthUser);
+    });
+
+    test('a profile is not applied to a later session of the same account', () async {
+      const newSession = AuthUser(
+        token: 'newTestToken',
+        user: LightUser(id: UserId('testuser'), name: 'testUser'),
+      );
+      final container = await _makeContainer(
+        others: IList(const [_anotherAuthUser]),
+        validTokens: {newSession.token, _anotherAuthUser.token},
+      );
+      final controller = container.read(authControllerProvider.notifier);
+
+      await controller.rememberProfile(_testUserProfile);
+      await controller.switchAccount(newSession);
+      await controller.switchAccount(_anotherAuthUser);
+
+      expect(await const AuthStorage().readOthers(), IList(const [newSession]));
+    });
+
+    test('switchAccount stores the loaded profile of the account it leaves', () async {
+      final container = await _makeContainer(
+        others: IList(const [_anotherAuthUser]),
+        validTokens: {_anotherAuthUser.token},
+      );
+      final controller = container.read(authControllerProvider.notifier);
+
+      await controller.rememberProfile(_testUserProfile);
+      await controller.switchAccount(_anotherAuthUser);
+
+      expect(
+        await const AuthStorage().readOthers(),
+        IList(const [
+          AuthUser(
+            token: 'testToken',
+            user: LightUser(id: UserId('testuser'), name: 'testUser', flair: 'nature.tree'),
+            realName: 'Test User',
+          ),
+        ]),
+      );
+    });
+
+    test('closeAccount signs out of the closed account', () async {
+      final container = await _makeContainer();
+
+      await container
+          .read(authControllerProvider.notifier)
+          .closeAccount(username: 'testUser', password: 'secret', token: '', forever: false);
+
+      expect(container.read(authControllerProvider), isNull);
+      expect(await const AuthStorage().read(), isNull);
+    });
+
+    test('closeAccount keeps the account that replaced the closed one meanwhile', () async {
+      final closeResponseSent = Completer<void>();
+      final container = await _makeContainer(
+        others: IList(const [_otherAuthUser]),
+        validTokens: {_otherAuthUser.token},
+        closeResponseSent: closeResponseSent.future,
+      );
+      final controller = container.read(authControllerProvider.notifier);
+
+      final closing = controller.closeAccount(
+        username: 'testUser',
+        password: 'secret',
+        token: '',
+        forever: false,
+      );
+      // A request made with the revoked token gets a 401 response before the close one returns.
+      await controller.checkToken(fakeAuthUser);
+      closeResponseSent.complete();
+      await closing;
+
+      expect(container.read(authControllerProvider), _otherAuthUser);
+      expect(await const AuthStorage().read(), _otherAuthUser);
+    });
+
+    test('closeAccount signs out if the session was cleared meanwhile', () async {
+      final closeResponseSent = Completer<void>();
+      final container = await _makeContainer(closeResponseSent: closeResponseSent.future);
+      final controller = container.read(authControllerProvider.notifier);
+      final events = <AuthEvent>[];
+      final subscription = authEventsStream.listen(events.add);
+      addTearDown(subscription.cancel);
+
+      final closing = controller.closeAccount(
+        username: 'testUser',
+        password: 'secret',
+        token: '',
+        forever: false,
+      );
+      // A request made with the revoked token gets a 401 response before the close one returns,
+      // and there is no other account to make active.
+      await controller.checkToken(fakeAuthUser);
+      closeResponseSent.complete();
+      await closing;
+      // The events are delivered asynchronously.
+      await Future<void>.delayed(Duration.zero);
+
+      expect(container.read(authControllerProvider), isNull);
+      expect(events, [AuthEvent.signOut]);
+    });
+
+    test('switchAccount drops the aggregated responses of the previous account', () async {
+      final container = await _makeContainer(
+        others: IList(const [_anotherAuthUser]),
+        validTokens: {_anotherAuthUser.token},
+        homeResponse: (token) =>
+            '{"account":{"token":"$token"},"inbox":{},"challenges":{},'
+            '"ongoingGames":{}}',
+      );
+      // Enough of the home URIs read together to be aggregated, as the home screen does.
+      Future<String> readAccountToken() async {
+        final aggregator = container.read(aggregatorProvider);
+        final [account, ..._] = await Future.wait([
+          for (final path in [
+            '/api/account',
+            '/inbox/unread-count',
+            '/api/challenge',
+            '/api/account/playing',
+          ])
+            aggregator.readJson(Uri(path: path), atomicMapper: (json) => json),
+        ]);
+        return account['token'] as String;
+      }
+
+      expect(await readAccountToken(), signBearerToken(fakeAuthUser.token));
+
+      await container.read(authControllerProvider.notifier).switchAccount(_anotherAuthUser);
+
+      expect(await readAccountToken(), signBearerToken(_anotherAuthUser.token));
     });
 
     test('switchAccount to an expired session forgets the account', () async {

@@ -74,7 +74,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mobileClearButton => 'محو';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'مسح النقلات';
 
   @override
   String get mobileCodeExpiresMessage => 'تنتهي صَلاحِيَة الرمز بعد 5 دقائق، ولا يمكن استخدامه إلا مرة واحدة.';
@@ -1100,6 +1100,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'تحميل جميع المباريات';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'مشاركة هذا البث عبر رابط';
+
+  @override
+  String get broadcastDownloadPgn => 'تنزيل مِلَفّ PGN';
 
   @override
   String get broadcastResetRound => 'إعادة ضبط الجولة';
@@ -5281,9 +5287,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lichessUpdates => 'Lichess تحديثات';
 
   @override
-  String get allUpdates => 'جميع التحديثات';
-
-  @override
   String get contribute => 'ساهم';
 
   @override
@@ -5736,6 +5739,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pieceSet => 'مجموعة القطع';
+
+  @override
+  String get showLess => 'عرض أقل';
+
+  @override
+  String get showMore => 'عرض المزيد';
 
   @override
   String get embedInYourWebsite => 'تضمين في موقع الويب الخاص بك';
@@ -7277,9 +7286,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get studyContributor => 'مساهم';
-
-  @override
-  String get studyKick => 'طرد';
 
   @override
   String get studyRemove => 'إزالة';

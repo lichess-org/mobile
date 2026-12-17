@@ -355,7 +355,8 @@ class const BottomBarGroup({
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
+            // The slots shrink evenly when the bar caps the group's width.
+            children: [for (final child in children) Flexible(child: child)],
           ),
         ),
       ),
@@ -567,14 +568,13 @@ class const BottomBarButton({
       final slotWidth = navigation ? _kGlassNavigationSlotWidth : _kGlassIconButtonWidth;
       final slotIconSize = navigation ? _kGlassNavigationIconSize : _kGlassIconSize;
       // In a group, a button is an icon without its label, like an iOS toolbar group item, in a
-      // slot as wide as the icon alone, or wider in a navigation group.
+      // slot as wide as the icon alone, or wider in a navigation group. The slot is narrower when
+      // the bar caps the group's width.
       final groupSlot = IconTheme.merge(
         data: IconThemeData(size: slotIconSize),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: badgeLabel == null ? (slotWidth - slotIconSize) / 2 : 12.0,
-          ),
-          child: Center(widthFactor: 1.0, child: badge),
+        child: SizedBox(
+          width: badgeLabel == null ? slotWidth : slotIconSize + 24.0,
+          child: Center(child: badge),
         ),
       );
 

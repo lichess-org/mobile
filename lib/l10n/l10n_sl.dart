@@ -74,7 +74,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get mobileClearButton => 'Počisti';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Počisti poteze';
 
   @override
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
@@ -1060,6 +1060,12 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Prenesite vse kroge';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Delite ta prenos prek URL-ja';
+
+  @override
+  String get broadcastDownloadPgn => 'Prenesi PGN';
 
   @override
   String get broadcastResetRound => 'Ponastavi ta krog';
@@ -5225,9 +5231,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String get lichessUpdates => 'Vir Lichess';
 
   @override
-  String get allUpdates => 'Vse posodobitve';
-
-  @override
   String get contribute => 'Prispevaj';
 
   @override
@@ -5680,6 +5683,12 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get pieceSet => 'Figure';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Vstavite v vašo internetno stran';
@@ -7135,9 +7144,6 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get studyContributor => 'Sodelovalec';
-
-  @override
-  String get studyKick => 'Odstrani';
 
   @override
   String get studyRemove => 'Odstrani';

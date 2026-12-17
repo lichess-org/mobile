@@ -74,7 +74,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get mobileClearButton => 'Ryd';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Ryd træk';
 
   @override
   String get mobileCodeExpiresMessage => 'Koden udløber efter 5 minutter og kan kun bruges én gang.';
@@ -238,7 +238,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get mobilePerfShortCorrespondence => 'Korresp.';
 
   @override
-  String get mobilePerfShortCrazyhouse => 'Crazy';
+  String get mobilePerfShortCrazyhouse => 'Gal';
 
   @override
   String get mobilePerfShortFromPosition => 'Fra pos.';
@@ -247,7 +247,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get mobilePerfShortHorde => 'Horde';
 
   @override
-  String get mobilePerfShortKingOfTheHill => 'KotH';
+  String get mobilePerfShortKingOfTheHill => 'KpB';
 
   @override
   String get mobilePerfShortPuzzle => 'Opgave';
@@ -288,7 +288,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get mobilePreviousPage => 'Forrige';
 
   @override
-  String get mobilePuzzleHistoryDescription => 'Review your past puzzle attempts.';
+  String get mobilePuzzleHistoryDescription => 'Gennemgå dine tidligere opgaveforsøg.';
 
   @override
   String get mobilePuzzleStormConfirmEndRun => 'Vil du afslutte dette løb?';
@@ -465,7 +465,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get mobileTheme => 'Tema';
 
   @override
-  String get mobileToBeAnnounced => 'To be announced';
+  String get mobileToBeAnnounced => 'Annonceres senere';
 
   @override
   String get mobileTooManyLoginAttempts => 'For mange forsøg. Prøv igen senere.';
@@ -1020,6 +1020,12 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Download alle runder';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Del denne udsendelse via URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
 
   @override
   String get broadcastResetRound => 'Nulstil denne runde';
@@ -1592,7 +1598,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get learnPawnsMoveForward => 'Bønder bevæger sig fremad, men tager diagonalt!';
 
   @override
-  String get learnCaptureThenPromote => 'Tag og forfrem derefter!';
+  String get learnCaptureThenPromote => 'Slå, og forvandl så!';
 
   @override
   String get learnUseAllThePawns => 'Brug alle bønder! Ingen grund til at forvandle.';
@@ -2204,16 +2210,16 @@ class AppLocalizationsDa extends AppLocalizations {
   String get practiceStNamOpposition => 'Opposition';
 
   @override
-  String get practiceStNam7thRankRookPawn => '7th-Rank Rook Pawn';
+  String get practiceStNam7thRankRookPawn => 'Randbonde på 7. række';
 
   @override
-  String get practiceStNamBasicRookEndgames => 'Basic Rook Endgames';
+  String get practiceStNamBasicRookEndgames => 'Grundlæggende tårnslutspil';
 
   @override
-  String get practiceStNamIntermediateRookEndings => 'Intermediate Rook Endings';
+  String get practiceStNamIntermediateRookEndings => 'Tårnslutspil på mellemniveau';
 
   @override
-  String get practiceStNamPracticalRookEndings => 'Practical Rook Endings';
+  String get practiceStNamPracticalRookEndings => 'Praktiske tårnslutspil';
 
   @override
   String get practiceStDesBasicCheckmates => 'Grundlæggende mat';
@@ -2228,73 +2234,73 @@ class AppLocalizationsDa extends AppLocalizations {
   String get practiceStDesInteractiveLesson => 'Interaktiv lektion';
 
   @override
-  String get practiceStDesPinItToWinIt => 'Pin it to win it';
+  String get practiceStDesPinItToWinIt => 'Bind og vind';
 
   @override
-  String get practiceStDesYumSkewers => 'Yum - skewers!';
+  String get practiceStDesYumSkewers => 'Mums - spid!';
 
   @override
-  String get practiceStDesUseTheForkLuke => 'Use the fork, Luke';
+  String get practiceStDesUseTheForkLuke => 'Brug gaflen, Luke';
 
   @override
-  String get practiceStDesIncludingDiscoveredChecks => 'Including discovered checks';
+  String get practiceStDesIncludingDiscoveredChecks => 'Inklusive afdækkerskak';
 
   @override
-  String get practiceStDesAVeryPowerfulTactic => 'A very powerful tactic';
+  String get practiceStDesAVeryPowerfulTactic => 'En meget stærk taktik';
 
   @override
-  String get practiceStDesTheyHaveTooMuchWork => 'They have too much work';
+  String get practiceStDesTheyHaveTooMuchWork => 'De har for meget at se til';
 
   @override
-  String get practiceStDesInBetweenMoves => 'In-between moves';
+  String get practiceStDesInBetweenMoves => 'Mellemtræk';
 
   @override
-  String get practiceStDesAttackingThroughAnEnemyPiece => 'Attacking through an enemy piece';
+  String get practiceStDesAttackingThroughAnEnemyPiece => 'Angreb gennem en af modstanderens brikker';
 
   @override
-  String get practiceStDesBeingForcedToMove => 'Being forced to move';
+  String get practiceStDesBeingForcedToMove => 'At være tvunget til at trække';
 
   @override
-  String get practiceStDesInterposeAPieceToGreatEffect => 'Interpose a piece to great effect';
+  String get practiceStDesInterposeAPieceToGreatEffect => 'Placér en brik imellem med stor effekt';
 
   @override
-  String get practiceStDesStudyTheGreekGiftSacrifice => 'Study the greek gift sacrifice';
+  String get practiceStDesStudyTheGreekGiftSacrifice => 'Studér det klassiske løberoffer';
 
   @override
-  String get practiceStDesDistractingADefender => 'Distracting a defender';
+  String get practiceStDesDistractingADefender => 'At aflede en forsvarer';
 
   @override
-  String get practiceStDesLureAPieceToABadSquare => 'Lure a piece to a bad square';
+  String get practiceStDesLureAPieceToABadSquare => 'Lok en brik hen på et dårligt felt';
 
   @override
-  String get practiceStDesPromoteButNotToAQueen => 'Promote - but not to a queen!';
+  String get practiceStDesPromoteButNotToAQueen => 'Forvandl - men ikke til en dronning!';
 
   @override
-  String get practiceStDesAPieceIsLostButItCanStillHelp => 'A piece is lost, but it can still help';
+  String get practiceStDesAPieceIsLostButItCanStillHelp => 'En brik er tabt, men kan stadig gøre gavn';
 
   @override
-  String get practiceStDesRespondToACheckWithACheck => 'Respond to a check with a check';
+  String get practiceStDesRespondToACheckWithACheck => 'Besvar en skak med en skak';
 
   @override
-  String get practiceStDesRemoveTheDefendingPiece => 'Remove the defending piece';
+  String get practiceStDesRemoveTheDefendingPiece => 'Fjern den forsvarende brik';
 
   @override
-  String get practiceStDesGetOutOfTheWay => 'Get out of the way!';
+  String get practiceStDesGetOutOfTheWay => 'Kom af vejen!';
 
   @override
-  String get practiceStDesReachAKeySquare => 'Reach a key square';
+  String get practiceStDesReachAKeySquare => 'Nå et nøglefelt';
 
   @override
-  String get practiceStDesTakeTheOpposition => 'Take the opposition';
+  String get practiceStDesTakeTheOpposition => 'Tag oppositionen';
 
   @override
   String get practiceStDesVersusAQueen => 'Mod en dronning';
 
   @override
-  String get practiceStDesAndPassiveRookVsRook => 'And Passive Rook vs Rook';
+  String get practiceStDesAndPassiveRookVsRook => 'Og passivt tårn mod tårn';
 
   @override
-  String get practiceStDesLucenaAndPhilidor => 'Lucena and Philidor';
+  String get practiceStDesLucenaAndPhilidor => 'Lucena og Philidor';
 
   @override
   String get practiceStDesBroadenYourKnowledge => 'Udvid din viden';
@@ -2408,7 +2414,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get preferencesInCasualGamesOnly => 'Kun i ikke-ratede spil';
 
   @override
-  String get preferencesPromoteToQueenAutomatically => 'Forfrem til dronning automatisk';
+  String get preferencesPromoteToQueenAutomatically => 'Forvandl automatisk til dronning';
 
   @override
   String get preferencesExplainPromoteToQueenAutomatically => 'Hold ctrl-tasten nede, mens du forfremmer for midlertidigt at deaktivere auto-forfremmelse';
@@ -3219,7 +3225,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get puzzleThemePromotion => 'Bondeforvandling';
 
   @override
-  String get puzzleThemePromotePawnToQueenRookOrMinor => 'Forfrem en af dine bønder til en dronning, et tårn eller en mindre brik.';
+  String get puzzleThemePromotePawnToQueenRookOrMinor => 'Forvandl en af dine bønder til en dronning, et tårn eller en let officer.';
 
   @override
   String get puzzleThemeQueenEndgame => 'Dronningeslutspil';
@@ -5166,10 +5172,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get really => 'det er sandt';
 
   @override
-  String get lichessUpdates => 'Lichess feed';
-
-  @override
-  String get allUpdates => 'Alle opdateringer';
+  String get lichessUpdates => 'Lichess-feed';
 
   @override
   String get contribute => 'Bidrag';
@@ -5626,6 +5629,12 @@ class AppLocalizationsDa extends AppLocalizations {
   String get pieceSet => 'Brikker';
 
   @override
+  String get showLess => 'Vis færre';
+
+  @override
+  String get showMore => 'Vis flere';
+
+  @override
   String get embedInYourWebsite => 'Indlejr på din hjemmeside';
 
   @override
@@ -5902,7 +5911,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get rapid => 'Rapid';
 
   @override
-  String get classical => 'Classical';
+  String get classical => 'Klassisk';
 
   @override
   String get ultraBulletDesc => 'Vanvittigt hurtige spil: mindre end 30 sekunder';
@@ -5917,7 +5926,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get rapidDesc => 'Hurtige spil: 8 til 25 minutter';
 
   @override
-  String get classicalDesc => 'Klassiske spil: 25 minutter eller mere';
+  String get classicalDesc => 'Klassiske partier: 25 minutter eller mere';
 
   @override
   String get correspondenceDesc => 'Korrespondancepartier: en eller adskillige dage pr. træk';
@@ -6995,9 +7004,6 @@ class AppLocalizationsDa extends AppLocalizations {
   String get studyContributor => 'Bidragsyder';
 
   @override
-  String get studyKick => 'Smid ud';
-
-  @override
   String get studyRemove => 'Fjern';
 
   @override
@@ -7780,7 +7786,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get variantChess960Title => 'Startopstillingen af den bageste rækkes brikker er tilfældig.';
 
   @override
-  String get variantKingOfTheHill => 'Kongen i centrum';
+  String get variantKingOfTheHill => 'Kongen på bakken';
 
   @override
   String get variantKingOfTheHillTitle => 'Få din konge ind i centrum for at vinde partiet.';

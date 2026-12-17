@@ -37,6 +37,78 @@ void main() {
     return container;
   }
 
+  test('flag as soon as the time runs out, then ignore taps and pause', () {
+    fakeAsync((async) {
+      final container = makeClockContainer();
+      final controller = container.read(clockToolControllerProvider.notifier);
+
+      controller
+        ..updateOptions(const TimeIncrement(1, 2))
+        ..start(ClockSide.top);
+
+      async.elapse(const Duration(milliseconds: 550));
+      controller.onTap(ClockSide.bottom);
+      expect(
+        container.read(clockToolControllerProvider).bottomTime.value,
+        const Duration(milliseconds: 2450),
+      );
+
+      async.elapse(const Duration(milliseconds: 100));
+      controller.onTap(ClockSide.top);
+
+      async.elapse(const Duration(milliseconds: 2449));
+      expect(container.read(clockToolControllerProvider).flagged, isNull);
+      expect(
+        container.read(clockToolControllerProvider).bottomTime.value,
+        const Duration(milliseconds: 100),
+      );
+      async.elapse(const Duration(milliseconds: 1));
+      expect(container.read(clockToolControllerProvider).flagged, ClockSide.bottom);
+
+      controller.onTap(ClockSide.bottom);
+      controller.pause();
+
+      final state = container.read(clockToolControllerProvider);
+      expect(state.flagged, ClockSide.bottom);
+      expect(state.activeSide, ClockSide.bottom);
+      expect(state.bottomMoves, 1);
+      expect(state.paused, isFalse);
+      // no increment after running out of time
+      expect(state.bottomTime.value, Duration.zero);
+    });
+  });
+
+  test('no flag when moving or pausing during the delay with no main time left', () {
+    fakeAsync((async) {
+      final container = makeClockContainer();
+      final controller = container.read(clockToolControllerProvider.notifier);
+
+      controller
+        ..updateOptions(const TimeIncrement(0, 5))
+        ..updateClockType(ClockTimeControlType.simpleDelay)
+        ..start(ClockSide.top);
+
+      // zero start time: the clocks start ticking once each side has moved
+      controller.onTap(ClockSide.bottom);
+      controller.onTap(ClockSide.top);
+
+      // bottom is in its 5 s delay, with no main time left
+      async.elapse(const Duration(seconds: 2));
+      controller.pause();
+      expect(container.read(clockToolControllerProvider).flagged, isNull);
+      expect(container.read(clockToolControllerProvider).paused, isTrue);
+
+      controller.resume();
+      async.elapse(const Duration(seconds: 1));
+      controller.onTap(ClockSide.bottom);
+
+      final state = container.read(clockToolControllerProvider);
+      expect(state.flagged, isNull);
+      expect(state.activeSide, ClockSide.top);
+      expect(state.bottomMoves, 2);
+    });
+  });
+
   test('simple delay does not subtract main time during delay', () {
     fakeAsync((async) {
       final container = makeClockContainer();

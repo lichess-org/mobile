@@ -1,10 +1,18 @@
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
+import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/explorer/tablebase.dart';
 import 'package:lichess_mobile/src/model/explorer/tablebase_repository.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 
+import '../../network/fake_http_client_factory.dart';
 import '../../test_container.dart';
 import '../../test_helpers.dart';
 
@@ -237,6 +245,61 @@ void main() {
       await repo.getTablebaseEntry('fen', Variant.antichess);
 
       expect(paths, ['/standard', '/standard', '/atomic', '/antichess']);
+    });
+
+    test('does not send the session of the signed in user', () async {
+      final requests = <http.BaseRequest>[];
+      final container = await makeContainer(
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(
+              () => MockClient((request) {
+                requests.add(request);
+                return mockResponse('''
+{
+  "checkmate": false,
+  "stalemate": false,
+  "insufficient_material": false,
+  "dtz": 0,
+  "dtc": null,
+  "dtm": null,
+  "category": "draw",
+  "moves": []
+}
+          ''', 200);
+              }),
+            );
+          }),
+        },
+        authUser: const AuthUser(
+          token: 'test-token',
+          user: LightUser(id: UserId('test-user-id'), name: 'test-username'),
+        ),
+      );
+
+      await container.read(tablebaseRepositoryProvider).getTablebaseEntry('fen', Variant.standard);
+
+      final headers = requests.single.headers;
+      expect(headers.containsKey('Authorization'), isFalse);
+      expect(headers['User-Agent'], 'Lichess Mobile/0.0.0');
+    });
+
+    test('gives up on a request that never completes', () {
+      fakeAsync((async) {
+        final repo = TablebaseRepository(
+          MockClient((request) => Completer<http.Response>().future),
+        );
+
+        Object? error;
+        repo
+            .getTablebaseEntry('fen', Variant.standard)
+            .then<void>((_) {}, onError: (Object e) => error = e);
+
+        async.elapse(const Duration(seconds: 14));
+        expect(error, isNull);
+        async.elapse(const Duration(seconds: 1));
+        expect(error, isA<TimeoutException>());
+      });
     });
   });
 }

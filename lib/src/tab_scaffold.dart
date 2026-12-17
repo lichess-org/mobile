@@ -11,7 +11,7 @@ import 'package:lichess_mobile/src/widgets/background.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart'
     show BlurredBarBackground, ios27GlassSettings, useLiquidGlass, usePinnedNavBar;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show GlassNavigationShell, GlassScaffold, GlassTab, GlassTabBar;
+    show GlassNavigationHistoryObserver, GlassNavigationShell, GlassScaffold, GlassTab, GlassTabBar;
 import 'package:material_ui/material_ui.dart';
 
 /// Main scaffold that provides the bottom navigation bar and tab switching view.
@@ -359,6 +359,10 @@ class _MaterialTabViewState() extends ConsumerState<_MaterialTabView> {
   late HeroController _heroController;
   late List<NavigatorObserver> _navigatorObservers;
 
+  /// The route stack of the navigator, for the history menu of the shell's back button: the shell
+  /// only knows the routes with a pinned app bar, and the tab root has none.
+  final _historyObserver = GlassNavigationHistoryObserver();
+
   @override
   void initState() {
     super.initState();
@@ -378,7 +382,8 @@ class _MaterialTabViewState() extends ConsumerState<_MaterialTabView> {
   void _updateObservers() {
     _navigatorObservers = List<NavigatorObserver>.of(widget.navigatorObservers)
       ..add(_heroController)
-      ..add(tabNavigatorObservers[widget.tab]!);
+      ..add(tabNavigatorObservers[widget.tab]!)
+      ..add(_historyObserver);
   }
 
   @override
@@ -390,6 +395,10 @@ class _MaterialTabViewState() extends ConsumerState<_MaterialTabView> {
     // One shell per navigator: it ranks the routes of a single navigator.
     final shell = GlassNavigationShell(
       enabled: usePinnedNavBar(context),
+      historyObserver: _historyObserver,
+      // The tab root has a large title in its body, not a pinned app bar: it is named after its
+      // tab. The other routes give their title to the shell ([PlatformAppBar]).
+      backHistoryTitleBuilder: (route) => route.isFirst ? widget.tab.label(context.l10n) : null,
       // The routes that are not pages (sheets, dialogs, menus) are laid out for the tab bar while
       // it is shown, and over the whole screen while a route hides it.
       //

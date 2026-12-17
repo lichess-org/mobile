@@ -56,7 +56,7 @@ class AppLocalizationsEu extends AppLocalizations {
   String get mobileCancelTakebackOffer => 'Bertan behera utzi atzera egiteko eskaera';
 
   @override
-  String get mobileChallengeCreated => 'Erronka sortu da: partida hasten denean jakinarazpena bidaliko duzugu.\nHasiera fitxatik sar zaitezke.';
+  String get mobileChallengeCreated => 'Erronka sortu da: partida hasten denean jakinarazpena bidaliko dizugu.\nHasiera fitxatik sar zaitezke.';
 
   @override
   String get mobileChallengeFromPosition => 'Erronka posizio batetik';
@@ -74,7 +74,7 @@ class AppLocalizationsEu extends AppLocalizations {
   String get mobileClearButton => 'Garbitu';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Garbitu jokaldiak';
 
   @override
   String get mobileCodeExpiresMessage => 'Kodea 5 minutu igaro ondoren iraungitzen da eta behin bakarrik erabil daiteke.';
@@ -232,7 +232,7 @@ class AppLocalizationsEu extends AppLocalizations {
   String get mobilePerfShortChess960 => '960';
 
   @override
-  String get mobilePerfShortClassical => 'Klasikoa';
+  String get mobilePerfShortClassical => 'Estandarra';
 
   @override
   String get mobilePerfShortCorrespondence => 'Posta';
@@ -244,7 +244,7 @@ class AppLocalizationsEu extends AppLocalizations {
   String get mobilePerfShortFromPosition => 'Posiziotik';
 
   @override
-  String get mobilePerfShortHorde => 'Horde';
+  String get mobilePerfShortHorde => 'Tropela';
 
   @override
   String get mobilePerfShortKingOfTheHill => 'KotH';
@@ -396,10 +396,10 @@ class AppLocalizationsEu extends AppLocalizations {
   String get mobileSettingsShowBorder => 'Erakutsi taularen ertza';
 
   @override
-  String get mobileSettingsTouchFeedback => 'Ikutzeko bibrazioa';
+  String get mobileSettingsTouchFeedback => 'Ukitzeko bibrazioa';
 
   @override
-  String get mobileSettingsTouchFeedbackSubtitle => 'Aktibatuta dagoenea, pieza bat mugitu edo harrapatzean gailuak bibrazio txiki bat egingo du.';
+  String get mobileSettingsTouchFeedbackSubtitle => 'Aktibatuta dagoenean, pieza bat mugitu edo harrapatzean gailuak bibrazio txiki bat egingo du.';
 
   @override
   String get mobileShare => 'Partekatu';
@@ -429,7 +429,7 @@ class AppLocalizationsEu extends AppLocalizations {
   String get mobileShowEngineLines => 'Erakutsi motorraren lerroak';
 
   @override
-  String get mobileShowEvaluationGauge => 'Erakutsi ebaluazio-neurgailua';
+  String get mobileShowEvaluationGauge => 'Erakutsi ebaluazioaren langa';
 
   @override
   String get mobileShowResult => 'Erakutsi emaitza';
@@ -1020,6 +1020,12 @@ class AppLocalizationsEu extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => 'Deskargatu txanda guztiak';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
 
   @override
   String get broadcastResetRound => 'Berrezarri txanda hau';
@@ -5169,9 +5175,6 @@ class AppLocalizationsEu extends AppLocalizations {
   String get lichessUpdates => 'Lichess jarioa';
 
   @override
-  String get allUpdates => 'Eguneraketa guztiak';
-
-  @override
   String get contribute => 'Lichessi lagundu';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsEu extends AppLocalizations {
 
   @override
   String get pieceSet => 'Pieza formatua';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Zure webgunean txertatu';
@@ -6993,9 +7002,6 @@ class AppLocalizationsEu extends AppLocalizations {
 
   @override
   String get studyContributor => 'Laguntzailea';
-
-  @override
-  String get studyKick => 'Kanporatu';
 
   @override
   String get studyRemove => 'Kendu';

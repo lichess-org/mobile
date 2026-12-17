@@ -1,7 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lichess_mobile/src/widgets/network_image.dart';
 import 'package:lichess_mobile/src/widgets/rich_link_text.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../test_provider_scope.dart';
 
 /// Every recognizer in the rendered tree, paired with the text of the span holding it.
 List<(String, GestureRecognizer)> _linksUnder(InlineSpan span) {
@@ -429,6 +432,79 @@ void main() {
 
       expect(firstTapped, isNull);
       expect(secondTapped?.url, 'https://example.com');
+    });
+  });
+
+  group('embeddedImageUrl', () {
+    test('maps imgur links to the image', () {
+      expect(
+        embeddedImageUrl('https://i.imgur.com/2UTpnTq.jpg'),
+        'https://i.imgur.com/2UTpnTq.jpg',
+      );
+      expect(embeddedImageUrl('https://imgur.com/2UTpnTq'), 'https://i.imgur.com/2UTpnTq.jpg');
+      expect(embeddedImageUrl('http://i.imgur.com/2UTpnTq.png'), 'https://i.imgur.com/2UTpnTq.jpg');
+    });
+
+    test('maps giphy, postimg and ibb links to the image', () {
+      expect(
+        embeddedImageUrl('https://giphy.com/gifs/chess-checkmate-abc123'),
+        'https://media.giphy.com/media/abc123/giphy.gif',
+      );
+      expect(
+        embeddedImageUrl('https://media.giphy.com/media/abc123/giphy.gif'),
+        'https://media.giphy.com/media/abc123/giphy.gif',
+      );
+      expect(
+        embeddedImageUrl('https://i.postimg.cc/abc/photo.png'),
+        'https://i.postimg.cc/abc/photo.jpg',
+      );
+      expect(
+        embeddedImageUrl('https://i.ibb.co/abc/photo.webp'),
+        'https://i.ibb.co/abc/photo.webp',
+      );
+    });
+
+    test('ignores other links', () {
+      expect(embeddedImageUrl('https://imgur.com/a/album123'), isNull);
+      expect(embeddedImageUrl('https://www.youtube.com/rosenchess'), isNull);
+      expect(embeddedImageUrl('https://example.com/photo.jpg'), isNull);
+      expect(embeddedImageUrl('https://i.imgur.com.evil.com/2UTpnTq.jpg'), isNull);
+    });
+  });
+
+  group('RichLinkText embedImages', () {
+    const bio = 'https://i.imgur.com/2UTpnTq.jpg\nhttps://www.twitch.tv/imrosen';
+
+    testWidgets('shows image links as links by default', (WidgetTester tester) async {
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const Scaffold(body: RichLinkText(text: bio)),
+      );
+      await tester.pumpWidget(app);
+
+      expect(find.byType(HttpNetworkImageWidget), findsNothing);
+      expect(find.textContaining('i.imgur.com/2UTpnTq.jpg', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('shows image links as images when enabled', (WidgetTester tester) async {
+      LinkableElement? tapped;
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: Scaffold(
+          body: RichLinkText(text: bio, embedImages: true, onOpen: (link) => tapped = link),
+        ),
+      );
+      await tester.pumpWidget(app);
+
+      final image = tester.widget<HttpNetworkImageWidget>(find.byType(HttpNetworkImageWidget));
+      expect(image.url, 'https://i.imgur.com/2UTpnTq.jpg');
+      // Other links stay links.
+      expect(find.textContaining('www.twitch.tv/imrosen', findRichText: true), findsOneWidget);
+
+      // The test client serves no image, so the link text is shown in its place.
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(HttpNetworkImageWidget));
+      expect(tapped?.url, 'https://i.imgur.com/2UTpnTq.jpg');
     });
   });
 }

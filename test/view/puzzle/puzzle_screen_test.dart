@@ -21,6 +21,7 @@ import 'package:lichess_mobile/src/model/puzzle/puzzle_session.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_solve_limit.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_storage.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_theme.dart';
+import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/service/puzzle_service.dart';
 import 'package:lichess_mobile/src/utils/string.dart';
@@ -129,6 +130,33 @@ void main() {
       expect(find.byType(Chessboard), findsOneWidget);
       expect(find.text('Your turn'), findsOneWidget);
     });
+
+    testWidgets('Moves the puzzle board to the preferred side in landscape', (tester) async {
+      when(() => mockHistoryStorage.fetch(puzzleId: puzzle.puzzle.id))
+          .thenAnswer((_) async => puzzle);
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: PuzzleScreen(
+          angle: const PuzzleTheme(PuzzleThemeKey.mix),
+          puzzleId: puzzle.puzzle.id,
+        ),
+        surfaceSize: const Size(1280, 800),
+        overrides: {
+          puzzleStorageProvider: puzzleStorageProvider.overrideWith((ref) => mockHistoryStorage),
+        },
+      );
+
+      await tester.pumpWidget(app);
+      await tester.pump(const Duration(milliseconds: 200));
+      final board = find.byType(Chessboard);
+      final feedback = find.text('Your turn');
+      expect(tester.getRect(board).right, lessThan(tester.getRect(feedback).left));
+
+      final container = ProviderScope.containerOf(tester.element(board));
+      await container.read(boardPreferencesProvider.notifier).setLandscapeBoardPosition(.right);
+      await tester.pump();
+      expect(tester.getRect(board).left, greaterThan(tester.getRect(feedback).right));
+    }, variant: kPlatformVariant);
 
     testWidgets('Warns the user when the server rate-limits solve submissions', (tester) async {
       final app = await makeTestProviderScopeApp(
@@ -592,6 +620,8 @@ void main() {
       await playMove(tester, 'g4', 'f4', orientation: orientation);
       expect(find.text("That's not the move!"), findsOneWidget);
 
+      expect(find.image(const AssetImage('assets/images/board-glyphs/fail.webp')), findsOneWidget);
+
       // premove before the wrong move is taken back
       await playMove(tester, 'f4', 'f1', orientation: orientation);
       expect(boardHasPremove(tester, const NormalMove(from: Square.f4, to: Square.f1)), isTrue);
@@ -604,6 +634,7 @@ void main() {
       expect(boardHasPiece(tester, Square.g4, Piece.blackRook), isTrue);
       expect(boardHasPiece(tester, Square.f1, Piece.blackRook), isFalse);
       expect(tester.widget<Chessboard>(find.byType(Chessboard)).controller.premove, isNull);
+      expect(find.image(const AssetImage('assets/images/board-glyphs/fail.webp')), findsNothing);
 
       // called once to save solution and once after fetching a new puzzle
       verify(saveDBReq).called(2);
@@ -790,6 +821,7 @@ void main() {
       expect(boardHasPiece(tester, Square.h4, Piece.blackRook), isTrue);
       expect(boardHasPiece(tester, Square.h8, Piece.whiteQueen), isTrue);
       expect(find.text('Puzzle complete!'), findsOneWidget);
+      expect(find.image(const AssetImage('assets/images/board-glyphs/good.webp')), findsOneWidget);
 
       final nextMoveBtnEnabled = find.byWidgetPredicate(
         (widget) =>
@@ -801,6 +833,8 @@ void main() {
 
       // advance to next move of solution
       await tester.tap(nextMoveBtnEnabled);
+      await tester.pump();
+      expect(find.image(const AssetImage('assets/images/board-glyphs/good.webp')), findsNothing);
 
       expect(find.byIcon(CupertinoIcons.play_arrow_solid), findsOneWidget);
 

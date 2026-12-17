@@ -74,7 +74,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mobileClearButton => 'クリア';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => '手をクリアする';
 
   @override
   String get mobileCodeExpiresMessage => 'コードは 5 分後に期限切れになり、使えるのは一度だけです。';
@@ -1000,6 +1000,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get broadcastDownloadAllRounds => '全ラウンドをダウンロード';
+
+  @override
+  String get broadcastShareThisBroadcastByUrl => 'この配信を URL で共有';
+
+  @override
+  String get broadcastDownloadPgn => 'PGN をダウンロード';
 
   @override
   String get broadcastResetRound => 'このラウンドをリセット';
@@ -5141,9 +5147,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lichessUpdates => 'Lichess フィード';
 
   @override
-  String get allUpdates => 'すべてのアップデート';
-
-  @override
   String get contribute => '力を貸す';
 
   @override
@@ -5596,6 +5599,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pieceSet => '駒のデザイン';
+
+  @override
+  String get showLess => '少なく表示';
+
+  @override
+  String get showMore => 'さらに表示';
 
   @override
   String get embedInYourWebsite => '自分のウェブサイトに埋め込む';
@@ -6922,9 +6931,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get studyContributor => '投稿参加者';
-
-  @override
-  String get studyKick => '追放';
 
   @override
   String get studyRemove => 'Remove';

@@ -1062,6 +1062,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Atsisiųsti visus raundus';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Atstatyti raundą';
 
   @override
@@ -5223,9 +5229,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get lichessUpdates => 'Lichess feed';
 
   @override
-  String get allUpdates => 'All updates';
-
-  @override
   String get contribute => 'Prisidėkite';
 
   @override
@@ -5678,6 +5681,12 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get pieceSet => 'Figūrų rinkinys';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Įterpto jūsų svetainėje';
@@ -7133,9 +7142,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get studyContributor => 'Talkininkas';
-
-  @override
-  String get studyKick => 'Išmesti';
 
   @override
   String get studyRemove => 'Remove';

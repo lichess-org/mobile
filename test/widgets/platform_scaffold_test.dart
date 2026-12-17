@@ -290,6 +290,31 @@ void main() {
       expect(find.text('Title'), findsWidgets);
     }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
 
+    testWidgets('names its route in the history menu of the back button above it', (tester) async {
+      await pushScreen(tester, const PlatformAppBar(title: Text('First')));
+      Navigator.of(tester.element(find.text('First'))).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const PlatformScaffold(
+            appBar: PlatformAppBar(title: Text('Second')),
+            body: SizedBox.shrink(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('First').hitTestable(), findsNothing);
+
+      // The shell opens the menu after a 600 ms press, longer than [WidgetTester.longPress].
+      final press = await tester.startGesture(
+        tester.getCenter(find.byIcon(CupertinoIcons.back).hitTestable()),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+
+      expect(find.text('First').hitTestable(), findsOneWidget);
+      await press.up();
+      await tester.pumpAndSettle();
+    }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
+
     testWidgets('does not pin the actions of a tab root', (tester) async {
       await tester.pumpWidget(
         await makeTestProviderScopeApp(

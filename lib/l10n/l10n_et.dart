@@ -715,7 +715,7 @@ class AppLocalizationsEt extends AppLocalizations {
   }
 
   @override
-  String get arenaArena => 'Arena';
+  String get arenaArena => 'Areena';
 
   @override
   String get arenaArenaTournaments => 'Areena turniirid';
@@ -949,28 +949,28 @@ class AppLocalizationsEt extends AppLocalizations {
   String get broadcastBroadcasts => 'Otseülekanded';
 
   @override
-  String get broadcastMyBroadcasts => 'My broadcasts';
+  String get broadcastMyBroadcasts => 'Minu ülekanded';
 
   @override
   String get broadcastLiveBroadcasts => 'Otseülekanded turniirilt';
 
   @override
-  String get broadcastBroadcastCalendar => 'Broadcast calendar';
+  String get broadcastBroadcastCalendar => 'Ülekannete kalender';
 
   @override
   String get broadcastNewBroadcast => 'Uus otseülekanne';
 
   @override
-  String get broadcastSubscribedBroadcasts => 'Subscribed broadcasts';
+  String get broadcastSubscribedBroadcasts => 'Tellitud ülekanded';
 
   @override
-  String get broadcastAboutBroadcasts => 'About broadcasts';
+  String get broadcastAboutBroadcasts => 'Ülekannetest';
 
   @override
-  String get broadcastHowToUseLichessBroadcasts => 'How to use Lichess Broadcasts.';
+  String get broadcastHowToUseLichessBroadcasts => 'Kuidas kasutada Lichessi otseülekandeid.';
 
   @override
-  String get broadcastTheNewRoundHelp => 'The new round will have the same members and contributors as the previous one.';
+  String get broadcastTheNewRoundHelp => 'Uues voorus osalevad samad liikmed ja toetajad kui eelmiseski.';
 
   @override
   String get broadcastAddRound => 'Lisa voor';
@@ -999,17 +999,17 @@ class AppLocalizationsEt extends AppLocalizations {
   }
 
   @override
-  String get broadcastSourceSingleUrl => 'PGN Source URL';
+  String get broadcastSourceSingleUrl => 'PGN-allika URL';
 
   @override
   String get broadcastSourceUrlHelp => 'URL, kust Lichess saab PGN-i värskenduse. See peab olema Internetist kättesaadav.';
 
   @override
-  String get broadcastSourceGameIds => 'Up to 64 Lichess game IDs, separated by spaces.';
+  String get broadcastSourceGameIds => 'Kuni 64 Lichessi mängu ID-d, eraldatud tühikutega.';
 
   @override
   String broadcastStartDateTimeZone(String param) {
-    return 'Start date in the tournament local timezone: $param';
+    return 'Turniiri alguskuupäev kohaliku ajavööndi järgi: $param';
   }
 
   @override
@@ -1022,148 +1022,154 @@ class AppLocalizationsEt extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Lae alla kõik voorud';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Lähtesta see voor';
 
   @override
   String get broadcastDeleteRound => 'Kustuta see voor';
 
   @override
-  String get broadcastPermanentlyDeleteRound => 'Permanently delete this round and all its games?';
+  String get broadcastPermanentlyDeleteRound => 'Kas kustutada see voor ja kõik selle mängud jäädavalt?';
 
   @override
   String get broadcastDeleteAllGamesOfThisRound => 'Kustuta kõik mängud sellest voorust. Allikas peab olema aktiveeritud nende taastamiseks.';
 
   @override
-  String get broadcastEditRoundStudy => 'Edit round study';
+  String get broadcastEditRoundStudy => 'Vooru uuringu muutmine';
 
   @override
-  String get broadcastDeleteTournament => 'Delete this tournament';
+  String get broadcastDeleteTournament => 'Kustuta see turniir';
 
   @override
-  String get broadcastPermanentlyDeleteTournament => 'Permanently delete this tournament, including all rounds and games?';
+  String get broadcastPermanentlyDeleteTournament => 'Kas kustutada see turniir jäädavalt, sealhulgas kõik voorud ja mängud?';
 
   @override
-  String get broadcastShowScores => 'Show player scores based on game results';
+  String get broadcastShowScores => 'Näita mängijate punkte mängutulemuste põhjal';
 
   @override
-  String get broadcastReplacePlayerTags => 'Optional: replace player names, ratings and titles';
+  String get broadcastReplacePlayerTags => 'Valikuline: asenda mängijate nimed, reitingud ja tiitlid';
 
   @override
-  String get broadcastFideFederations => 'FIDE federations';
+  String get broadcastFideFederations => 'FIDE föderatsioonid';
 
   @override
-  String get broadcastTop10Rating => 'Top 10 rating';
+  String get broadcastTop10Rating => 'Top 10 edetabel';
 
   @override
-  String get broadcastFidePlayers => 'FIDE players';
+  String get broadcastFidePlayers => 'FIDE mängijad';
 
   @override
-  String get broadcastFidePlayerNotFound => 'FIDE player not found';
+  String get broadcastFidePlayerNotFound => 'FIDE mängijat ei leitud';
 
   @override
-  String get broadcastFideProfile => 'FIDE profile';
+  String get broadcastFideProfile => 'FIDE profiil';
 
   @override
-  String get broadcastFederation => 'Federation';
+  String get broadcastFederation => 'Föderatsioon';
 
   @override
-  String get broadcastAge => 'Age';
+  String get broadcastAge => 'Vanus';
 
   @override
-  String get broadcastUnrated => 'Unrated';
+  String get broadcastUnrated => 'Reitinguta';
 
   @override
-  String get broadcastRecentTournaments => 'Recent tournaments';
+  String get broadcastRecentTournaments => 'Hiljutised turniirid';
 
   @override
-  String get broadcastOpenLichess => 'Open in Lichess';
+  String get broadcastOpenLichess => 'Ava Lichessis';
 
   @override
-  String get broadcastTeams => 'Teams';
+  String get broadcastTeams => 'Võistkonnad';
 
   @override
-  String get broadcastBoards => 'Boards';
+  String get broadcastBoards => 'Lauad';
 
   @override
-  String get broadcastOverview => 'Overview';
+  String get broadcastOverview => 'Ülevaade';
 
   @override
-  String get broadcastSubscribeTitle => 'Subscribe to be notified when each round starts. You can toggle bell or push notifications for broadcasts in your account preferences.';
+  String get broadcastSubscribeTitle => 'Telli teavitused, et saada teada, millal iga voor algab. Oma konto seadetes saad hallata ülekannetega seotud heli- või tõuketeavitusi.';
 
   @override
-  String get broadcastUploadImage => 'Upload tournament image';
+  String get broadcastUploadImage => 'Laadi üles turniiri pilt';
 
   @override
-  String get broadcastNoBoardsYet => 'No boards yet. These will appear once games are uploaded.';
+  String get broadcastNoBoardsYet => 'Mängulauad veel puuduvad. Need ilmuvad, kui mängud on üles laaditud.';
 
   @override
-  String get broadcastNoPlayersYet => 'No players yet. They will appear once games are uploaded.';
+  String get broadcastNoPlayersYet => 'Mängijaid pole veel. Need ilmuvad, kui mängud on üles laaditud.';
 
   @override
   String broadcastBoardsCanBeLoaded(String param) {
-    return 'Boards can be loaded with a source or via the $param';
+    return 'Laudu saab laadida allikast või $param kaudu';
   }
 
   @override
   String broadcastStartsAfter(String param) {
-    return 'Starts after $param';
+    return 'Algab pärast $param';
   }
 
   @override
-  String get broadcastStartVerySoon => 'The broadcast will start very soon.';
+  String get broadcastStartVerySoon => 'Ülekanne algab juba varsti.';
 
   @override
-  String get broadcastNotYetStarted => 'The broadcast has not yet started.';
+  String get broadcastNotYetStarted => 'Ülekanne pole veel alanud.';
 
   @override
-  String get broadcastOfficialWebsite => 'Official website';
+  String get broadcastOfficialWebsite => 'Ametlik veebileht';
 
   @override
-  String get broadcastOfficialStandings => 'Official standings';
+  String get broadcastOfficialStandings => 'Ametlikud tulemused';
 
   @override
-  String get broadcastRegulations => 'Regulations';
+  String get broadcastRegulations => 'Regulatsioonid';
 
   @override
   String broadcastIframeHelp(String param) {
-    return 'Find more options on the $param.';
+    return 'Rohkem valikuid lehel $param.';
   }
 
   @override
-  String get broadcastWebmastersPage => 'Webmasters page';
+  String get broadcastWebmastersPage => 'Veebihalduri leht';
 
   @override
-  String get broadcastEmbedThisBroadcast => 'Embed this broadcast in your website';
+  String get broadcastEmbedThisBroadcast => 'Manusta see ülekanne oma veebilehele';
 
   @override
-  String get broadcastRatingDiff => 'Rating diff';
+  String get broadcastRatingDiff => 'Reitingu erinevus';
 
   @override
-  String get broadcastGamesThisTournament => 'Games in this tournament';
+  String get broadcastGamesThisTournament => 'Mängud sellel turniiril';
 
   @override
-  String get broadcastScore => 'Score';
+  String get broadcastScore => 'Skoor';
 
   @override
-  String get broadcastStandingsDisclaimer => 'Standings are calculated using broadcasted games and may differ from official results.';
+  String get broadcastStandingsDisclaimer => 'Edetabel arvutatakse ülekantud mängude põhjal ja võib erineda ametlikest tulemustest.';
 
   @override
-  String get broadcastAllTeams => 'All teams';
+  String get broadcastAllTeams => 'Kõik võistkonnad';
 
   @override
-  String get broadcastTournamentFormat => 'Tournament format';
+  String get broadcastTournamentFormat => 'Turniiri formaat';
 
   @override
-  String get broadcastTournamentLocation => 'Event location';
+  String get broadcastTournamentLocation => 'Sündmuse asukoht';
 
   @override
-  String get broadcastTopPlayers => 'Top players';
+  String get broadcastTopPlayers => 'Parimad mängijad';
 
   @override
-  String get broadcastTimezone => 'Time zone';
+  String get broadcastTimezone => 'Ajavöönd';
 
   @override
-  String get broadcastFideRatingCategory => 'FIDE rating category';
+  String get broadcastFideRatingCategory => 'FIDE reitingukategooria';
 
   @override
   String get broadcastOptionalDetails => 'Optional details';
@@ -1301,8 +1307,8 @@ class AppLocalizationsEt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count viewers',
-      one: '$count viewer',
+      other: '$count vaatajat',
+      one: '$count vaataja',
     );
     return '$_temp0';
   }
@@ -3329,11 +3335,11 @@ class AppLocalizationsEt extends AppLocalizations {
   }
 
   @override
-  String get recapAwaitQuestion => 'What have you been up to this year?';
+  String get recapAwaitQuestion => 'Mida oled sel aastal teinud?';
 
   @override
   String recapRecapReady(String param) {
-    return 'Your $param recap is ready!';
+    return 'Sinu $param kokkuvõte on valmis!';
   }
 
   @override
@@ -5169,9 +5175,6 @@ class AppLocalizationsEt extends AppLocalizations {
   String get lichessUpdates => 'Lichessi infovoog';
 
   @override
-  String get allUpdates => 'Kõik uuendused';
-
-  @override
   String get contribute => 'Panusta';
 
   @override
@@ -5624,6 +5627,12 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String get pieceSet => 'Malendite kujundus';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Sängita oma veebilehel';
@@ -6993,9 +7002,6 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String get studyContributor => 'Panustaja';
-
-  @override
-  String get studyKick => 'Viska välja';
 
   @override
   String get studyRemove => 'Remove';

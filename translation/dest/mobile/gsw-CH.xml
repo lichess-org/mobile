@@ -21,6 +21,7 @@
   <string name="chessEngine" comment="Chess engine settings screen title.">Schachengine</string>
   <string name="chooseCustomBackground" comment="Theme settings entry that opens the custom background picker.">Wähl en benutzerdeffinierte Hindergrund</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">Lösche</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">Züg lösche</string>
   <string name="codeExpiresMessage" comment="Shown below the login code field in the email sign in flow.">De Code funzt nu 5 Minute und cha nu eimal benutzt werde.</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">Code</string>
   <string name="codeLengthMessage" comment="Validation error when the entered login code has the wrong length. %s is the expected length, e.g. 6.">The Code isch %s Zeiche lang.</string>
@@ -86,7 +87,7 @@
   <string name="positionLeft" comment="Appears in the board settings screen to indicate clock position.">Links</string>
   <string name="positionRight" comment="Appears in the board settings screen to indicate clock position.">Rächts</string>
   <string name="practiceMode" comment="Offline computer game setting that enables practice mode.">Üebigs Modus</string>
-  <string name="prefMagnifyDraggedPiece" comment="Title of a setting the settings screen. When enabled, the piece being dragged around the board will be magnified.">Vegrösserig vu de zogene Figur</string>
+  <string name="prefMagnifyDraggedPiece" comment="Title of a setting the settings screen. When enabled, the piece being dragged around the board will be magnified.">Zogeni Figur grösser</string>
   <string name="previousPage" comment="Shows the previous page, e.g. in tournament standings">Vorher</string>
   <string name="puzzleHistoryDescription" comment="Subtitle of the puzzle history entry on the puzzles tab.">Bisherigi Lösigsversüech nomal aluege.</string>
   <string name="puzzleStormConfirmEndRun" comment="Text of the confirmation dialog when ending a puzzle storm run">Wetsch de Lauf beände?</string>
@@ -110,7 +111,7 @@
   <string name="settingsDrawnShapeColorHelp" comment="This is shown in the theme settings screen. Explanation of the drawn shape color settings.">Die Farb wird für Forme, wo mit 2 Finger zeichnet werded, benutzt.  </string>
   <string name="settingsHomeWidgets" comment="Settings entry. Allow to enable which widgets are displayed on the home screen.">Home Widgets</string>
   <string name="settingsImmersiveMode" comment="Entry in the settings. When enabled, the app will hide the navigation bar and status bar.">Ibettete Modus</string>
-  <string name="settingsImmersiveModeSubtitle" comment="Subtitle for the 'Immersive Mode' setting. Gives an explanation of what the button does.">UI Syschtem bim Schpille usblände. Benutz die Opzion, wänn d\'Navigationsgeschte am Rand stört. Das gilt für\'s Schpille und au für Puzzle Storm.</string>
+  <string name="settingsImmersiveModeSubtitle" comment="Subtitle for the 'Immersive Mode' setting. Gives an explanation of what the button does.">UI Syschtem bim Schpille usblände. Benutz das, wänn d\'Navigationsgeschte am Rand störed. Das gilt für\'s Schpille und au für Puzzle Storm.</string>
   <string name="settingsMaterialDifferenceCapturedPieces" comment="A value of the material difference settings choice (to show all captured pieces instead of material difference).">g\'schlageni Figure</string>
   <string name="settingsPickAnImage" comment="Displayed in theme background choice screen, to allow user to pick an image from the image library as app custom background.">wähl es Bild</string>
   <string name="settingsPickAnImageBlur" comment="Displayed in theme background choice screen, to blur the chosen image.">Bild unscharf mache</string>
