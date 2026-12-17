@@ -7,6 +7,8 @@ import 'package:lichess_mobile/src/model/common/chess.dart' show Variant;
 import 'package:lichess_mobile/src/model/explorer/tablebase.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 
+const _kRequestTimeout = Duration(seconds: 15);
+
 /// A provider for fetching tablebase entries.
 final tablebaseProvider = FutureProvider.autoDispose
     .family<TablebaseEntry?, ({String fen, Variant variant})>((ref, request) {
@@ -19,7 +21,8 @@ final tablebaseProvider = FutureProvider.autoDispose
     }, name: 'TablebaseProvider');
 
 final tablebaseRepositoryProvider = Provider<TablebaseRepository>((ref) {
-  final client = ref.watch(lichessClientProvider);
+  // The tablebase is public: it needs neither the bearer token nor the SRI.
+  final client = ref.watch(sessionlessClientProvider);
   return TablebaseRepository(client);
 }, name: 'TablebaseRepositoryProvider');
 
@@ -29,11 +32,16 @@ class const TablebaseRepository(final Client client) {
     Variant variant, {
     Future<void>? abortTrigger,
   }) {
-    return client.readJson(
-      Uri.https(kLichessTablebaseHost, _tablebasePath(variant), {'source': 'mobile', 'fen': fen}),
-      mapper: TablebaseEntry.fromJson,
-      abortTrigger: abortTrigger,
-    );
+    return client
+        .readJson(
+          Uri.https(kLichessTablebaseHost, _tablebasePath(variant), {
+            'source': 'mobile',
+            'fen': fen,
+          }),
+          mapper: TablebaseEntry.fromJson,
+          abortTrigger: abortTrigger,
+        )
+        .timeout(_kRequestTimeout);
   }
 }
 

@@ -87,8 +87,13 @@ class OpeningExplorer(final String fen, final Variant variant)
 
 /// A provider for [OpeningExplorerRepository].
 final openingExplorerRepositoryProvider = Provider<OpeningExplorerRepository>((Ref ref) {
-  return OpeningExplorerRepository(ref.watch(lichessClientProvider));
+  return OpeningExplorerRepository(
+    lichessClient: ref.watch(lichessClientProvider),
+    sessionlessClient: ref.watch(sessionlessClientProvider),
+  );
 }, name: 'OpeningExplorerRepositoryProvider');
+
+const _kMasterRequestTimeout = Duration(seconds: 15);
 
 Uri _explorerUri(String path, [Map<String, dynamic>? queryParameters]) =>
     kLichessOpeningExplorerHost.startsWith('localhost') ||
@@ -97,7 +102,12 @@ Uri _explorerUri(String path, [Map<String, dynamic>? queryParameters]) =>
     ? Uri.http(kLichessOpeningExplorerHost, path, queryParameters)
     : Uri.https(kLichessOpeningExplorerHost, path, queryParameters);
 
-class const OpeningExplorerRepository(final Client client) {
+/// The master database is public, so its requests go through [sessionlessClient]. The lichess and
+/// player databases need the user's token, so theirs go through [lichessClient].
+class const OpeningExplorerRepository({
+  required final Client lichessClient,
+  required final Client sessionlessClient,
+}) {
   Future<OpeningExplorerEntry> getMasterDatabase(
     String fen, {
     DateTime? since,
@@ -105,17 +115,19 @@ class const OpeningExplorerRepository(final Client client) {
     bool withGames = true,
     Future<void>? abortTrigger,
   }) {
-    return client.readJson(
-      _explorerUri('/masters', {
-        'source': 'mobile',
-        'fen': fen,
-        if (since != null) 'since': since.year.toString(),
-        if (until != null) 'until': until.year.toString(),
-        if (!withGames) ..._kNoGames,
-      }),
-      mapper: OpeningExplorerEntry.fromJson,
-      abortTrigger: abortTrigger,
-    );
+    return sessionlessClient
+        .readJson(
+          _explorerUri('/masters', {
+            'source': 'mobile',
+            'fen': fen,
+            if (since != null) 'since': since.year.toString(),
+            if (until != null) 'until': until.year.toString(),
+            if (!withGames) ..._kNoGames,
+          }),
+          mapper: OpeningExplorerEntry.fromJson,
+          abortTrigger: abortTrigger,
+        )
+        .timeout(_kMasterRequestTimeout);
   }
 
   Future<OpeningExplorerEntry> getLichessDatabase(
@@ -128,7 +140,7 @@ class const OpeningExplorerRepository(final Client client) {
     bool withGames = true,
     Future<void>? abortTrigger,
   }) {
-    return client.readJson(
+    return lichessClient.readJson(
       _explorerUri('/lichess', {
         'source': 'mobile',
         'variant': _openingExplorerVariantKey(variant),
@@ -155,7 +167,7 @@ class const OpeningExplorerRepository(final Client client) {
     DateTime? until,
     Future<void>? abortTrigger,
   }) {
-    return client.readNdJsonStream(
+    return lichessClient.readNdJsonStream(
       _explorerUri('/player', {
         'source': 'mobile',
         'variant': _openingExplorerVariantKey(variant),
