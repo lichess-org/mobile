@@ -127,6 +127,7 @@ class const BroadcastPlayerResultsScreen({
       appBar: PlatformAppBar(
         // A long title, next to the actions.
         centerTitle: false,
+        routeTitle: displayPlayer?.name,
         title: displayPlayer != null
             ? BroadcastPlayerWidget(player: displayPlayer, showFederation: false, showRating: false)
             : const SizedBox.shrink(),
