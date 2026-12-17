@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:dartchess/dartchess.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/eval.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/common/node.dart';
@@ -11,10 +12,20 @@ import 'package:lichess_mobile/src/model/engine/practice_comment.dart';
 import 'package:lichess_mobile/src/model/game/player.dart';
 import 'package:lichess_mobile/src/view/analysis/local_game_division.dart';
 
-final localGameAnalysisSessionProvider =
-    NotifierProvider.family<LocalGameAnalysisSession, IList<LocalEval>?, String>(
-      LocalGameAnalysisSession.new,
-    );
+final localGameAnalysisSessionProvider = NotifierProvider.autoDispose
+    .family<LocalGameAnalysisSession, IList<LocalEval>?, String>(LocalGameAnalysisSession.new);
+
+final localGameAnalysisSummaryProvider = Provider.autoDispose
+    .family<LocalGameAnalysisSummary?, ({ViewNode root, IList<LocalEval>? evaluations})>((
+      ref,
+      params,
+    ) {
+      final evaluations = params.evaluations;
+      if (evaluations == null || evaluations.length != params.root.mainline.length + 1) {
+        return null;
+      }
+      return localGameAnalysisSummary(params.root, evaluations);
+    });
 
 String localGameAnalysisSessionKey(StringId contextId, ViewNode root) =>
     '${contextId.value}:${root.position.fen}:${root.mainline.map((branch) => branch.id).join()}';
@@ -53,7 +64,7 @@ MoveVerdict? localMoveVerdictFor({
   final winningChancesAfter = after.winningChances(before.position.turn);
   return MoveVerdict.fromShift(
     winningChancesBefore - winningChancesAfter,
-    hasBetterMove: bestMove != branch.sanMove.move,
+    hasBetterMove: normalizeUci(bestMove.uci) != normalizeUci(branch.sanMove.move.uci),
     winningChancesBefore: winningChancesBefore,
     winningChancesAfter: winningChancesAfter,
   );
@@ -80,7 +91,9 @@ LocalGameAnalysisSummary localGameAnalysisSummary(ViewNode root, IList<LocalEval
   }
 
   final division = inferLocalGameDivision(root);
-  final middlePly = division?.middlegame ?? root.position.ply + 20;
+  final middlePly = division?.middlegame == null
+      ? root.position.ply + 20
+      : root.position.ply + division!.middlegame!;
   final whiteStats = _LocalPlayerAnalysisStats();
   final blackStats = _LocalPlayerAnalysisStats();
   final openingStats = (_LocalPlayerAnalysisStats(), _LocalPlayerAnalysisStats());
@@ -95,15 +108,15 @@ LocalGameAnalysisSummary localGameAnalysisSummary(ViewNode root, IList<LocalEval
     final after = evaluations[index + 1];
     final side = before.position.turn;
     final verdict = localMoveVerdictFor(before: before, after: after, branch: branch);
-    final endgamePly = division?.endgame;
+    final endgamePly = division?.endgame == null ? null : root.position.ply + division!.endgame!;
     final phaseStats = endgamePly != null && before.position.ply >= endgamePly
         ? endgameStats
         : before.position.ply >= middlePly
         ? middlegameStats
         : openingStats;
 
-    (side == Side.white ? whiteStats : blackStats).addMove(before, after, side, verdict);
-    (side == Side.white ? phaseStats.$1 : phaseStats.$2).addMove(before, after, side, verdict);
+    (side == .white ? whiteStats : blackStats).addMove(before, after, side, verdict);
+    (side == .white ? phaseStats.$1 : phaseStats.$2).addMove(before, after, side, verdict);
 
     final nag = localMoveVerdictNagFor(verdict);
     path = path + branch.id;
@@ -112,7 +125,7 @@ LocalGameAnalysisSummary localGameAnalysisSummary(ViewNode root, IList<LocalEval
   }
 
   final finalEvaluation = evaluations.last;
-  final whiteExpectedScore = ((finalEvaluation.winningChances(Side.white) + 1) * 50).round().clamp(
+  final whiteExpectedScore = ((finalEvaluation.winningChances(.white) + 1) * 50).round().clamp(
     0,
     100,
   );
@@ -195,7 +208,7 @@ int? _cpInPerspective(LocalEval evaluation, Side side) {
           ? 10000
           : -10000);
   if (cp == null) return null;
-  return side == Side.white ? cp : -cp;
+  return side == .white ? cp : -cp;
 }
 
 class LocalGameAnalysisSession(final String sessionKey) extends Notifier<IList<LocalEval>?> {

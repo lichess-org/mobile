@@ -57,6 +57,7 @@ class _GameAnalysisBoardState()
   Annotation? get localMoveAnnotation {
     final prefs = ref.watch(analysisPreferencesProvider);
     if (!prefs.showLocalMoveVerdicts || !analysisState.isOnMainline) return null;
+    if (prefs.showAnnotations && analysisState.currentNode.nags?.isNotEmpty == true) return null;
 
     final path = analysisState.currentPath;
     if (path.isEmpty) return null;

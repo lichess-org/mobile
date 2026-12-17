@@ -372,18 +372,32 @@ class const _BottomBar({required final VoidCallback onFlipBoard}) extends Consum
         ),
         BottomSheetAction(
           makeLabel: (context) => Text(context.l10n.analysis),
-          onPressed: () => Navigator.of(context).push(
-            AnalysisScreen.buildRoute(
-              AnalysisOptions.pgn(
-                id: const StringId('otb_finished_game_analysis'),
-                orientation: Side.white,
-                initialMoveCursor: gameState.stepCursor,
-                pgn: gameState.game.makePgn(),
-                isComputerAnalysisAllowed: true,
-                variant: gameState.game.meta.variant,
-              ),
-            ),
-          ),
+          onPressed: () {
+            if (!gameState.game.finished) {
+              ref.read(overTheBoardClockProvider.notifier).pause();
+            }
+            unawaited(
+              Navigator.of(context)
+                  .push(
+                    AnalysisScreen.buildRoute(
+                      AnalysisOptions.pgn(
+                        id: const StringId('otb_game_analysis'),
+                        orientation: Side.white,
+                        initialMoveCursor: gameState.stepCursor,
+                        pgn: gameState.game.makePgn(),
+                        isComputerAnalysisAllowed: true,
+                        variant: gameState.game.meta.variant,
+                      ),
+                    ),
+                  )
+                  .whenComplete(() {
+                    final currentGame = ref.read(overTheBoardGameControllerProvider);
+                    if (!currentGame.game.finished) {
+                      ref.read(overTheBoardClockProvider.notifier).resume(currentGame.turn);
+                    }
+                  }),
+            );
+          },
         ),
         BottomSheetAction(
           makeLabel: (context) => Text(context.l10n.flipBoard),

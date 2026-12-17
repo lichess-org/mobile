@@ -17,7 +17,10 @@ Division? inferLocalGameDivision(ViewNode root) {
       .firstOrNull
       ?.ply;
 
-  return Division(middlegame: middlePly, endgame: endgamePly);
+  return Division(
+    middlegame: middlePly - root.position.ply,
+    endgame: endgamePly == null ? null : endgamePly - root.position.ply,
+  );
 }
 
 bool _isEndgame(Position position) {

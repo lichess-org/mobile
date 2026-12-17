@@ -30,10 +30,14 @@ class const AnalysisTreeView(final AnalysisOptions options) extends ConsumerWidg
         ),
       );
       if (evaluations != null) {
-        final summary = localGameAnalysisSummary(analysisState.root, evaluations);
-        localMoveEvaluations = summary.moveEvaluations;
-        if (prefs.showLocalMoveVerdicts) {
-          localMoveAnnotations = summary.moveAnnotations;
+        final summary = ref.watch(
+          localGameAnalysisSummaryProvider((root: analysisState.root, evaluations: evaluations)),
+        );
+        if (summary != null) {
+          localMoveEvaluations = summary.moveEvaluations;
+          if (prefs.showLocalMoveVerdicts) {
+            localMoveAnnotations = summary.moveAnnotations;
+          }
         }
       }
     }

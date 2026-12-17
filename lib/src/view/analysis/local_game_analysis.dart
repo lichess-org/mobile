@@ -68,11 +68,12 @@ class _LocalGameAnalysisState() extends ConsumerState<LocalGameAnalysis> {
   bool _isReviewing = false;
   IList<LocalEval> _evaluations = const IListConst([]);
 
-  String get _sessionKey => localGameAnalysisSessionKey(widget.options.contextId, widget.root);
+  late String _sessionKey;
 
   @override
   void initState() {
     super.initState();
+    _sessionKey = localGameAnalysisSessionKey(widget.options.contextId, widget.root);
     final cached = ref.read(localGameAnalysisSessionProvider(_sessionKey));
     if (cached != null && cached.length == widget.root.mainline.length + 1) {
       _evaluations = cached;
@@ -81,8 +82,36 @@ class _LocalGameAnalysisState() extends ConsumerState<LocalGameAnalysis> {
   }
 
   @override
+  void didUpdateWidget(covariant LocalGameAnalysis oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextSessionKey = localGameAnalysisSessionKey(widget.options.contextId, widget.root);
+    if (nextSessionKey == _sessionKey) return;
+
+    ++_runId;
+    _completeCancelSignal();
+    if (_activeWork != null && _evaluator?.currentWork == _activeWork) {
+      _evaluator?.stop();
+    }
+    _activeWork = null;
+    _evaluator = null;
+    _isReviewing = false;
+    _sessionKey = nextSessionKey;
+    final cached = ref.read(localGameAnalysisSessionProvider(nextSessionKey));
+    setState(() {
+      _evaluations = cached?.length == widget.root.mainline.length + 1
+          ? cached!
+          : const IListConst([]);
+      _status = _evaluations.isNotEmpty ? .complete : .ready;
+      _positionsAnalyzed = 0;
+      _totalPositions = 0;
+      _error = null;
+    });
+  }
+
+  @override
   void dispose() {
-    _cancelSignal?.complete();
+    _completeCancelSignal();
+    ++_runId;
     if (_activeWork != null && _evaluator?.currentWork == _activeWork) {
       _evaluator?.stop();
     }
@@ -164,7 +193,12 @@ class _LocalGameAnalysisState() extends ConsumerState<LocalGameAnalysis> {
   Widget _buildComplete(BuildContext context) {
     final analysisState = ref.watch(analysisControllerProvider(widget.options)).requireValue;
     final enginePreferences = ref.watch(engineEvaluationPreferencesProvider);
-    final summary = localGameAnalysisSummary(widget.root, _evaluations);
+    final summary = ref.watch(
+      localGameAnalysisSummaryProvider((root: widget.root, evaluations: _evaluations)),
+    );
+    if (summary == null) {
+      return const Center(child: Text('The local review is not available.'));
+    }
 
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -387,6 +421,8 @@ class _LocalGameAnalysisState() extends ConsumerState<LocalGameAnalysis> {
     final searchTime = enginePreferences.localGameAnalysisSearchTime;
     final engineBudget = ref.read(engineBudgetProvider);
     final root = widget.root;
+    final sessionKey = localGameAnalysisSessionKey(widget.options.contextId, root);
+    _sessionKey = sessionKey;
     final branches = root.mainline.toList(growable: false);
     final steps = [
       for (final branch in branches) Step(position: branch.position, sanMove: branch.sanMove),
@@ -438,7 +474,7 @@ class _LocalGameAnalysisState() extends ConsumerState<LocalGameAnalysis> {
         _status = .complete;
         _evaluations = evaluations.lock;
       });
-      ref.read(localGameAnalysisSessionProvider(_sessionKey).notifier).evaluations = _evaluations;
+      ref.read(localGameAnalysisSessionProvider(sessionKey).notifier).evaluations = _evaluations;
     } on _LocalReviewCancelled {
       return;
     } on Object catch (error, stackTrace) {
@@ -552,14 +588,9 @@ class _LocalGameAnalysisState() extends ConsumerState<LocalGameAnalysis> {
       }
       if (searchTime < _localReviewRetrySearchTime) {
         const retryTime = _localReviewRetrySearchTime;
-        return await _evaluatePosition(
-          ref,
-          evaluator,
-          work.copyWith(searchTime: retryTime),
-          runId,
-          signal,
-          retryTime,
-        );
+        final retryWork = work.copyWith(searchTime: retryTime);
+        _activeWork = retryWork;
+        return await _evaluatePosition(ref, evaluator, retryWork, runId, signal, retryTime);
       }
       throw StateError(
         'Stockfish returned no evaluation for ply ${work.position.ply} after '
@@ -573,14 +604,21 @@ class _LocalGameAnalysisState() extends ConsumerState<LocalGameAnalysis> {
 
   void _cancelReview() {
     ++_runId;
-    _cancelSignal?.complete();
+    _completeCancelSignal();
     if (_activeWork != null && _evaluator?.currentWork == _activeWork) _evaluator?.stop();
     _evaluator = null;
+    _activeWork = null;
     if (!mounted) return;
     setState(() {
       _status = .ready;
       _positionsAnalyzed = 0;
     });
+  }
+
+  void _completeCancelSignal() {
+    final signal = _cancelSignal;
+    if (signal != null && !signal.isCompleted) signal.complete();
+    _cancelSignal = null;
   }
 
   void _ensureActive(int runId) {
