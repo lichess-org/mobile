@@ -65,7 +65,7 @@ class const SocketDomains({
 ///
 /// The request goes to the main lichess host, which is behind the CDN, so it works on a network
 /// that blocks the direct websocket route. It is anonymous: it goes through
-/// [defaultClientProvider], which sends no Authorization header.
+/// [sessionlessClientProvider], which sends no Authorization header.
 class SocketHostResolver(final Ref _ref) {
   SocketDomains? _domains;
   DateTime? _expiresAt;
@@ -134,7 +134,7 @@ class SocketHostResolver(final Ref _ref) {
       if (!_isCurrentHost(host)) return;
       if (!isDeviceOnlineIn(_ref.read(connectivityChangesProvider))) return;
       // Shared by the sockets that fail together, so that the device is probed once.
-      final onlineCheck = _pendingOnlineCheck ??= isOnline(_ref.read(defaultClientProvider))
+      final onlineCheck = _pendingOnlineCheck ??= isOnline(_ref.read(sessionlessClientProvider))
           .whenComplete(() => _pendingOnlineCheck = null);
       if (!await onlineCheck) return;
       // Another socket may have reported the same failure during the check.
@@ -170,7 +170,7 @@ class SocketHostResolver(final Ref _ref) {
   Future<SocketDomains?> _fetch() async {
     try {
       final response = await _ref
-          .read(defaultClientProvider)
+          .read(sessionlessClientProvider)
           .get(lichessUri('/api/mobile/sockets'))
           .timeout(_kFetchTimeout);
       if (response.statusCode != 200) throw Exception('status ${response.statusCode}');

@@ -95,7 +95,7 @@ class BoardVisionService(final Ref _ref) {
     await file.parent.create(recursive: true);
     _downloadProgress.value = 0.0;
     final downloaded = await downloadFile(
-      _ref.read(defaultClientProvider),
+      _ref.read(sessionlessClientProvider),
       _modelUrl,
       file,
       expectedLength: _modelExpectedSize,

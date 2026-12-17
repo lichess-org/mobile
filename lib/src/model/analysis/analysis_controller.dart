@@ -159,7 +159,7 @@ class AnalysisController(final AnalysisOptions options)
     _socketSubscription?.cancel();
     _socketSubscription = socketClient.stream.listen(_handleSocketEvent);
 
-    isOnline(ref.read(defaultClientProvider)).then((online) {
+    isOnline(ref.read(sessionlessClientProvider)).then((online) {
       if (!ref.mounted) return;
       if (!online) {
         socketClient.close();

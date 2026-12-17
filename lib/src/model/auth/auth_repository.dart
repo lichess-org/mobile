@@ -94,10 +94,11 @@ class AuthRepository(final Ref _ref, final FlutterAppAuth _appAuth) {
   /// Throws an [EmailLoginRateLimitException] if the request is rate-limited.
   Future<void> requestEmailLoginCode({required String username, required String email}) async {
     final url = lichessUri('/auth/mobile-code/email');
-    // The default client is used on purpose: this endpoint is unauthenticated, and its 429 responses
-    // are deliberate rate limiting that must not be retried like [lichessClientProvider] does.
+    // The sessionless client is used on purpose: this endpoint is unauthenticated, and its 429
+    // responses are deliberate rate limiting that must not be retried like [lichessClientProvider]
+    // does.
     final response = await _ref
-        .read(defaultClientProvider)
+        .read(sessionlessClientProvider)
         .post(url, body: {'email': email, 'username': username});
 
     if (response.statusCode == 429) {
@@ -125,7 +126,7 @@ class AuthRepository(final Ref _ref, final FlutterAppAuth _appAuth) {
   }) async {
     final url = lichessUri('/auth/mobile-code/bearer');
     final response = await _ref
-        .read(defaultClientProvider)
+        .read(sessionlessClientProvider)
         .post(url, body: {'email': email, 'username': username, 'code': code});
 
     switch (response.statusCode) {
@@ -170,11 +171,11 @@ class AuthRepository(final Ref _ref, final FlutterAppAuth _appAuth) {
 
   /// Revokes the token of [authUser], which need not be the active session.
   Future<void> revokeToken(AuthUser authUser) async {
-    // The default client is used on purpose: a 401 response from [lichessClientProvider] would be
-    // taken for a 401 of the active session.
+    // The sessionless client is used on purpose: a 401 response from [lichessClientProvider] would
+    // be taken for a 401 of the active session.
     final url = lichessUri('/api/token');
     final response = await _ref
-        .read(defaultClientProvider)
+        .read(sessionlessClientProvider)
         .delete(url, headers: {'Authorization': 'Bearer ${signBearerToken(authUser.token)}'});
     if (response.statusCode >= 400 && response.statusCode != 401) {
       throw ServerException(
@@ -188,8 +189,8 @@ class AuthRepository(final Ref _ref, final FlutterAppAuth _appAuth) {
 
   /// Check if the given authUser token is valid.
   Future<bool> checkToken(AuthUser authUser) async {
-    final defaultClient = _ref.read(defaultClientProvider);
-    final data = await defaultClient
+    final client = _ref.read(sessionlessClientProvider);
+    final data = await client
         .postReadJson(lichessUri('/api/token/test'), mapper: (json) => json, body: authUser.token)
         .timeout(const Duration(seconds: 5));
     return data[authUser.token] != null;
