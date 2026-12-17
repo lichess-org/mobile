@@ -213,21 +213,22 @@ bool isCachedResponse(BaseResponse response, {DateTime? now}) {
   }
 }
 
-/// The default http client.
+/// The http client for requests that must not carry the user's session.
 ///
-/// This client is used for all requests that don't go to the main lichess server, for
-/// example, requests to lichess CDN, or other APIs.
-/// This client does not set any Authorization header.
+/// It never adds an Authorization header by itself. Use it for external hosts, and for the requests
+/// to the main lichess server that are anonymous or sign themselves with a specific token.
+///
+/// Only the main lichess server gets the full user agent: see [DefaultClient].
 ///
 /// Only one instance of this client is created and kept alive for the whole app.
 final defaultClientProvider = Provider<DefaultClient>((Ref ref) {
-  final userAgent = makeUserAgent(
-    ref.read(preloadedDataProvider).requireValue.packageInfo,
-    ref.read(preloadedDataProvider).requireValue.deviceInfo,
-    ref.read(preloadedDataProvider).requireValue.sri,
-    null,
+  final preloadedData = ref.read(preloadedDataProvider).requireValue;
+  final client = DefaultClient(
+    ref.read(httpClientFactoryProvider)(),
+    packageInfo: preloadedData.packageInfo,
+    deviceInfo: preloadedData.deviceInfo,
+    sri: preloadedData.sri,
   );
-  final client = DefaultClient(ref.read(httpClientFactoryProvider)(), userAgent: userAgent);
   ref.onDispose(() => client.close());
   return client;
 }, name: 'DefaultHttpClientProvider');
@@ -243,15 +244,11 @@ final defaultClientProvider = Provider<DefaultClient>((Ref ref) {
 /// Only one instance of this client is created and kept alive for the whole app.
 final imageClientProvider = Provider<DefaultClient>((Ref ref) {
   final preloadedData = ref.read(preloadedDataProvider).requireValue;
-  final userAgent = makeUserAgent(
-    preloadedData.packageInfo,
-    preloadedData.deviceInfo,
-    preloadedData.sri,
-    null,
-  );
   final client = DefaultClient(
     ref.read(httpClientFactoryProvider)(diskCacheDirectory: preloadedData.imageCacheDirectory),
-    userAgent: userAgent,
+    packageInfo: preloadedData.packageInfo,
+    deviceInfo: preloadedData.deviceInfo,
+    sri: preloadedData.sri,
   );
   ref.onDispose(() => client.close());
   return client;
@@ -664,12 +661,23 @@ class LichessClient(final Client _inner, final Ref _ref) implements Client {
 
 /// Default HTTP client.
 ///
-/// * Sets the user-agent header with the app version, build number, and device info.
+/// * Sets the user-agent header. The main lichess server gets the app version, the SRI and the device
+/// info. Any other host gets the app version only, because the SRI identifies the installation.
 /// * Logs all requests and responses with status code >= 400.
-class DefaultClient(final Client _inner, {required final String _userAgent}) implements Client {
+class DefaultClient(
+  final Client _inner, {
+  required PackageInfo packageInfo,
+  required BaseDeviceInfo deviceInfo,
+  required String sri,
+}) implements Client {
+  final String _lichessUserAgent = makeUserAgent(packageInfo, deviceInfo, sri, null);
+  final String _externalUserAgent = 'Lichess Mobile/${packageInfo.version}';
+
   @override
   Future<StreamedResponse> send(BaseRequest request) async {
-    request.headers['User-Agent'] = _userAgent;
+    request.headers['User-Agent'] = request.url.host == _lichessMainHost
+        ? _lichessUserAgent
+        : _externalUserAgent;
 
     final quiet = request.headers.remove(kQuietRequestHeader) != null;
 

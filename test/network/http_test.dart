@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/auth/bearer.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
+import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 
@@ -395,7 +396,9 @@ void main() {
                   }
                   return http.Response('', 404);
                 }),
-                userAgent: 'Lichess Mobile/0.0.0 as:test-user-id sri:test-sri',
+                packageInfo: ref.read(preloadedDataProvider).requireValue.packageInfo,
+                deviceInfo: ref.read(preloadedDataProvider).requireValue.deviceInfo,
+                sri: ref.read(preloadedDataProvider).requireValue.sri,
               );
             }),
           },
@@ -453,7 +456,9 @@ void main() {
                 }
                 return http.Response('', 404);
               }),
-              userAgent: 'Lichess Mobile/0.0.0 as:test-user-id sri:test-sri',
+              packageInfo: ref.read(preloadedDataProvider).requireValue.packageInfo,
+              deviceInfo: ref.read(preloadedDataProvider).requireValue.deviceInfo,
+              sri: ref.read(preloadedDataProvider).requireValue.sri,
             );
           }),
         },
@@ -490,6 +495,43 @@ void main() {
         expect(container.read(authControllerProvider), equals(authUser));
       });
     });
+  });
+
+  group('DefaultClient user agent', () {
+    for (final (name, provider) in [
+      ('defaultClientProvider', defaultClientProvider),
+      ('imageClientProvider', imageClientProvider),
+    ]) {
+      Future<String?> sentUserAgent(Uri url) async {
+        final container = await makeContainer(
+          overrides: {
+            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+              return FakeHttpClientFactory(() => FakeClient());
+            }),
+          },
+          authUser: const AuthUser(
+            token: 'test-token',
+            user: LightUser(id: UserId('test-user-id'), name: 'test-username'),
+          ),
+        );
+        await container.read(provider).get(url);
+        return FakeClient.verifyRequests().single.headers['User-Agent'];
+      }
+
+      test('$name sends the full user agent to the main lichess server', () async {
+        expect(
+          await sentUserAgent(lichessUri('/test')),
+          'Lichess Mobile/0.0.0 as:anon sri:test-sri',
+        );
+      });
+
+      test('$name sends only the app version to another host', () async {
+        expect(
+          await sentUserAgent(Uri.https('www.youtube.com', '/oembed')),
+          'Lichess Mobile/0.0.0',
+        );
+      });
+    }
   });
 
   group('kQuietRequestHeader', () {
