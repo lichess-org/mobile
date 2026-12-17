@@ -385,8 +385,8 @@ void main() {
             httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
               return FakeHttpClientFactory(() => FakeClient());
             }),
-            defaultClientProvider: defaultClientProvider.overrideWith((ref) {
-              return DefaultClient(
+            sessionlessClientProvider: sessionlessClientProvider.overrideWith((ref) {
+              return SessionlessClient(
                 MockClient((request) async {
                   if (request.url.path == '/api/token/test') {
                     nbTokenTestRequests++;
@@ -444,8 +444,8 @@ void main() {
           httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
             return FakeHttpClientFactory(() => FakeClient());
           }),
-          defaultClientProvider: defaultClientProvider.overrideWith((ref) {
-            return DefaultClient(
+          sessionlessClientProvider: sessionlessClientProvider.overrideWith((ref) {
+            return SessionlessClient(
               MockClient((request) async {
                 if (request.url.path == '/api/token/test') {
                   nbTokenTestRequests++;
@@ -497,9 +497,9 @@ void main() {
     });
   });
 
-  group('DefaultClient user agent', () {
+  group('SessionlessClient user agent', () {
     for (final (name, provider) in [
-      ('defaultClientProvider', defaultClientProvider),
+      ('sessionlessClientProvider', sessionlessClientProvider),
       ('imageClientProvider', imageClientProvider),
     ]) {
       Future<String?> sentUserAgent(Uri url) async {
@@ -543,7 +543,7 @@ void main() {
           }),
         },
       );
-      final client = container.read(defaultClientProvider);
+      final client = container.read(sessionlessClientProvider);
       await client.head(
         Uri.https('www.gstatic.com', '/generate_204'),
         headers: const {kQuietRequestHeader: '1'},

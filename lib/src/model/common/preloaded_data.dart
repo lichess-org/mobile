@@ -59,7 +59,7 @@ final preloadedDataProvider = FutureProvider<PreloadedData>((Ref ref) async {
 
   final token = authUser?.token;
   if (token != null) {
-    final client = DefaultClient(
+    final client = SessionlessClient(
       ref.read(httpClientFactoryProvider)(),
       packageInfo: pInfo,
       deviceInfo: deviceInfo,

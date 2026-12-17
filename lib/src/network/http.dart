@@ -75,8 +75,8 @@ final _lichessMainHost = lichessUri('/').host;
 
 /// Creates the appropriate http client for the platform.
 ///
-/// Do not use directly, use [defaultClientProvider], [imageClientProvider] or [lichessClientProvider]
-/// instead.
+/// Do not use directly, use [sessionlessClientProvider], [imageClientProvider] or
+/// [lichessClientProvider] instead.
 class const HttpClientFactory({
   final Client Function(Client client, {required bool diskCache})? wrapper,
 }) {
@@ -218,12 +218,12 @@ bool isCachedResponse(BaseResponse response, {DateTime? now}) {
 /// It never adds an Authorization header by itself. Use it for external hosts, and for the requests
 /// to the main lichess server that are anonymous or sign themselves with a specific token.
 ///
-/// Only the main lichess server gets the full user agent: see [DefaultClient].
+/// Only the main lichess server gets the full user agent: see [SessionlessClient].
 ///
 /// Only one instance of this client is created and kept alive for the whole app.
-final defaultClientProvider = Provider<DefaultClient>((Ref ref) {
+final sessionlessClientProvider = Provider<SessionlessClient>((Ref ref) {
   final preloadedData = ref.read(preloadedDataProvider).requireValue;
-  final client = DefaultClient(
+  final client = SessionlessClient(
     ref.read(httpClientFactoryProvider)(),
     packageInfo: preloadedData.packageInfo,
     deviceInfo: preloadedData.deviceInfo,
@@ -231,20 +231,20 @@ final defaultClientProvider = Provider<DefaultClient>((Ref ref) {
   );
   ref.onDispose(() => client.close());
   return client;
-}, name: 'DefaultHttpClientProvider');
+}, name: 'SessionlessHttpClientProvider');
 
 /// The http client used to download images, such as flairs or blog and broadcast images.
 ///
-/// It is the same as [defaultClientProvider], except that it caches the responses on disk, so the
-/// images survive app restarts and are not evicted by other responses. It follows the cache
+/// It is the same as [sessionlessClientProvider], except that it caches the responses on disk, so
+/// the images survive app restarts and are not evicted by other responses. It follows the cache
 /// headers of the responses: the lichess CDN serves its assets with a one year max-age.
 ///
 /// Falls back to an in-memory cache if the cache directory could not be created.
 ///
 /// Only one instance of this client is created and kept alive for the whole app.
-final imageClientProvider = Provider<DefaultClient>((Ref ref) {
+final imageClientProvider = Provider<SessionlessClient>((Ref ref) {
   final preloadedData = ref.read(preloadedDataProvider).requireValue;
-  final client = DefaultClient(
+  final client = SessionlessClient(
     ref.read(httpClientFactoryProvider)(diskCacheDirectory: preloadedData.imageCacheDirectory),
     packageInfo: preloadedData.packageInfo,
     deviceInfo: preloadedData.deviceInfo,
@@ -254,7 +254,10 @@ final imageClientProvider = Provider<DefaultClient>((Ref ref) {
   return client;
 }, name: 'ImageHttpClientProvider');
 
-/// The http client configured to make requests to the lichess API.
+/// The http client for the lichess API, acting as the signed in user if there is one.
+///
+/// This is the client to use for lichess requests, unless they must not depend on the user's
+/// session: see [sessionlessClientProvider].
 ///
 /// Only one instance of this client is created and kept alive for the whole app.
 final lichessClientProvider = Provider<LichessClient>((Ref ref) {
@@ -659,12 +662,12 @@ class LichessClient(final Client _inner, final Ref _ref) implements Client {
   }
 }
 
-/// Default HTTP client.
+/// HTTP client that does not use the session of the signed in user.
 ///
 /// * Sets the user-agent header. The main lichess server gets the app version, the SRI and the device
 /// info. Any other host gets the app version only, because the SRI identifies the installation.
 /// * Logs all requests and responses with status code >= 400.
-class DefaultClient(
+class SessionlessClient(
   final Client _inner, {
   required PackageInfo packageInfo,
   required BaseDeviceInfo deviceInfo,
