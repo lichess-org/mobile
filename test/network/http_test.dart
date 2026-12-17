@@ -12,6 +12,7 @@ import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:logging/logging.dart';
 
 import '../test_container.dart';
 import 'fake_http_client_factory.dart';
@@ -532,6 +533,37 @@ void main() {
         );
       });
     }
+  });
+
+  group('SessionlessClient logging', () {
+    Future<List<LogRecord>> warningsWhenThrowing(Exception exception) async {
+      final container = await makeContainer(
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(() => MockClient((_) => Future.error(exception)));
+          }),
+        },
+      );
+      final records = <LogRecord>[];
+      final subscription = Logger.root.onRecord.listen(records.add);
+      addTearDown(subscription.cancel);
+
+      await expectLater(
+        container
+            .read(sessionlessClientProvider)
+            .get(Uri.https('explorer.lichess.org', '/masters')),
+        throwsA(same(exception)),
+      );
+      return records.where((record) => record.level >= Level.WARNING).toList();
+    }
+
+    test('does not log an aborted request as a failure', () async {
+      expect(await warningsWhenThrowing(http.RequestAbortedException()), isEmpty);
+    });
+
+    test('logs a failed request as a warning', () async {
+      expect(await warningsWhenThrowing(const SocketException('no network')), hasLength(1));
+    });
   });
 
   group('kQuietRequestHeader', () {

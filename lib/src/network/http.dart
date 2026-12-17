@@ -695,6 +695,9 @@ class SessionlessClient(
       _logIfError(response, quiet: quiet);
 
       return response;
+    } on RequestAbortedException {
+      _logger.fine('Request to ${request.url} aborted.');
+      rethrow;
     } catch (e, st) {
       _logger.log(quiet ? Level.FINEST : Level.WARNING, 'Request to ${request.url} failed:', e, st);
       rethrow;
