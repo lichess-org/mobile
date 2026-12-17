@@ -333,7 +333,15 @@ class OfflineComputerGameController() extends Notifier<OfflineComputerGameState>
       showingSuggestedMove: null,
     );
 
-    if (state.game.steps.count((p) => p.position.board == newStep.position.board) == 3) {
+    if (state.game.steps.count(
+          (p) =>
+              p.position.board == newStep.position.board &&
+              p.position.castles == newStep.position.castles &&
+              p.position.epSquareOf(.legal) == newStep.position.epSquareOf(.legal) &&
+              p.position.turn == newStep.position.turn &&
+              p.position.pockets == newStep.position.pockets,
+        ) ==
+        3) {
       state = state.copyWith(game: state.game.copyWith(isThreefoldRepetition: true));
     } else {
       state = state.copyWith(game: state.game.copyWith(isThreefoldRepetition: false));
@@ -343,13 +351,19 @@ class OfflineComputerGameController() extends Notifier<OfflineComputerGameState>
       state = state.copyWith(
         game: state.game.copyWith(status: GameStatus.mate, winner: state.turn.opposite),
       );
-    } else if (state.currentPosition.isVariantEnd) {
-      state = state.copyWith(
-        game: state.game.copyWith(
-          status: GameStatus.variantEnd,
-          winner: state.currentPosition.variantOutcome?.winner,
-        ),
-      );
+    } else if (state.currentPosition.variantOutcome != null) {
+      switch (state.currentPosition.variantOutcome!.winner) {
+        case Side.white:
+          state = state.copyWith(
+            game: state.game.copyWith(status: GameStatus.variantEnd, winner: Side.white),
+          );
+        case Side.black:
+          state = state.copyWith(
+            game: state.game.copyWith(status: GameStatus.variantEnd, winner: Side.black),
+          );
+        case null:
+          state = state.copyWith(game: state.game.copyWith(status: GameStatus.variantEnd));
+      }
     } else if (state.currentPosition.isStalemate) {
       state = state.copyWith(game: state.game.copyWith(status: GameStatus.stalemate));
     } else if (state.currentPosition.isInsufficientMaterial) {
