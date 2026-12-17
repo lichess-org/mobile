@@ -76,7 +76,7 @@ platform :ios do
       set -e
       rm -rf "#{out}"
       mkdir -p "#{out}/Payload"
-      cp -R "#{root}/build/ios/iphoneos/Runner.app" "#{out}/Payload/"
+      cp -R "#{root}/build/ios/iphoneos/Lichess.app" "#{out}/Payload/"
       cd "#{out}"
       zip -qry lichess-test.ipa Payload
       rm -rf Payload
