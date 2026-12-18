@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/analysis/common_analysis_prefs.dart';
 import 'package:lichess_mobile/src/model/analysis/common_analysis_state.dart';
-import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/eval.dart';
 import 'package:lichess_mobile/src/model/engine/engine_utils.dart';
 import 'package:lichess_mobile/src/model/engine/evaluation_preferences.dart';
@@ -252,10 +251,11 @@ abstract class AnalysisBoardState<
             if (position.board.kingOf(side) case final king?)
               BoardGlyph.stalemate.shape(context, king),
     };
+    final castleDestination = sanMove != null && sanMove.isCastles && position != null
+        ? position.board.kingOf(position.turn.opposite)
+        : null;
     final boardAnnotations = sanMove != null && annotation != null
-        ? (sanMove.isCastles && altCastles.containsKey(sanMove.move.uci)
-              ? {Move.parse(altCastles[sanMove.move.uci]!)!.to: annotation}
-              : {sanMove.move.to: annotation})
+        ? {castleDestination ?? sanMove.move.to: annotation}
         : const <Square, Annotation>{};
 
     // The controller is normally created in initState. If it is somehow absent,

@@ -41,6 +41,11 @@ sealed class const EvalWork._() with _$EvalWork {
   /// The position to evaluate.
   Position get position => steps.lastOrNull?.position ?? initialPosition;
 
+  IList<UCIMove> get uciMoves => IList([
+    for (final (i, step) in steps.indexed)
+      (i == 0 ? initialPosition : steps[i - 1].position).normalizeMove(step.sanMove.move).uci,
+  ]);
+
   /// Cached eval for the work position.
   ClientEval? get evalCache => steps.lastOrNull?.eval;
 }

@@ -576,7 +576,7 @@ class PositionEvaluator(
     final threatMode = work.threatMode;
     return SearchRequest(
       initialPosition: work.initialPosition,
-      moves: IList(work.steps.map((step) => step.sanMove.normalizeUci(work.variant))),
+      moves: work.uciMoves,
       variant: work.variant,
       limit: SearchLimit.movetime(work.searchTime),
       fenOverride: threatMode ? threatModePosition(work.position).fen : null,
