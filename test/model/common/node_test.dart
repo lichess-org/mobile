@@ -584,12 +584,12 @@ void main() {
         final move = Move.parse(alt1);
         expect(move, isNotNull);
 
-        final newMove = root.normalizeMove(root.position, move!);
+        final previousUciPath = root.mainlinePath.penultimate;
+        final newMove = root.nodeAt(previousUciPath).position.normalizeMove(move!);
         expect(newMove, isNotNull);
         expect(newMove, Move.parse(alt2));
         expect(root.mainline.last.sanMove.move, newMove);
 
-        final previousUciPath = root.mainlinePath.penultimate;
         final (newPath, isNewNode) = root.addMoveAt(previousUciPath, move);
         expect(newPath, initialPath);
         expect(isNewNode, isFalse);
@@ -619,6 +619,15 @@ void main() {
           'e8a8',
         );
       });
+
+      test('Chess960 uses the queenside rook on b8', () {
+        makeTestAltCastlingMove(
+          '[Variant "Chess960"]\n[FEN "1r2k2r/8/8/8/8/8/8/4K3 b kq - 0 1"]\n\n1... O-O-O',
+          'e8c8',
+          'e8b8',
+        );
+      });
+
       test('only convert king moves in altCastlingMove', () {
         const pgn = '1. e4 e5 2. Bc4 Qh4 3. Nf3 Qxh2 4. Ke2 Qxh1 5. Qe1 Qh5 6. Qh1';
         final root = Root.fromPgnGame(PgnGame.parsePgn(pgn));

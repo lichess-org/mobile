@@ -421,10 +421,12 @@ class OfflineComputerGameController() extends Notifier<OfflineComputerGameState>
     }
 
     final playerSide = state.game.playerSide;
-    final normalizedMoveUci = sanMove.isCastles ? normalizeUci(move.uci) : move.uci;
-    final matchingPv = preMoveEval.pvs.firstWhereOrNull(
-      (pv) => pv.moves.isNotEmpty && pv.moves.first == normalizedMoveUci,
-    );
+    final playedMove = positionBefore.normalizeMove(sanMove.move);
+    final matchingPv = preMoveEval.pvs.firstWhereOrNull((pv) {
+      if (pv.moves.isEmpty) return false;
+      final candidate = Move.parse(pv.moves.first);
+      return candidate != null && positionBefore.normalizeMove(candidate) == playedMove;
+    });
 
     // Makes or updates the comment verdict to goodMove if the move is a known book move.
     // The server will reject us unless we are logged in. Only ask then.
@@ -547,10 +549,11 @@ class OfflineComputerGameController() extends Notifier<OfflineComputerGameState>
     final winningChancesBefore = preMoveEval.winningChances(playerSide);
     final shift = winningChancesBefore - winningChancesAfter;
 
-    final bestPv = preMoveEval.pvs.first;
-    final bestMove = bestPv.moves.isNotEmpty ? Move.parse(bestPv.moves.first) : null;
+    final bestMove = preMoveEval.bestMove;
+    final positionBeforeMove = preMoveEval.position;
+    final playedMove = positionBeforeMove.normalizeMove(sanMove.move);
     final playedMoveIsBest =
-        bestMove != null && bestMove.uci == sanMove.normalizeUci(state.game.meta.variant);
+        bestMove != null && positionBeforeMove.normalizeMove(bestMove) == playedMove;
 
     final isGoodMove = shift < kGoodMoveThreshold;
 
@@ -559,9 +562,11 @@ class OfflineComputerGameController() extends Notifier<OfflineComputerGameState>
     if (isGoodMove && preMoveEval.pvs.length > 1) {
       for (final pv in preMoveEval.pvs.skip(1)) {
         if (pv.moves.isEmpty) continue;
+        final candidate = Move.parse(pv.moves.first);
+        if (candidate == null) continue;
         if (winningChancesBefore - pv.winningChances(playerSide) < kGoodMoveThreshold &&
-            pv.moves.first != sanMove.normalizeUci(state.game.meta.variant)) {
-          alternativeGoodMove = Move.parse(pv.moves.first);
+            positionBeforeMove.normalizeMove(candidate) != playedMove) {
+          alternativeGoodMove = candidate;
           break;
         }
       }
@@ -573,8 +578,6 @@ class OfflineComputerGameController() extends Notifier<OfflineComputerGameState>
       winningChancesBefore: winningChancesBefore,
       winningChancesAfter: winningChancesAfter,
     );
-
-    final positionBeforeMove = state.game.stepAt(state.stepCursor - 1).position;
 
     SanMove? bestMoveSan;
     if (!playedMoveIsBest && bestMove != null) {
@@ -611,9 +614,12 @@ class OfflineComputerGameController() extends Notifier<OfflineComputerGameState>
     if (state.currentPosition != fromPosition) return;
     final currentComment = state.game.steps[stepCursor].computerAnalysis?.practiceComment;
     if (currentComment?.isBookMove == true) return;
-    final isBookMove = masterEntry.moves.any(
-      (m) => m.uci == sanMove.normalizeUci(state.game.meta.variant) && m.games > 1,
-    );
+    final playedMove = positionBefore.normalizeMove(sanMove.move);
+    final isBookMove = masterEntry.moves.any((m) {
+      if (m.games <= 1) return false;
+      final candidate = Move.parse(m.uci);
+      return candidate != null && positionBefore.normalizeMove(candidate) == playedMove;
+    });
     if (!isBookMove) return;
     if (currentComment != null) {
       final updatedComment = currentComment.copyWith(
@@ -655,9 +661,13 @@ class OfflineComputerGameController() extends Notifier<OfflineComputerGameState>
 
     try {
       final variant = state.game.meta.variant;
+      final steps = state.game.steps;
       final uciMove = await _opponent.findMove(
         initialPosition: state.game.initialPosition,
-        moves: state.game.steps.skip(1).map((s) => s.sanMove!.normalizeUci(variant)).toIList(),
+        moves: IList([
+          for (int i = 1; i < steps.length; i++)
+            steps[i - 1].position.normalizeMove(steps[i].sanMove!.move).uci,
+        ]),
         variant: variant,
         sharesEngineWithEvaluator: _sharesOneEngine,
         // The same game the hints beside it are computed for, so the two roles share the table

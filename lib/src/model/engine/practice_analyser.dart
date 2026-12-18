@@ -358,9 +358,7 @@ class PracticeAnalyser({
     if (socketClient == null) return null;
 
     try {
-      final uciPath = UciPath.fromUciMoves(
-        work.steps.map((s) => s.sanMove.normalizeUci(work.variant)),
-      );
+      final uciPath = UciPath.fromUciMoves(work.uciMoves);
 
       _logger.fine(
         'Requesting cloud eval for ply ${work.position.ply} and fen ${work.position.fen}',
