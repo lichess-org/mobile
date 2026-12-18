@@ -7,6 +7,7 @@ const _defaultValueFontSize = 18.0;
 
 class const StatCard(
   final String stat, {
+  final Widget? title,
   final Widget? child,
   final String? value,
   final EdgeInsets? contentPadding,
@@ -34,11 +35,12 @@ class const StatCard(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            FittedBox(
-              alignment: Alignment.center,
-              fit: BoxFit.scaleDown,
-              child: Text(stat, style: defaultStatStyle, textAlign: TextAlign.center),
-            ),
+            title ??
+                FittedBox(
+                  alignment: Alignment.center,
+                  fit: BoxFit.scaleDown,
+                  child: Text(stat, style: defaultStatStyle, textAlign: TextAlign.center),
+                ),
             if (value != null)
               Text(value!, style: defaultValueStyle, textAlign: TextAlign.center)
             else if (child != null)

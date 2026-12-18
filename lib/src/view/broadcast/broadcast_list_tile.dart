@@ -30,6 +30,7 @@ class BroadcastListTile extends StatelessWidget {
           information: (
             format: null,
             timeControl: null,
+            fideTC: null,
             players: null,
             website: null,
             location: null,

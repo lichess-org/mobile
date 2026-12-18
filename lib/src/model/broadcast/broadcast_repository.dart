@@ -174,6 +174,7 @@ BroadcastTournamentData _tournamentDataFromPick(RequiredPick pick) => BroadcastT
   information: (
     format: pick('info', 'format').asStringOrNull(),
     timeControl: pick('info', 'tc').asStringOrNull(),
+    fideTC: pick('info', 'fideTC').letOrNull(_fideTCFromString),
     players: pick('info', 'players').asStringOrNull(),
     location: pick('info', 'location').asStringOrNull(),
     dates: pick('dates').letOrNull(
