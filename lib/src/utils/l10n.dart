@@ -217,6 +217,13 @@ String localeToLocalizedName(Locale locale) => switch (locale) {
   _ => locale.toString(),
 };
 
+String languageName(String code) {
+  final parts = code.split(RegExp('[-_]'));
+  final locale = parts.length > 1 ? Locale(parts.first, parts[1]) : Locale(parts.first);
+  final name = localeToLocalizedName(locale);
+  return name == locale.toString() ? localeToLocalizedName(Locale(locale.languageCode)) : name;
+}
+
 /// Returns the given [locales] sorted alphabetically by their localized
 /// (native) name, following Unicode ordering.
 ///
