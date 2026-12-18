@@ -386,12 +386,12 @@ class const _OverallStatPlayer({
                   .map((tc) {
                     final rating = fideData.ratings.get(tc);
                     final titleColor = textShade(context, 0.7);
+                    final isTournamentTC = tc == tournament.data.information.fideTC;
                     if (rating != null) {
                       return SizedBox(
                         width: statWidth,
                         child: _StatCard(
                           tc.i18nName(context),
-                          value: rating.toString(),
                           title: FittedBox(
                             alignment: Alignment.center,
                             fit: BoxFit.scaleDown,
@@ -403,6 +403,14 @@ class const _OverallStatPlayer({
                                   style: TextStyle(fontSize: 12, color: titleColor),
                                 ),
                               ],
+                            ),
+                          ),
+                          child: Text(
+                            rating.toString(),
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: isTournamentTC ? context.lichessColors.brag : null,
+                              fontWeight: isTournamentTC ? FontWeight.bold : null,
                             ),
                           ),
                         ),
