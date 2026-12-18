@@ -18,17 +18,21 @@ sealed class const Puzzle._() with _$Puzzle {
   factory fromJson(Map<String, dynamic> json) => _$PuzzleFromJson(json);
 
   /// Test user moves against solution.
-  bool testSolution(Iterable<SanMove> sanMoves) {
-    for (var i = 0; i < sanMoves.length; i++) {
-      final sanMove = sanMoves.elementAt(i);
-      final uci = sanMove.move.uci;
-      final solutionUci = puzzle.solution.getOrNull(i);
+  bool testSolution(Position start, Iterable<Branch> moves) {
+    Position position = start;
+    for (final (i, branch) in moves.indexed) {
+      final sanMove = branch.sanMove;
       if (sanMove.isCheckmate) {
         return true;
       }
-      if (uci != solutionUci && (!sanMove.isCastles || altCastles[uci] != solutionUci)) {
+
+      final solutionUci = puzzle.solution.getOrNull(i);
+      final expected = solutionUci == null ? null : Move.parse(solutionUci);
+      if (expected == null ||
+          position.normalizeMove(sanMove.move) != position.normalizeMove(expected)) {
         return false;
       }
+      position = branch.position;
     }
     return true;
   }

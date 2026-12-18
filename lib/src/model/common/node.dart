@@ -234,7 +234,7 @@ abstract class Node({
     bool isUserAdded = false,
   }) {
     final parentNode = nodeAt(path);
-    final normalizedMove = normalizeMove(parentNode.position, move);
+    final normalizedMove = parentNode.position.normalizeMove(move);
 
     final (newPos, newSan) = parentNode.position.makeSan(normalizedMove);
     final willBeMainline =
@@ -254,18 +254,6 @@ abstract class Node({
     if (move == null) return path;
     final (newPath, _) = addMoveAt(path, move, prepend: prepend);
     return newPath != null ? addMovesAt(newPath, moves.skip(1), prepend: prepend) : null;
-  }
-
-  /// Normalizes the move to the king takes rook castling notation if it is an alternate castling move.
-  Move normalizeMove(Position pos, Move move) {
-    final potentialAltCastlingMove =
-        move is NormalMove &&
-        pos.board.roleAt(move.from) == Role.king &&
-        pos.board.roleAt(move.to) != Role.rook;
-    if (!potentialAltCastlingMove) return move;
-    return kingTakesRookCastles[move.uci] != null
-        ? NormalMove.fromUci(kingTakesRookCastles[move.uci]!)
-        : move;
   }
 
   /// Deletes the node at the given path.
