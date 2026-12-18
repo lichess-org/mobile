@@ -5,7 +5,6 @@ import 'package:dartchess/dartchess.dart';
 import 'package:deep_pick/deep_pick.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/src/binding/binding.dart';
@@ -382,11 +381,9 @@ class GameController(final GameFullId gameFullId)
       }
       final (newState, _) = _tryCancelMoveConfirmation(state.requireValue);
       state = AsyncValue.data(newState.copyWith(stepCursor: cursor));
-      final san = state.requireValue.game.stepAt(cursor).sanMove?.san;
-      if (san != null) {
-        _playReplayMoveSound(san);
-        HapticFeedback.lightImpact();
-      }
+      ref
+          .read(moveFeedbackServiceProvider)
+          .selectedMove(newState.game.stepAt(cursor).sanMove, variant: newState.game.meta.variant);
     }
   }
 
@@ -395,10 +392,7 @@ class GameController(final GameFullId gameFullId)
       final curState = state.requireValue;
       if (curState.stepCursor < curState.game.steps.length - 1) {
         state = AsyncValue.data(curState.copyWith(stepCursor: curState.stepCursor + 1));
-        final san = curState.game.stepAt(curState.stepCursor + 1).sanMove?.san;
-        if (san != null) {
-          _playReplayMoveSound(san);
-        }
+        _replayCurrentMove();
       }
     }
   }
@@ -411,10 +405,7 @@ class GameController(final GameFullId gameFullId)
         state = AsyncValue.data(
           newState.copyWith(stepCursor: didCancel ? newState.stepCursor : newState.stepCursor - 1),
         );
-        final san = state.requireValue.game.stepAt(state.requireValue.stepCursor).sanMove?.san;
-        if (san != null) {
-          _playReplayMoveSound(san);
-        }
+        _replayCurrentMove();
       }
     }
   }
@@ -646,34 +637,24 @@ class GameController(final GameFullId gameFullId)
         : Duration.zero;
     final delay = pieceAnimationDuration ~/ 2;
 
+    final variant = state.requireValue.game.meta.variant;
+    void playFeedback() {
+      if (ref.mounted) {
+        ref.read(moveFeedbackServiceProvider).playedMove(sanMove, variant: variant);
+      }
+    }
+
     if (skipAnimationDelay || delay <= Duration.zero) {
-      _moveFeedback(sanMove);
+      playFeedback();
     } else {
-      Timer(delay, () {
-        _moveFeedback(sanMove);
-      });
+      Timer(delay, playFeedback);
     }
   }
 
-  void _moveFeedback(SanMove sanMove) {
-    final isCheck = sanMove.san.contains('+');
-    if (sanMove.san.contains('x')) {
-      ref
-          .read(moveFeedbackServiceProvider)
-          .captureFeedback(state.requireValue.game.meta.variant, check: isCheck);
-    } else {
-      ref.read(moveFeedbackServiceProvider).moveFeedback(check: isCheck);
-    }
-  }
-
-  /// Play the sound when replaying moves
-  void _playReplayMoveSound(String san) {
-    final soundService = ref.read(soundServiceProvider);
-    if (san.contains('x')) {
-      soundService.play(Sound.capture);
-    } else {
-      soundService.play(Sound.move);
-    }
+  void _replayCurrentMove() {
+    final current = state.requireValue;
+    final move = current.game.stepAt(current.stepCursor).sanMove;
+    ref.read(moveFeedbackServiceProvider).replayedMove(move, variant: current.game.meta.variant);
   }
 
   /// Reload game

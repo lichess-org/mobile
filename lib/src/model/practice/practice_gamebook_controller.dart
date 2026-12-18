@@ -111,8 +111,8 @@ class PracticeGamebookController(final PracticeGamebookChapter _chapter)
     final moved = newState.ply > state.ply || newState.wrongMove != null;
     state = newState.copyWith(isHintShown: false, isSolutionShown: false);
     if (moved) {
-      final san = state.wrongMove?.sanMove.san ?? state.mainline[state.ply - 1].sanMove.san;
-      ref.read(moveFeedbackServiceProvider).playedMove(san);
+      final sanMove = state.wrongMove?.sanMove ?? state.mainline[state.ply - 1].sanMove;
+      ref.read(moveFeedbackServiceProvider).playedMove(sanMove);
     }
     _onChange();
   }

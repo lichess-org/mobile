@@ -5,44 +5,40 @@ import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
 import 'package:lichess_mobile/src/service/sound_service.dart';
 
 /// A provider for [MoveFeedbackService].
-final moveFeedbackServiceProvider = Provider<MoveFeedbackService>((Ref ref) {
-  final soundService = ref.watch(soundServiceProvider);
-  return MoveFeedbackService(soundService, ref);
+final moveFeedbackServiceProvider = Provider<MoveFeedbackService>((ref) {
+  return MoveFeedbackService(ref.watch(soundServiceProvider), ref);
 }, name: 'MoveFeedbackServiceProvider');
 
-class MoveFeedbackService(final SoundService _soundService, final Ref _ref) {
-  void moveFeedback({bool check = false}) {
-    _soundService.play(Sound.move);
-
-    if (_ref.read(boardPreferencesProvider).hapticFeedback) {
-      if (check) {
-        HapticFeedback.mediumImpact();
-      } else {
-        HapticFeedback.lightImpact();
-      }
-    }
-  }
-
-  /// The feedback for a standard chess move written as [san]: a capture or a move, with or without
-  /// a check.
-  void playedMove(String san) {
-    final check = san.contains('+') || san.contains('#');
-    if (san.contains('x')) {
-      captureFeedback(Variant.standard, check: check);
+/// Plays move sounds and gives haptic feedback for played and selected moves.
+class MoveFeedbackService(final SoundService _sound, final Ref _ref) {
+  void playedMove(SanMove move, {Variant variant = .standard}) {
+    _moveSound(move, variant);
+    if (!_ref.read(boardPreferencesProvider).hapticFeedback) return;
+    if (move.isCheck || move.isCheckmate) {
+      HapticFeedback.mediumImpact();
     } else {
-      moveFeedback(check: check);
+      HapticFeedback.lightImpact();
     }
   }
 
-  void captureFeedback(Variant variant, {bool check = false}) {
-    _soundService.playCaptureSound(variant);
+  /// Replaying or watching moves gives sound only. The initial position has no move.
+  void replayedMove(SanMove? move, {Variant variant = .standard}) {
+    if (move != null) _moveSound(move, variant);
+  }
 
-    if (_ref.read(boardPreferencesProvider).hapticFeedback) {
-      if (check) {
-        HapticFeedback.mediumImpact();
-      } else {
-        HapticFeedback.lightImpact();
-      }
+  /// Selecting a move gives a light impact when haptic feedback is enabled.
+  void selectedMove(SanMove? move, {required Variant variant}) {
+    if (move == null) return;
+    _moveSound(move, variant);
+    if (!_ref.read(boardPreferencesProvider).hapticFeedback) return;
+    HapticFeedback.lightImpact();
+  }
+
+  void _moveSound(SanMove move, Variant variant) {
+    if (move.isCapture) {
+      _sound.playCaptureSound(variant);
+    } else {
+      _sound.play(.move);
     }
   }
 }
