@@ -199,11 +199,12 @@ class StormController(final StormControllerParams params) extends Notifier<Storm
       case ComboState.noChange:
         newComboCurrent = state.combo.current;
     }
-    final pos = state.position;
+    final (position, san) = state.position.makeSan(move);
+    final sanMove = SanMove(san, move);
     state = state.copyWith(
       firstMovePlayed: isFirstMove || state.firstMovePlayed,
       mode: runStarted ? StormMode.running : state.mode,
-      position: state.position.play(move),
+      position: position,
       moveIndex: state.moveIndex + 1,
       combo: StormCombo(
         current: newComboCurrent,
@@ -212,13 +213,7 @@ class StormController(final StormControllerParams params) extends Notifier<Storm
     );
     Future<void>.delayed(userMove ? Duration.zero : const Duration(milliseconds: 250), () {
       if (!ref.mounted) return;
-      if (pos.board.pieceAt(move.to) != null) {
-        ref
-            .read(moveFeedbackServiceProvider)
-            .captureFeedback(Variant.standard, check: state.position.isCheck);
-      } else {
-        ref.read(moveFeedbackServiceProvider).moveFeedback(check: state.position.isCheck);
-      }
+      ref.read(moveFeedbackServiceProvider).playedMove(sanMove);
     });
   }
 

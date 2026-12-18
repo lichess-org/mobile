@@ -13,7 +13,6 @@ import 'package:lichess_mobile/src/model/game/game_status.dart';
 import 'package:lichess_mobile/src/model/game/material_diff.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
 import 'package:lichess_mobile/src/service/move_feedback.dart';
-import 'package:lichess_mobile/src/service/sound_service.dart';
 import 'package:lichess_mobile/src/styles/icon_extensions.dart';
 import 'package:lichess_mobile/src/utils/chessboard.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
@@ -313,7 +312,7 @@ class _BodyState() extends ConsumerState<_Body> {
       setState(() {
         stepCursor = stepCursor - 1;
       });
-      _playReplayMoveSound();
+      _replayCurrentMove();
     }
   }
 
@@ -322,7 +321,7 @@ class _BodyState() extends ConsumerState<_Body> {
       setState(() {
         stepCursor = stepCursor + 1;
       });
-      _playReplayMoveSound();
+      _replayCurrentMove();
     }
   }
 
@@ -341,7 +340,7 @@ class _BodyState() extends ConsumerState<_Body> {
       stepCursor = stepCursor + 1;
     });
 
-    _moveFeedback(sanMove);
+    ref.read(moveFeedbackServiceProvider).playedMove(sanMove, variant: game.variant);
   }
 
   Future<void> confirmMove() async {
@@ -382,24 +381,9 @@ class _BodyState() extends ConsumerState<_Body> {
     return null;
   }
 
-  void _playReplayMoveSound() {
-    final san = game.stepAt(stepCursor).sanMove?.san;
-    if (san != null) {
-      final soundService = ref.read(soundServiceProvider);
-      if (san.contains('x')) {
-        soundService.play(Sound.capture);
-      } else {
-        soundService.play(Sound.move);
-      }
-    }
-  }
-
-  void _moveFeedback(SanMove sanMove) {
-    final isCheck = sanMove.san.contains('+');
-    if (sanMove.san.contains('x')) {
-      ref.read(moveFeedbackServiceProvider).captureFeedback(game.variant, check: isCheck);
-    } else {
-      ref.read(moveFeedbackServiceProvider).moveFeedback(check: isCheck);
-    }
+  void _replayCurrentMove() {
+    ref
+        .read(moveFeedbackServiceProvider)
+        .replayedMove(game.stepAt(stepCursor).sanMove, variant: game.variant);
   }
 }

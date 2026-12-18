@@ -272,12 +272,10 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
 
     state = state.copyWith(result: result, resultSent: true);
 
-    final soundService = ref.read(soundServiceProvider);
-
     if (initialContext.isPuzzleStreak == true) {
       // one fail and streak is over
       if (result == PuzzleResult.lose) {
-        soundService.play(Sound.error);
+        ref.read(soundServiceProvider).play(.error);
         await Future<void>.delayed(const Duration(milliseconds: 500));
         _setPath(state.currentPath.penultimate);
         _mergeSolution();
@@ -359,24 +357,10 @@ class PuzzleController(final PuzzleContext initialContext) extends Notifier<Puzz
   void _setPath(UciPath path, {bool isNavigating = false, bool firstMove = false}) {
     final newNode = _gameTree.branchAt(path).view;
     final sanMove = newNode.sanMove;
-    if (!isNavigating) {
-      final isForward = path.size > state.currentPath.size;
-      if (isForward) {
-        final isCheck = sanMove.isCheck;
-        if (sanMove.isCapture) {
-          ref.read(moveFeedbackServiceProvider).captureFeedback(Variant.standard, check: isCheck);
-        } else {
-          ref.read(moveFeedbackServiceProvider).moveFeedback(check: isCheck);
-        }
-      }
-    } else {
-      // when isNavigating moves fast we don't want haptic feedback
-      final soundService = ref.read(soundServiceProvider);
-      if (sanMove.isCapture) {
-        soundService.play(Sound.capture);
-      } else {
-        soundService.play(Sound.move);
-      }
+    if (isNavigating) {
+      ref.read(moveFeedbackServiceProvider).replayedMove(sanMove);
+    } else if (path.size > state.currentPath.size) {
+      ref.read(moveFeedbackServiceProvider).playedMove(sanMove);
     }
     state = state.copyWith(
       mode: firstMove ? PuzzleMode.play : state.mode,

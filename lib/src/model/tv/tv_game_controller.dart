@@ -19,7 +19,7 @@ import 'package:lichess_mobile/src/model/tv/tv_channel.dart';
 import 'package:lichess_mobile/src/model/tv/tv_controller.dart';
 import 'package:lichess_mobile/src/model/tv/tv_socket_events.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
-import 'package:lichess_mobile/src/service/sound_service.dart';
+import 'package:lichess_mobile/src/service/move_feedback.dart';
 
 part 'tv_game_controller.freezed.dart';
 
@@ -81,8 +81,6 @@ class TvGameController(final TvGameControllerParams params)
     if (buildRef.mounted) _reconnectIfEventsWereMissed(fullVersion);
     return newState;
   }
-
-  SoundService get _soundService => ref.read(soundServiceProvider);
 
   @override
   Future<void> onFocusRegained() async {
@@ -178,10 +176,7 @@ class TvGameController(final TvGameControllerParams params)
       final curState = state.requireValue;
       if (curState.stepCursor < curState.game.steps.length - 1) {
         state = AsyncValue.data(curState.copyWith(stepCursor: curState.stepCursor + 1));
-        final san = curState.game.stepAt(curState.stepCursor + 1).sanMove?.san;
-        if (san != null) {
-          _playReplayMoveSound(san);
-        }
+        _replayCurrentMove();
       }
     }
   }
@@ -191,10 +186,7 @@ class TvGameController(final TvGameControllerParams params)
       final curState = state.requireValue;
       if (curState.stepCursor > 0) {
         state = AsyncValue.data(curState.copyWith(stepCursor: curState.stepCursor - 1));
-        final san = curState.game.stepAt(curState.stepCursor - 1).sanMove?.san;
-        if (san != null) {
-          _playReplayMoveSound(san);
-        }
+        _replayCurrentMove();
       }
     }
   }
@@ -208,13 +200,10 @@ class TvGameController(final TvGameControllerParams params)
     }
   }
 
-  void _playReplayMoveSound(String san) {
-    final soundService = ref.read(soundServiceProvider);
-    if (san.contains('x')) {
-      soundService.play(Sound.capture);
-    } else {
-      soundService.play(Sound.move);
-    }
+  void _replayCurrentMove() {
+    final current = state.requireValue;
+    final move = current.game.stepAt(current.stepCursor).sanMove;
+    ref.read(moveFeedbackServiceProvider).replayedMove(move, variant: current.game.meta.variant);
   }
 
   @protected
@@ -347,11 +336,9 @@ class TvGameController(final TvGameControllerParams params)
         if (!curState.isReplaying) {
           newState = newState.copyWith(stepCursor: newState.stepCursor + 1);
 
-          if (data.san.contains('x')) {
-            _soundService.play(Sound.capture);
-          } else {
-            _soundService.play(Sound.move);
-          }
+          ref
+              .read(moveFeedbackServiceProvider)
+              .replayedMove(sanMove, variant: curState.game.meta.variant);
         }
 
         state = AsyncData(newState);

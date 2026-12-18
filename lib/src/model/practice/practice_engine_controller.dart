@@ -201,11 +201,12 @@ class PracticeEngineController(final PracticeEngineChapter _chapter)
   /// Adds [move] to the moves played.
   void _play(Move move) {
     final (position, san) = state.position.makeSan(move);
+    final sanMove = SanMove(san, move);
     state = state.copyWith(
-      steps: state.steps.add(Step(position: position, sanMove: SanMove(san, move))),
+      steps: state.steps.add(Step(position: position, sanMove: sanMove)),
       hint: null,
     );
-    ref.read(moveFeedbackServiceProvider).playedMove(san);
+    ref.read(moveFeedbackServiceProvider).playedMove(sanMove);
   }
 
   /// Judges the chapter as it stands, and ends it when that is decided.
