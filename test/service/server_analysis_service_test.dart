@@ -47,7 +47,7 @@ void main() {
 
       expect(service.currentAnalysis.value, _source);
     });
-    test('keeps listening past the old one minute timeout', () {
+    test('keeps listening for ten minutes, then stops if analysis is incomplete', () {
       fakeAsync((async) {
         late ServerAnalysisService service;
         _makeService(200, '').then((s) {
@@ -57,9 +57,12 @@ void main() {
         async.flushMicrotasks();
         expect(service.currentAnalysis.value, _source);
 
-        async.elapse(const Duration(minutes: 2));
-
+        async.elapse(const Duration(minutes: 9, seconds: 59));
         expect(service.currentAnalysis.value, _source);
+
+        async.elapse(const Duration(seconds: 1));
+        async.flushMicrotasks();
+        expect(service.currentAnalysis.value, isNull);
       });
     });
 
