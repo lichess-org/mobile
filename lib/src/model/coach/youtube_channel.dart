@@ -18,7 +18,7 @@ final youtubeChannelInfoProvider = FutureProvider.autoDispose
       final uri = Uri.tryParse(params.url);
       if (uri == null || !_isAllowedYoutubeUri(uri)) return null;
 
-      final client = ref.read(defaultClientProvider);
+      final client = ref.read(sessionlessClientProvider);
       try {
         final request =
             Request(

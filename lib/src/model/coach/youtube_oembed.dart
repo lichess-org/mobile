@@ -11,7 +11,7 @@ final youtubeVideoTitleProvider = FutureProvider.autoDispose.family<String?, Str
   ref,
   url,
 ) async {
-  final client = ref.read(defaultClientProvider);
+  final client = ref.read(sessionlessClientProvider);
   try {
     final response = await client.get(
       Uri.https('www.youtube.com', '/oembed', {'url': url, 'format': 'json'}),
