@@ -628,7 +628,13 @@ class GameController(final GameFullId gameFullId)
       '${thinkTime?.inMilliseconds} ms, premove: $isPremove, clock was running: $wasRunning, '
       'with lag: $withLag)',
     );
-    _socketClient.send(topic, payload, ackable: true, withLag: withLag);
+    _socketClient.send(
+      topic,
+      payload,
+      ackable: true,
+      retryKey: gameFullId.gameId.value,
+      withLag: withLag,
+    );
 
     // A move sent before the event of the previous one came back replaces its timer: left running,
     // that one would reload the game 10 s later for nothing.

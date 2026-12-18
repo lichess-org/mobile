@@ -1356,6 +1356,52 @@ void main() {
       }, variant: kPlatformVariant);
     });
 
+    testWidgets('replacing a move after reconnect stops retries of the original move', (
+      tester,
+    ) async {
+      final socketFactory = ListenableFakeWebSocketChannelFactory(
+        createDefaultFakeWebSocketChannel,
+      );
+      await createTestGame(tester, pgn: 'e4 e5', socketFactory: socketFactory);
+      final sent = <String>[];
+      final subscription = socketFactory.outgoingMessages(testGameSocketUri).listen((raw) {
+        final message = jsonDecode(raw as String) as Map<String, dynamic>;
+        if (message['t'] == 'move') {
+          final data = message['d'] as Map<String, dynamic>;
+          sent.add(data['u'] as String);
+        }
+      });
+      addTearDown(subscription.cancel);
+
+      await playMove(tester, 'g1', 'f3');
+      // The connection drops before Nf3 reaches the server. The board rolls back on reconnect.
+      final container = ProviderScope.containerOf(tester.element(find.byType(GameScreen)));
+      await container.read(socketPoolProvider).currentClient.connect();
+      sendServerSocketMessages(testGameSocketUri, [
+        makeFullEvent(
+          testGameFullId.gameId,
+          'e4 e5',
+          whiteUserName: 'Peter',
+          blackUserName: 'Steven',
+          youAre: .white,
+        ),
+      ]);
+      await tester.pump();
+      expect(boardHasPiece(tester, Square.g1, Piece.whiteKnight), isTrue);
+
+      await playMove(tester, 'd2', 'd4');
+      sendServerSocketMessages(testGameSocketUri, [
+        '{"t":"ack","d":2}',
+        '{"t":"move","v":1,"d":{"ply":3,"uci":"d2d4","san":"d4"}}',
+        '{"t":"move","v":2,"d":{"ply":4,"uci":"e5d4","san":"exd4"}}',
+      ]);
+      await tester.pump();
+      expect(boardHasPiece(tester, Square.d4, Piece.blackPawn), isTrue);
+      // Nf3 would be legal again now.
+      await tester.pump(const Duration(seconds: 3));
+      expect(sent, ['g1f3', 'd2d4']);
+    }, variant: kPlatformVariant);
+
     testWidgets('takeback', (WidgetTester tester) async {
       await createTestGame(
         tester,
