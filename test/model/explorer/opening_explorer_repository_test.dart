@@ -1,12 +1,19 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
+import 'package:lichess_mobile/src/model/auth/bearer.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
+import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/common/speed.dart';
 import 'package:lichess_mobile/src/model/explorer/opening_explorer.dart';
 import 'package:lichess_mobile/src/model/explorer/opening_explorer_repository.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
+import 'package:lichess_mobile/src/network/http.dart';
 
+import '../../network/fake_http_client_factory.dart';
 import '../../test_container.dart';
 import '../../test_helpers.dart';
 
@@ -165,46 +172,14 @@ void main() {
 
   group('OpeningExplorerRepository.getPlayerDatabase', () {
     test('parse json', () async {
-      const response = '''
-{
-  "white": 1713,
-  "draws": 119,
-  "black": 1459,
-  "moves": [
-    {
-      "uci": "e2e4",
-      "san": "e4",
-      "averageOpponentRating": 1767,
-      "performance": 1796,
-      "white": 1691,
-      "draws": 116,
-      "black": 1432,
-      "game": null
-    }
-  ],
-  "recentGames": [
-    {
-      "uci": "e2e4",
-      "id": "RVb19S9O",
-      "winner": "white",
-      "speed": "bullet",
-      "mode": "rated",
-      "black": {
-        "name": "foo",
-        "rating": 1869
-      },
-      "white": {
-        "name": "baz",
-        "rating": 1912
-      },
-      "year": 2023,
-      "month": "2023-08"
-    }
-  ],
-  "opening": null,
-  "queuePosition": 0
-}
-      ''';
+      const response =
+          '{"white":1713,"draws":119,"black":1459,'
+          '"moves":[{"uci":"e2e4","san":"e4","averageOpponentRating":1767,'
+          '"performance":1796,"white":1691,"draws":116,"black":1432,"game":null}],'
+          '"recentGames":[{"uci":"e2e4","id":"RVb19S9O","winner":"white",'
+          '"speed":"bullet","mode":"rated","black":{"name":"foo","rating":1869},'
+          '"white":{"name":"baz","rating":1912},"year":2023,"month":"2023-08"}],'
+          '"opening":null,"queuePosition":0}\n';
 
       final mockClient = MockClient((request) {
         if (request.url.path == '/player') {
@@ -232,6 +207,59 @@ void main() {
         expect(result.moves.length, 1);
         expect(result.recentGames, isNotNull);
         expect(result.recentGames!.length, 1);
+      }
+    });
+  });
+
+  group('OpeningExplorerRepository session', () {
+    const emptyEntry = '{"white": 0, "draws": 0, "black": 0, "moves": [], "opening": null}';
+
+    test('is sent to the lichess and player databases, but not to masters', () async {
+      final requests = <String, http.BaseRequest>{};
+      final container = await makeContainer(
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(
+              () => MockClient((request) {
+                requests[request.url.path] = request;
+                return mockResponse(emptyEntry, 200);
+              }),
+            );
+          }),
+        },
+        authUser: const AuthUser(
+          token: 'test-token',
+          user: LightUser(id: UserId('test-user-id'), name: 'test-username'),
+        ),
+      );
+      final repo = container.read(openingExplorerRepositoryProvider);
+
+      await repo.getMasterDatabase('fen');
+      await repo.getLichessDatabase(
+        'fen',
+        variant: Variant.standard,
+        speeds: const ISetConst({Speed.rapid}),
+        ratings: const ISetConst({1000}),
+      );
+      final playerEntries = await repo.getPlayerDatabase(
+        'fen',
+        variant: Variant.standard,
+        usernameOrId: 'baz',
+        color: Side.white,
+        speeds: const ISetConst({Speed.rapid}),
+        gameModes: const ISetConst({GameMode.rated}),
+      );
+      await playerEntries.drain<void>();
+
+      final masters = requests['/masters']!.headers;
+      expect(masters.containsKey('Authorization'), isFalse);
+      expect(masters['User-Agent'], 'Lichess Mobile/0.0.0');
+      for (final path in ['/lichess', '/player']) {
+        expect(
+          requests[path]!.headers['Authorization'],
+          'Bearer ${signBearerToken('test-token')}',
+          reason: path,
+        );
       }
     });
   });

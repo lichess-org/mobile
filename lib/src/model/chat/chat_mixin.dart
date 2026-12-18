@@ -98,6 +98,24 @@ mixin ChatMixin<T extends ChatMixinState> on AnyNotifier<AsyncValue<T>, T> {
     );
   }
 
+  /// The chat of [data], the server's copy fetched again, in place of the current one.
+  ///
+  /// Unlike [initChat] it does not wait for anything, so it can go in the same state update as the
+  /// data it comes with: a message arriving in between would be lost. The messages that are new
+  /// since the current chat count as unread, except the user's own.
+  @protected
+  ChatState? refreshedChat(ChatData? data) {
+    final current = state.value?.chatState;
+    if (data == null) return current;
+    final messages = _selectMessages(data.lines);
+    if (current == null) return ChatState(messages: messages, unreadMessages: 0);
+    final newMessages = messages
+        .skip(current.messages.length)
+        .where((message) => !_isOwnMessage(message))
+        .length;
+    return ChatState(messages: messages, unreadMessages: current.unreadMessages + newMessages);
+  }
+
   /// Writes [newState] back into the notifier's state.
   void updateChatState(ChatState newState);
 

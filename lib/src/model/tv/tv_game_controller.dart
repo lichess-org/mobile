@@ -44,8 +44,10 @@ class TvGameController(final TvGameControllerParams params)
     extends AsyncNotifier<TvGameState>
     with ChatMixin<TvGameState> {
   StreamSubscription<SocketEvent>? _socketSubscription;
+  SocketClient? _socketClient;
 
   VoidCallback? _onReload;
+  Timer? _moveOnTimer;
 
   bool get _chatEnabled => params.source.channel == null;
 
@@ -62,22 +64,37 @@ class TvGameController(final TvGameControllerParams params)
   bool get chatIsPublic => true;
 
   @override
-  Future<TvGameState> build() {
+  Future<TvGameState> build() async {
     _onReload = ref.invalidateSelf;
 
     ref.onDispose(() {
       _socketSubscription?.cancel();
+      _moveOnTimer?.cancel();
       _onReload = null;
     });
 
-    return _connectWebsocket();
+    // [ref] is the notifier's current one: after a rebuild it belongs to the build that replaced
+    // this one, which [onFocusRegained] starts while this one is still waiting.
+    final buildRef = ref;
+    final (newState, fullVersion) = await _connectWebsocket();
+    // A build that was replaced has its result ignored, and the socket is no longer its own.
+    if (buildRef.mounted) _reconnectIfEventsWereMissed(fullVersion);
+    return newState;
   }
 
   SoundService get _soundService => ref.read(soundServiceProvider);
 
   @override
   Future<void> onFocusRegained() async {
-    state = AsyncValue.data(await _connectWebsocket());
+    // No state to update: the first build or a reload is still running, waiting on the subscription
+    // that [onForegroundLost] cancelled, or the build failed. Building again starts from a new
+    // connection, and drops the result of a build that was further along, now older than the game.
+    if (!state.hasValue || state.isLoading) {
+      ref.invalidateSelf();
+      return;
+    }
+    // The full event sent on reconnecting updates the state, through [handleSocketEvent].
+    await _connectWebsocket();
   }
 
   @override
@@ -85,7 +102,9 @@ class TvGameController(final TvGameControllerParams params)
     _socketSubscription?.cancel();
   }
 
-  Future<TvGameState> _connectWebsocket() async {
+  /// Connects to the game's socket, and builds a state from the first `full` event, along with the
+  /// socket version of that event.
+  Future<(TvGameState, int)> _connectWebsocket() async {
     final socketClient = ref
         .read(socketPoolProvider)
         .open(
@@ -107,6 +126,7 @@ class TvGameController(final TvGameControllerParams params)
     // connect), keeping the client alive and reconnecting in the background forever.
     final fullEventCompleter = Completer<SocketEvent>();
     _socketSubscription?.cancel();
+    _socketClient = socketClient;
     _socketSubscription = socketClient.stream.listen((event) {
       handleSocketEvent(event);
       if (event.topic == 'full' && !fullEventCompleter.isCompleted) {
@@ -116,14 +136,29 @@ class TvGameController(final TvGameControllerParams params)
 
     final rawFullEvent = await fullEventCompleter.future;
     final fullEvent = GameFullEvent.fromJson(rawFullEvent.data as Map<String, dynamic>);
-    socketClient.version = fullEvent.socketEventVersion;
 
-    return TvGameState(
-      game: fullEvent.game,
-      stepCursor: fullEvent.game.steps.length - 1,
-      orientation: params.orientation,
-      chatState: _chatEnabled ? await initChat(fullEvent.game.chat) : null,
+    return (
+      TvGameState(
+        game: fullEvent.game,
+        stepCursor: fullEvent.game.steps.length - 1,
+        orientation: params.orientation,
+        chatState: _chatEnabled ? await initChat(fullEvent.game.chat) : null,
+      ),
+      fullEvent.socketEventVersion,
     );
+  }
+
+  /// Reconnects if the socket went past [fullVersion] while the first state was being built.
+  ///
+  /// The socket takes the version of the `full` event as soon as it gets it, and the events right
+  /// behind it went by while there was no state to apply them to. On reconnecting, the server sends
+  /// the game as it is now, which [handleSocketEvent] applies to the state.
+  void _reconnectIfEventsWereMissed(int fullVersion) {
+    final socketClient = _socketClient;
+    if (socketClient == null || socketClient.isDisposed || socketClient.version == fullVersion) {
+      return;
+    }
+    socketClient.connect();
   }
 
   bool canGoBack() => state.mapOrNull(data: (d) => d.value.stepCursor > 0) ?? false;
@@ -197,6 +232,29 @@ class TvGameController(final TvGameControllerParams params)
     }
   }
 
+  /// Looks up the next game of the channel or user, after the watched game ended while the socket
+  /// was down.
+  ///
+  /// Right after a game ends, the lookup may still return it: it is tried again, 3 s apart, until
+  /// the TV moves on (which disposes this controller) or a few attempts have been made.
+  void _moveOnFromFinishedGame([int attempt = 1]) {
+    if (!ref.mounted) return;
+    unawaited(
+      ref
+          .read(tvControllerProvider(params.source).notifier)
+          .resolveCurrentGame()
+          .catchError((_) {})
+          .whenComplete(() {
+            if (!ref.mounted || attempt >= 5) return;
+            _moveOnTimer?.cancel();
+            _moveOnTimer = Timer(
+              const Duration(seconds: 3),
+              () => _moveOnFromFinishedGame(attempt + 1),
+            );
+          }),
+    );
+  }
+
   @protected
   @override
   void handleSocketEvent(SocketEvent event) {
@@ -216,6 +274,29 @@ class TvGameController(final TvGameControllerParams params)
     }
 
     switch (event.topic) {
+      // Sent again each time the socket reconnects, with the game as it is now: whatever happened
+      // while the socket was down only reaches the board through it.
+      // While loading, [build] or [onFocusRegained] builds the state from the full event itself.
+      case 'full' when !state.isLoading:
+        final fullEvent = GameFullEvent.fromJson(event.data as Map<String, dynamic>);
+        final curState = state.requireValue;
+        final newGame = fullEvent.game;
+        state = AsyncData(
+          curState.copyWith(
+            game: newGame,
+            chatState: _chatEnabled ? refreshedChat(fullEvent.game.chat) : curState.chatState,
+            stepCursor: curState.isReplaying
+                ? curState.stepCursor.clamp(0, newGame.steps.length - 1)
+                : newGame.steps.length - 1,
+          ),
+        );
+        // The game ended while the socket was down, and with it went the `tvSelect` that moved the
+        // channel, or the user, on to the next game.
+        if (newGame.finished &&
+            !curState.game.finished &&
+            (params.source.channel != null || params.source.userId != null)) {
+          _moveOnFromFinishedGame();
+        }
       case 'reload':
         if (event.data is Map<String, dynamic>) {
           final data = event.data as Map<String, dynamic>;

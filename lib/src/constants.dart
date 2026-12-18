@@ -3,9 +3,16 @@ import 'package:material_ui/material_ui.dart';
 
 const kLichessHost = String.fromEnvironment('LICHESS_HOST', defaultValue: 'lichess.dev');
 
+/// The websocket host used when the server could not tell which ones to use, or the one set with
+/// `--dart-define=LICHESS_WS_HOST`, which overrides the hosts given by the server.
+///
+/// Defaults to the socket host of lichess.org and lichess.dev, and to [kLichessHost] itself for
+/// any other server, such as a local one, which serves its websockets on the same host.
 const kLichessWSHost = String.fromEnvironment(
   'LICHESS_WS_HOST',
-  defaultValue: 'socket.lichess.dev',
+  defaultValue: kLichessHost == 'lichess.org' || kLichessHost == 'lichess.dev'
+      ? 'socket.$kLichessHost'
+      : kLichessHost,
 );
 
 const kLichessWSSecret = String.fromEnvironment(
@@ -26,6 +33,11 @@ const kLichessOpeningExplorerHost = String.fromEnvironment(
 const kLichessTablebaseHost = String.fromEnvironment(
   'LICHESS_TABLEBASE_HOST',
   defaultValue: 'tablebase.lichess.org',
+);
+
+const kLichessExternalEngineEndpoint = String.fromEnvironment(
+  'LICHESS_EXTERNAL_ENGINE_ENDPOINT',
+  defaultValue: 'https://engine.lichess.ovh',
 );
 
 const kLichessCustomUriSchemeName = 'org.lichess.mobile';

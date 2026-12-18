@@ -1003,6 +1003,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Unduh semua ronde';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Atur ulang ronde ini';
 
   @override
@@ -1262,6 +1268,9 @@ class AppLocalizationsId extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2462,9 +2471,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Konfirmasi langkah';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Dapat dimatikan selama permainan pada menu papan';
@@ -4459,6 +4465,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get orUploadPgnFile => 'Atau muat berkas PGN';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Lanjutkan dari sini';
 
   @override
@@ -5202,7 +5211,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get really => 'benar-benar';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Kontribusi';
@@ -5657,6 +5666,12 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pieceSet => 'Susunan buah catur';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Salin dalam website Anda';
@@ -6983,9 +6998,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get studyContributor => 'Kontributor';
-
-  @override
-  String get studyKick => 'Diusir';
 
   @override
   String get studyRemove => 'Remove';

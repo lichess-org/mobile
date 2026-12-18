@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart'
     show
+        AbortableRequest,
         BaseClient,
         BaseRequest,
         BaseResponse,
@@ -19,6 +20,7 @@ import 'package:http/http.dart'
         Client,
         ClientException,
         Request,
+        RequestAbortedException,
         Response,
         StreamedResponse;
 import 'package:http/io_client.dart';
@@ -73,8 +75,8 @@ final _lichessMainHost = lichessUri('/').host;
 
 /// Creates the appropriate http client for the platform.
 ///
-/// Do not use directly, use [defaultClientProvider], [imageClientProvider] or [lichessClientProvider]
-/// instead.
+/// Do not use directly, use [sessionlessClientProvider], [imageClientProvider] or
+/// [lichessClientProvider] instead.
 class const HttpClientFactory({
   final Client Function(Client client, {required bool diskCache})? wrapper,
 }) {
@@ -211,51 +213,51 @@ bool isCachedResponse(BaseResponse response, {DateTime? now}) {
   }
 }
 
-/// The default http client.
+/// The http client for requests that must not carry the user's session.
 ///
-/// This client is used for all requests that don't go to the main lichess server, for
-/// example, requests to lichess CDN, or other APIs.
-/// This client does not set any Authorization header.
+/// It never adds an Authorization header by itself. Use it for external hosts, and for the requests
+/// to the main lichess server that are anonymous or sign themselves with a specific token.
+///
+/// Only the main lichess server gets the full user agent: see [SessionlessClient].
 ///
 /// Only one instance of this client is created and kept alive for the whole app.
-final defaultClientProvider = Provider<DefaultClient>((Ref ref) {
-  final userAgent = makeUserAgent(
-    ref.read(preloadedDataProvider).requireValue.packageInfo,
-    ref.read(preloadedDataProvider).requireValue.deviceInfo,
-    ref.read(preloadedDataProvider).requireValue.sri,
-    null,
+final sessionlessClientProvider = Provider<SessionlessClient>((Ref ref) {
+  final preloadedData = ref.read(preloadedDataProvider).requireValue;
+  final client = SessionlessClient(
+    ref.read(httpClientFactoryProvider)(),
+    packageInfo: preloadedData.packageInfo,
+    deviceInfo: preloadedData.deviceInfo,
+    sri: preloadedData.sri,
   );
-  final client = DefaultClient(ref.read(httpClientFactoryProvider)(), userAgent: userAgent);
   ref.onDispose(() => client.close());
   return client;
-}, name: 'DefaultHttpClientProvider');
+}, name: 'SessionlessHttpClientProvider');
 
 /// The http client used to download images, such as flairs or blog and broadcast images.
 ///
-/// It is the same as [defaultClientProvider], except that it caches the responses on disk, so the
-/// images survive app restarts and are not evicted by other responses. It follows the cache
+/// It is the same as [sessionlessClientProvider], except that it caches the responses on disk, so
+/// the images survive app restarts and are not evicted by other responses. It follows the cache
 /// headers of the responses: the lichess CDN serves its assets with a one year max-age.
 ///
 /// Falls back to an in-memory cache if the cache directory could not be created.
 ///
 /// Only one instance of this client is created and kept alive for the whole app.
-final imageClientProvider = Provider<DefaultClient>((Ref ref) {
+final imageClientProvider = Provider<SessionlessClient>((Ref ref) {
   final preloadedData = ref.read(preloadedDataProvider).requireValue;
-  final userAgent = makeUserAgent(
-    preloadedData.packageInfo,
-    preloadedData.deviceInfo,
-    preloadedData.sri,
-    null,
-  );
-  final client = DefaultClient(
+  final client = SessionlessClient(
     ref.read(httpClientFactoryProvider)(diskCacheDirectory: preloadedData.imageCacheDirectory),
-    userAgent: userAgent,
+    packageInfo: preloadedData.packageInfo,
+    deviceInfo: preloadedData.deviceInfo,
+    sri: preloadedData.sri,
   );
   ref.onDispose(() => client.close());
   return client;
 }, name: 'ImageHttpClientProvider');
 
-/// The http client configured to make requests to the lichess API.
+/// The http client for the lichess API, acting as the signed in user if there is one.
+///
+/// This is the client to use for lichess requests, unless they must not depend on the user's
+/// session: see [sessionlessClientProvider].
 ///
 /// Only one instance of this client is created and kept alive for the whole app.
 final lichessClientProvider = Provider<LichessClient>((Ref ref) {
@@ -514,6 +516,9 @@ class LichessClient(final Client _inner, final Ref _ref) implements Client {
   final BaseDeviceInfo _cachedDeviceInfo = _ref.read(preloadedDataProvider).requireValue.deviceInfo;
   final String _cachedSri = _ref.read(preloadedDataProvider).requireValue.sri;
 
+  /// The id of the signed in account, whose token the requests are signed with.
+  UserId? get signedInUserId => _ref.read(authControllerProvider)?.user.id;
+
   @override
   Future<StreamedResponse> send(BaseRequest request) async {
     final authUser = _ref.read(authControllerProvider);
@@ -553,6 +558,9 @@ class LichessClient(final Client _inner, final Ref _ref) implements Client {
       }
 
       return response;
+    } on RequestAbortedException {
+      _logger.fine('Request to ${request.url} aborted.');
+      rethrow;
     } catch (e, st) {
       _logger.log(quiet ? Level.FINEST : Level.WARNING, 'Request to ${request.url} failed:', e, st);
       rethrow;
@@ -634,10 +642,7 @@ class LichessClient(final Client _inner, final Ref _ref) implements Client {
     Object? body,
     Encoding? encoding,
   ]) async {
-    final request = Request(
-      method,
-      url.host.isNotEmpty ? url : lichessUri(url.path, url.hasQuery ? url.queryParameters : null),
-    );
+    final request = Request(method, _resolveLichessUri(url));
 
     if (headers != null) request.headers.addAll(headers);
     if (encoding != null) request.encoding = encoding;
@@ -657,14 +662,25 @@ class LichessClient(final Client _inner, final Ref _ref) implements Client {
   }
 }
 
-/// Default HTTP client.
+/// HTTP client that does not use the session of the signed in user.
 ///
-/// * Sets the user-agent header with the app version, build number, and device info.
+/// * Sets the user-agent header. The main lichess server gets the app version, the SRI and the device
+/// info. Any other host gets the app version only, because the SRI identifies the installation.
 /// * Logs all requests and responses with status code >= 400.
-class DefaultClient(final Client _inner, {required final String _userAgent}) implements Client {
+class SessionlessClient(
+  final Client _inner, {
+  required PackageInfo packageInfo,
+  required BaseDeviceInfo deviceInfo,
+  required String sri,
+}) implements Client {
+  final String _lichessUserAgent = makeUserAgent(packageInfo, deviceInfo, sri, null);
+  final String _externalUserAgent = 'Lichess Mobile/${packageInfo.version}';
+
   @override
   Future<StreamedResponse> send(BaseRequest request) async {
-    request.headers['User-Agent'] = _userAgent;
+    request.headers['User-Agent'] = request.url.host == _lichessMainHost
+        ? _lichessUserAgent
+        : _externalUserAgent;
 
     final quiet = request.headers.remove(kQuietRequestHeader) != null;
 
@@ -679,6 +695,9 @@ class DefaultClient(final Client _inner, {required final String _userAgent}) imp
       _logIfError(response, quiet: quiet);
 
       return response;
+    } on RequestAbortedException {
+      _logger.fine('Request to ${request.url} aborted.');
+      rethrow;
     } catch (e, st) {
       _logger.log(quiet ? Level.FINEST : Level.WARNING, 'Request to ${request.url} failed:', e, st);
       rethrow;
@@ -809,6 +828,10 @@ void _checkResponseSuccess(Uri url, Response response) {
   throw ServerException(response.statusCode, message, url, jsonError);
 }
 
+/// Resolves a [url] without a host, such as `Uri(path: '/api/account')`, against the lichess server.
+Uri _resolveLichessUri(Uri url) =>
+    url.host.isNotEmpty ? url : lichessUri(url.path, url.hasQuery ? url.queryParameters : null);
+
 extension ClientExtension on Client {
   /// Sends an HTTP POST request with the given headers and body to the given URL and read response body.
   ///
@@ -853,14 +876,19 @@ extension ClientExtension on Client {
   /// returns a Future that completes to the body of the response as a JSON object
   /// mapped to [T].
   ///
+  /// The request is aborted when [abortTrigger] completes, throwing a [RequestAbortedException].
+  ///
   /// Throws a [ServerException] if the response doesn't have a success status code.
   /// Throws a [ClientException] if the response JSON body can't be decoded.
   Future<T> readJson<T>(
     Uri url, {
     Map<String, String>? headers,
     required T Function(Map<String, dynamic>) mapper,
+    Future<void>? abortTrigger,
   }) async {
-    final response = await get(url, headers: headers);
+    final request = AbortableRequest('GET', _resolveLichessUri(url), abortTrigger: abortTrigger);
+    if (headers != null) request.headers.addAll(headers);
+    final response = await Response.fromStream(await send(request));
     _checkResponseSuccess(url, response);
     final json = jsonUtf8Decoder.convert(response.bodyBytes);
     if (json is! Map<String, dynamic>) {
@@ -933,14 +961,17 @@ extension ClientExtension on Client {
   /// returns a Future that completes to the stream of the response as a ND-JSON
   /// object mapped to T.
   ///
+  /// The request is aborted when [abortTrigger] completes, throwing a [RequestAbortedException].
+  ///
   /// Throws a [ServerException] if the response doesn't have a success status code.
   /// Throws a [ClientException] if the response JSON body can't be decoded.
   Future<Stream<T>> readNdJsonStream<T>(
     Uri url, {
     Map<String, String>? headers,
     required T Function(Map<String, dynamic>) mapper,
+    Future<void>? abortTrigger,
   }) async {
-    final request = Request('GET', url);
+    final request = AbortableRequest('GET', _resolveLichessUri(url), abortTrigger: abortTrigger);
     if (headers != null) request.headers.addAll(headers);
     final response = await send(request);
     if (response.statusCode >= 400) {
@@ -951,10 +982,11 @@ extension ClientExtension on Client {
       throw ServerException(response.statusCode, '$message.', url, null);
     }
     try {
-      return response.stream.map(utf8.decode).where((e) => e.isNotEmpty && e != '\n').map((e) {
-        final json = jsonDecode(e) as Map<String, dynamic>;
-        return mapper(json);
-      });
+      return response.stream
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .where((e) => e.isNotEmpty)
+          .map((e) => mapper(jsonDecode(e) as Map<String, dynamic>));
     } catch (e, st) {
       _logger.severe('Could not read nd-json object as $T.', e, st);
       throw ClientException('Could not read nd-json object as $T: $e', url);

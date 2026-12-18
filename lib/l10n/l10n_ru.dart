@@ -74,7 +74,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get mobileClearButton => 'Очистить';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Очистить ходы';
 
   @override
   String get mobileCodeExpiresMessage => 'Код истекает через 5 минут и может быть использован только один раз.';
@@ -1062,6 +1062,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Скачать все туры';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Поделиться этой трансляцией по ссылке';
+
+  @override
+  String get broadcastDownloadPgn => 'Скачать PGN';
+
+  @override
   String get broadcastResetRound => 'Сбросить тур';
 
   @override
@@ -1321,6 +1327,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'До $param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Упомяните об этой позиции в чате';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2527,9 +2536,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get preferencesMoveConfirmation => 'Подтверждение хода';
 
   @override
-  String get preferencesMultipleChoices => 'Несколько вариантов.';
-
-  @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Может быть отключено во время игры вместе с меню доски';
 
   @override
@@ -3699,7 +3705,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loadingEngine => 'Загрузка движка...';
 
   @override
-  String get calculatingMoves => 'Вычисление...';
+  String get calculatingMoves => 'Расчёт ходов...';
 
   @override
   String get engineFailed => 'Ошибка загрузки движка';
@@ -4537,6 +4543,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get orUploadPgnFile => 'Или загрузите PGN-файл';
+
+  @override
+  String get selectImage => 'Выбрать картинку';
 
   @override
   String get continueFromHere => 'Продолжить с этой позиции';
@@ -5739,6 +5748,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pieceSet => 'Оформление фигур';
 
   @override
+  String get showLess => 'Показать меньше';
+
+  @override
+  String get showMore => 'Показать больше';
+
+  @override
   String get embedInYourWebsite => 'Получить код для вставки на свой сайт';
 
   @override
@@ -6261,7 +6276,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get toggleAllAnalysis => 'Переключить все способы компьютерного анализа';
 
   @override
-  String get playComputerMove => 'Play best computer move';
+  String get playComputerMove => 'Сыграть лучший ход по компьютеру';
 
   @override
   String get analysisOptions => 'Параметры анализа';
@@ -7194,9 +7209,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get studyContributor => 'Редактор';
 
   @override
-  String get studyKick => 'Выгнать';
-
-  @override
   String get studyRemove => 'Удалить';
 
   @override
@@ -7744,8 +7756,10 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Paste games as PGN text here. For each game, a new chapter is created. The study can have up to $count chapters.',
-      one: 'Paste your PGN text here, up to $count game.',
+      other: 'Вставляйте игры в виде текста PGN сюда. Для каждой игры создается новая глава. Студия может содержать до $count глав.',
+      many: 'Вставьте сюда свой текст PGN, вплоть до  $count игр.',
+      few: 'Вставьте сюда свой текст PGN, вплоть до $count игр.',
+      one: 'Вставьте сюда свой текст PGN, вплоть до $count игры.',
     );
     return '$_temp0';
   }
@@ -8061,7 +8075,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get variantCrazyhouse => 'Крейзихаус';
 
   @override
-  String get variantCrazyhouseTitle => 'Срубленные фигуры могут быть возвращены на доску вместо хода фигурой.';
+  String get variantCrazyhouseTitle => 'Съеденные фигуры могут быть возвращены на доску вместо хода фигурой.';
 
   @override
   String get variantFromPosition => 'С позиции';

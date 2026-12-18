@@ -70,7 +70,7 @@ class TournamentRepository(final http.Client client, final Aggregator aggregator
   }
 
   Future<bool> downloadTournamentGames(TournamentId id, File file, {UserId? userId}) {
-    final client = _ref.read(defaultClientProvider);
+    final client = _ref.read(sessionlessClientProvider);
     return downloadFile(
       client,
       lichessUri('/api/tournament/$id/games', userId != null ? {'player': userId.value} : null),

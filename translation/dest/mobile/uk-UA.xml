@@ -22,6 +22,7 @@
   <string name="chessEngine" comment="Chess engine settings screen title.">Шаховий рушій</string>
   <string name="chooseCustomBackground" comment="Theme settings entry that opens the custom background picker.">Вибрати власний фон або Вибрати власне тло</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">Очистити</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">Очистити ходи</string>
   <string name="codeExpiresMessage" comment="Shown below the login code field in the email sign in flow.">Код діє протягом 5 хвилин і може бути використаний лише один раз.</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">Код</string>
   <string name="codeLengthMessage" comment="Validation error when the entered login code has the wrong length. %s is the expected length, e.g. 6.">Довжина коду становить %s символів.</string>
@@ -98,6 +99,7 @@ PGN скопійовано.
 </string>
   <string name="prefMagnifyDraggedPiece" comment="Title of a setting the settings screen. When enabled, the piece being dragged around the board will be magnified.">Збільшувати розмір фігури при перетягуванні</string>
   <string name="previousPage" comment="Shows the previous page, e.g. in tournament standings">Попередня</string>
+  <string name="puzzleHistoryDescription" comment="Subtitle of the puzzle history entry on the puzzles tab.">Перегляньте свої минулі спроби розв’язання задач.</string>
   <string name="puzzleStormConfirmEndRun" comment="Text of the confirmation dialog when ending a puzzle storm run">Ви хочете закінчити цю серію?</string>
   <string name="puzzleStormFilterNothingToShow" comment="Shown when the user has no puzzles matching the filter criteria">Нічого не знайдено, будь ласка, змініть фільтри</string>
   <string name="puzzleStormNothingToShow" comment="Shown when the user has not played any puzzle storm runs yet. Prefer to not translate Puzzle Storm.">Нічого показати. Зіграйте в гру Puzzle Storm.</string>
@@ -141,6 +143,7 @@ PGN скопійовано.
   <string name="settingsShowBorder" comment="Settings found in theme screen. If enabled a border will be shown around the board.">Показувати межі дошки</string>
   <string name="settingsTouchFeedback" comment="Entry in the settings. When enabled, the app will vibrate on some game events like move and capture.">Тактильний зворотний зв\'язок</string>
   <string name="settingsTouchFeedbackSubtitle" comment="Help message for the touch feedback settings entry in main settings screen.">Коли активовано, пристрій вібруватиме при русі або захопленні фігури.</string>
+  <string name="share" comment="Generic label of a button or menu action that shares something (a game, a position, a link...).">Поділитися</string>
   <string name="shareChallengeUrl" comment="Bottom bar button that shares the open challenge URL.">• 
 Поділитися посиланням на виклик
 </string>
@@ -165,6 +168,7 @@ PGN скопійовано.
   <string name="systemColors" comment="The title of the system colors setting. When enabling this, tha app's colors will match those of the operating system.">Системні кольори</string>
   <string name="tablebaseOffline" comment="Message shown when the endgame tablebase is not available offline.">Ендшпільні таблиці недоступні офлайн.</string>
   <string name="theme" comment="Graphic theme section in the global app settings.">Тема</string>
+  <string name="toBeAnnounced" comment="Label for a broadcast calendar section when the broadcast date has not been announced.">Бути проголошеним</string>
   <string name="tooManyLoginAttempts" comment="Error shown when too many email login code requests were made.">• 
 Забагато спроб. Будь ласка, спробуйте пізніше.
 </string>

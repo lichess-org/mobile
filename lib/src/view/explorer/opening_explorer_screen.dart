@@ -3,6 +3,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/analysis/analysis_controller.dart';
+import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/explorer/opening_explorer.dart';
 import 'package:lichess_mobile/src/model/explorer/opening_explorer_preferences.dart';
@@ -276,13 +277,19 @@ class const _MoveList({required final AnalysisOptions options})
 class const _BottomBar({required final AnalysisOptions options}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final db = ref.watch(openingExplorerPreferencesProvider.select((value) => value.db));
     final ctrlProvider = analysisControllerProvider(options);
+    final isLoggedIn = ref.watch(isLoggedInProvider);
+    final variant = ref.watch(ctrlProvider.select((value) => value.requireValue.variant));
+    final db = ref.watch(
+      openingExplorerPreferencesProvider.select(
+        (value) => value.effectiveDb(isLoggedIn: isLoggedIn, variant: variant),
+      ),
+    );
     final canGoBack = ref.watch(ctrlProvider.select((value) => value.requireValue.canGoBack));
     final canGoNext = ref.watch(ctrlProvider.select((value) => value.requireValue.canGoNext));
 
     final dbLabel = switch (db) {
-      OpeningDatabase.master => 'Masters',
+      null || OpeningDatabase.master => 'Masters',
       OpeningDatabase.lichess => 'Lichess',
       OpeningDatabase.player => context.l10n.player,
     };

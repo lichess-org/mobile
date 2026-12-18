@@ -440,9 +440,9 @@ enum ClockPosition() {
   };
 }
 
-enum LandscapeBoardPosition() {
-  left,
-  right;
+enum LandscapeBoardPosition(final TextDirection textDirection) {
+  left(TextDirection.ltr),
+  right(TextDirection.rtl);
 
   String label(AppLocalizations l10n) => switch (this) {
     LandscapeBoardPosition.left => l10n.mobilePositionLeft,

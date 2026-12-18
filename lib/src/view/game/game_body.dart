@@ -685,6 +685,7 @@ class const _GameBottomBar({
           finished: game.finished,
           resignable: game.resignable,
           offeringDraw: game.opponent?.offeringDraw == true,
+          offeringRematch: gameState.canOfferRematch && game.opponent?.offeringRematch == true,
           isThreefoldRepetition: game.isThreefoldRepetition == true,
           proposingTakeback: game.opponent?.proposingTakeback == true,
           isCorrespondence: game.meta.speed == Speed.correspondence,
@@ -801,6 +802,7 @@ class const _GameBottomBar({
             else if (data.finished)
               BottomBarButton(
                 label: context.l10n.mobileShowResult,
+                highlighted: data.offeringRematch,
                 onTap: () {
                   showAdaptiveDialog<void>(
                     context: context,
@@ -988,7 +990,23 @@ class const _GameBottomBar({
               }
             },
           )
-        else if (gameState.canOfferRematch && gameState.game.opponent?.onGame == true)
+        else if (gameState.canOfferRematch && gameState.game.opponent?.offeringRematch == true) ...[
+          BottomSheetAction(
+            makeLabel: (context) => const Text('Accept rematch'),
+            dismissOnPress: true,
+            onPressed: () {
+              ref.read(gameControllerProvider(id).notifier).proposeOrAcceptRematch();
+            },
+          ),
+          BottomSheetAction(
+            makeLabel: (context) => const Text('Decline rematch'),
+            dismissOnPress: true,
+            isDestructiveAction: true,
+            onPressed: () {
+              ref.read(gameControllerProvider(id).notifier).declineRematch();
+            },
+          ),
+        ] else if (gameState.canOfferRematch && gameState.game.opponent?.onGame == true)
           BottomSheetAction(
             makeLabel: (context) => Text(context.l10n.rematch),
             dismissOnPress: true,
@@ -1023,9 +1041,11 @@ class const _GameBottomBar({
         if (gameState.tournament != null)
           BottomSheetAction(
             makeLabel: (context) => Text(context.l10n.backToTournament),
-            onPressed: () {
-              Navigator.of(context).push(TournamentScreen.buildRoute(gameState.tournament!.id));
-            },
+            // While the game is played, the tournament screen goes on top so that popping it
+            // returns to the game: popping back to the tournament would leave no way back to it.
+            onPressed: () => gameState.game.playable
+                ? Navigator.of(context).push(TournamentScreen.buildRoute(gameState.tournament!.id))
+                : _backToTournament(context, gameState.tournament!.id),
           ),
         if (gameState.game.playable && gameState.game.meta.speed == Speed.correspondence ||
             gameState.game.finished)

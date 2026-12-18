@@ -21,6 +21,7 @@
   <string name="chessEngine" comment="Chess engine settings screen title.">Motor de șah</string>
   <string name="chooseCustomBackground" comment="Theme settings entry that opens the custom background picker.">Alege un fundal personalizat</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">Resetare</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">Șterge mutările</string>
   <string name="codeExpiresMessage" comment="Shown below the login code field in the email sign in flow.">Codul expiră după 5 minute și poate fi folosit o singură dată.</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">Cod</string>
   <string name="codeLengthMessage" comment="Validation error when the entered login code has the wrong length. %s is the expected length, e.g. 6.">Codul este lung de %s caractere.</string>

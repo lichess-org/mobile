@@ -268,6 +268,7 @@ class MaiaOnlineBook(final Ref _ref) {
             variant: Variant.standard,
             speeds: _kSpeeds,
             ratings: ISet({band}),
+            withGames: false,
           )
           .timeout(_kTimeout);
 

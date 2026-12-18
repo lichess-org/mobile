@@ -74,7 +74,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get mobileClearButton => 'Počisti';
 
   @override
-  String get mobileClearMoves => 'Clear moves';
+  String get mobileClearMoves => 'Počisti poteze';
 
   @override
   String get mobileCodeExpiresMessage => 'The code expires after 5 minutes and can only be used once.';
@@ -1062,6 +1062,12 @@ class AppLocalizationsSl extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Prenesite vse kroge';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Delite ta prenos prek URL-ja';
+
+  @override
+  String get broadcastDownloadPgn => 'Prenesi PGN';
+
+  @override
   String get broadcastResetRound => 'Ponastavi ta krog';
 
   @override
@@ -1321,6 +1327,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Omeni ta položaj v klepetu';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2525,9 +2534,6 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Potrditev poteze';
-
-  @override
-  String get preferencesMultipleChoices => 'Več možnosti.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Lahko ga onemogočite med igro z menijem plošče';
@@ -4539,6 +4545,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String get orUploadPgnFile => 'Ali pa naložite datoteko PGN';
 
   @override
+  String get selectImage => 'Izberi sliko';
+
+  @override
   String get continueFromHere => 'Nadaljuj od tukaj';
 
   @override
@@ -5282,7 +5291,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get really => 'resnično';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Vir Lichess';
 
   @override
   String get contribute => 'Prispevaj';
@@ -5737,6 +5746,12 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get pieceSet => 'Figure';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Vstavite v vašo internetno stran';
@@ -7192,9 +7207,6 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get studyContributor => 'Sodelovalec';
-
-  @override
-  String get studyKick => 'Odstrani';
 
   @override
   String get studyRemove => 'Odstrani';

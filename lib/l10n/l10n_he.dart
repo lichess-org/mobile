@@ -1042,6 +1042,12 @@ class AppLocalizationsHe extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'הורדת כל הסבבים';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'אפס את הסיבוב הזה';
 
   @override
@@ -1301,6 +1307,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2502,9 +2511,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'אישור המהלכים';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'ניתן לביטול במהלך המשחק באמצעות תפריט הלוח';
@@ -4509,6 +4515,9 @@ class AppLocalizationsHe extends AppLocalizations {
   String get orUploadPgnFile => 'או העלו קובץ PGN';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'המשיכו מכאן';
 
   @override
@@ -5252,7 +5261,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get really => 'באמת';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'תרומה ומעורבות';
@@ -5707,6 +5716,12 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get pieceSet => 'סט הכלים';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'הטמעה באתרך';
@@ -7119,9 +7134,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get studyContributor => 'תורם';
-
-  @override
-  String get studyKick => 'הסרה';
 
   @override
   String get studyRemove => 'Remove';

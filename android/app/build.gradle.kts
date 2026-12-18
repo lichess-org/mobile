@@ -76,6 +76,8 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
+        // Keeps the parameter names in the classes jnigen reads (tool/jnigen.dart).
+        javaParameters = true
     }
 }
 
@@ -87,4 +89,6 @@ dependencies {
     // Dependency required by flutter_local_notifications package
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     implementation("androidx.core:core-splashscreen:1.0.1")
+    // WebSocket connections (lib/src/network/ok_http_web_socket.dart)
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
 }

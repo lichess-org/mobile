@@ -1042,6 +1042,12 @@ class AppLocalizationsHr extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Preuzmite sve igre';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Resetiraj ovu rundu';
 
   @override
@@ -1301,6 +1307,9 @@ class AppLocalizationsHr extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2502,9 +2511,6 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'Potvrda poteza';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Može biti isključeno tijekom partije u izborniku ploče';
@@ -4509,6 +4515,9 @@ class AppLocalizationsHr extends AppLocalizations {
   String get orUploadPgnFile => 'Ili učitaj PGN datoteku';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'Nastavi odavde';
 
   @override
@@ -5252,7 +5261,7 @@ class AppLocalizationsHr extends AppLocalizations {
   String get really => 'više';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'Doprinesi';
@@ -5707,6 +5716,12 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get pieceSet => 'Set figura';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'Ugradi u svoju stranicu';
@@ -7119,9 +7134,6 @@ class AppLocalizationsHr extends AppLocalizations {
 
   @override
   String get studyContributor => 'Suradnik';
-
-  @override
-  String get studyKick => 'Izbaci';
 
   @override
   String get studyRemove => 'Remove';

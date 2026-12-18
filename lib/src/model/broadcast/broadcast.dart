@@ -242,7 +242,7 @@ sealed class BroadcastPlayerWithOverallResult with _$BroadcastPlayerWithOverallR
     required int? rank,
     required StatByFideTC? ratingsMap,
     required StatByFideTC? ratingDiffs,
-    required StatByFideTC? performances,
+    required BroadcastPlayerPerformanceByTC? performances,
     required IList<BroadcastTieBreakDetail>? tieBreaks,
     required String? team,
   }) = _BroadcastPlayerWithOverallResult;
@@ -251,6 +251,10 @@ sealed class BroadcastPlayerWithOverallResult with _$BroadcastPlayerWithOverallR
 typedef BroadcastTieBreakDetail = ({String extendedCode, String description, double points});
 
 typedef StatByFideTC = IMap<BroadcastFideTC, int>;
+
+typedef BroadcastPlayerPerformance = ({int rating, bool isUncertain});
+
+typedef BroadcastPlayerPerformanceByTC = IMap<BroadcastFideTC, BroadcastPlayerPerformance>;
 
 enum BroadcastFideTC() {
   standard,

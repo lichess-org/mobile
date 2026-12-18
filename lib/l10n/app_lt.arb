@@ -1,4 +1,10 @@
 {
+  "mobileAcceptDraw": "Priimti lygiąsias?",
+  "mobileAccount": "Paskyra",
+  "mobileAccountPreferences": "Paskyros nuostatos",
+  "mobileAccountPreferencesHelp": "Šie nustatymai taikomi jūsų „Lichess“ paskyrai ir bus naudojami visuose įrenginiuose.",
+  "mobileAddToStudy": "Pridėti prie studijų",
+  "mobileAllowTakebacksAndHints": "Leisti atšaukti ėjimus ir rodyti patarimus",
   "mobileHomeTab": "Namai",
   "mobileOkButton": "OK",
   "mobileOverTheBoard": "Žaidimas lentoje",
@@ -1640,7 +1646,6 @@
   "studySearchByUsername": "Ieškoti pagal naudotojo vardą",
   "studySpectator": "Žiūrovas",
   "studyContributor": "Talkininkas",
-  "studyKick": "Išmesti",
   "studyLeaveTheStudy": "Palikti studiją",
   "studyYouAreNowAContributor": "Dabar esate talkininkas",
   "studyYouAreNowASpectator": "Dabar esate žiūrovas",

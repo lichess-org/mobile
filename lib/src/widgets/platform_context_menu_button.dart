@@ -229,6 +229,8 @@ class const ContextMenuButton({
         menuWidth: kGlassMenuWidth,
         settings: menuGlassSettings(context),
         semanticLabel: semanticsLabel,
+        // Over the tab bar, which is outside of the tab navigator.
+        useRootOverlay: true,
         // The button is not glass itself.
         triggerBuilder: (context, toggleMenu) => builder(context, toggleMenu),
         items: glassMenuItems(context, actions),
@@ -283,6 +285,8 @@ class const ContextMenuTitleButton({
         child: GlassMenu(
           menuWidth: kGlassMenuWidth,
           settings: menuGlassSettings(context),
+          // Over the tab bar, which is outside of the tab navigator.
+          useRootOverlay: true,
           triggerBuilder: (context, toggleMenu) => Semantics(
             button: true,
             label: semanticsLabel,
@@ -422,6 +426,8 @@ class _ContextMenuRegionState() extends State<ContextMenuRegion> {
               trigger: const SizedBox.shrink(),
               morphFromZero: true,
               autoAdjustToScreen: true,
+              // Over the tab bar, which is outside of the tab navigator.
+              useRootOverlay: true,
               menuWidth: kGlassMenuWidth,
               settings: menuGlassSettings(context),
               items: glassMenuItems(context, widget.actions),

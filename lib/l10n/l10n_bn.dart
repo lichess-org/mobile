@@ -1022,6 +1022,12 @@ class AppLocalizationsBn extends AppLocalizations {
   String get broadcastDownloadAllRounds => 'Download all rounds';
 
   @override
+  String get broadcastShareThisBroadcastByUrl => 'Share this broadcast by URL';
+
+  @override
+  String get broadcastDownloadPgn => 'Download PGN';
+
+  @override
   String get broadcastResetRound => 'Reset this round';
 
   @override
@@ -1281,6 +1287,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String broadcastUnderXEloTournament(String param) {
     return 'U$param';
   }
+
+  @override
+  String get broadcastMentionPositionInChat => 'Mention this position in chat';
 
   @override
   String broadcastNbBroadcasts(int count) {
@@ -2481,9 +2490,6 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get preferencesMoveConfirmation => 'অনুমোদন সরান';
-
-  @override
-  String get preferencesMultipleChoices => 'Multiple choices.';
 
   @override
   String get preferencesExplainCanThenBeTemporarilyDisabled => 'Can be disabled during a game with the board menu';
@@ -4483,6 +4489,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get orUploadPgnFile => 'অথবা PGN আপলোড করুন';
 
   @override
+  String get selectImage => 'Select image';
+
+  @override
   String get continueFromHere => 'এখান থেকে আবার শুরু করুন';
 
   @override
@@ -5226,7 +5235,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get really => 'সত্যিকার অর্থেই';
 
   @override
-  String get lichessUpdates => 'Lichess updates';
+  String get lichessUpdates => 'Lichess feed';
 
   @override
   String get contribute => 'অবদান';
@@ -5681,6 +5690,12 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get pieceSet => 'টুকরা সেট';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
+  String get showMore => 'Show more';
 
   @override
   String get embedInYourWebsite => 'আপনার ওয়েবসাইটে বসান';
@@ -7050,9 +7065,6 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get studyContributor => 'অবদানকারী';
-
-  @override
-  String get studyKick => 'লাথি দিয়ে বের করুন';
 
   @override
   String get studyRemove => 'Remove';

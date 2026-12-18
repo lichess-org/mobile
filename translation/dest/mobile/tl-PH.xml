@@ -17,10 +17,11 @@
   <string name="cancelTakebackOffer" comment="Menu action that cancels a previous takeback offer">Bawiin ang pagbawi ng galaw</string>
   <string name="challengeCreated" comment="Shown as a bottom banner when another player has been challenged.">Nagawa ang hamon: Makakatanggap ka ng abiso kapag nagsimula na ang laro.\nMaa-access mo ito mula sa Home tab.</string>
   <string name="challengeFromPosition" comment="Menu action in the board editor to challenge a friend from the edited position.">Hamunin mula sa posisyon</string>
-  <string name="chapterName" comment="Label of the text field to name a new study chapter.">Pangalan ng Kabanata</string>
+  <string name="chapterName" comment="Label of the text field to name a new study chapter.">Pangalan ng Chapter</string>
   <string name="chessEngine" comment="Chess engine settings screen title.">Makina ng chess</string>
   <string name="chooseCustomBackground" comment="Theme settings entry that opens the custom background picker.">Pumili ng custom background</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">Burahin</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">Burahin ang mga galaw</string>
   <string name="codeExpiresMessage" comment="Shown below the login code field in the email sign in flow.">Mag-e-expire ang code pagkatapos ng 5 minuto at isang beses lang itong gamitin.</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">Code</string>
   <string name="codeLengthMessage" comment="Validation error when the entered login code has the wrong length. %s is the expected length, e.g. 6.">Ang code ay %s (na) karakter ng haba.</string>
@@ -62,7 +63,7 @@
   <string name="notFollowingAnyUser" comment="This is shown in the list that contains user followed by the user. Displayed if the user does not follow any users.">Wala kang fina-follow na user.</string>
   <string name="okButton" comment="This is used in varius confirmations dialogs. Translation should be short." maxLength="10">OK</string>
   <string name="openingExplorerNotAvailableOffline" comment="Shown in the opening explorer when the device is offline.">Hindi magagamit ang Opening Explorer kapag offline.</string>
-  <string name="orImportPgnFile" comment="Button text to import a PGN file from the device">O mag-import ng PGN file.</string>
+  <string name="orImportPgnFile" comment="Button text to import a PGN file from the device">O mag-import ng PGN file</string>
   <string name="overTheBoard" comment="Used in the main play menu to launch the Over the board game mode.">Harapang laro (OTB)</string>
   <string name="pasteFromClipboard" comment="Tooltip of the paste button in study chapter creation.">I-paste mula sa clipboard</string>
   <string name="perfShortAntichess" comment="Short label for the Antichess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Antichess</string>
@@ -158,5 +159,5 @@
   <string name="waitingForOpponentToJoin" comment="This is after the user has created a game and is waiting for an opponent to join.">Naghihintay na sumali ang kalaban...</string>
   <string name="watchTab" comment="The tab in bottom navigation bar. Must be very short (10 characters max) to avoid ugly text shifting issues." maxLength="10">Manood</string>
   <string name="weWillEmailYouCode" comment="Shown on the email sign in screen before requesting a login code.">Ipinapadala namin sa iyong email ang code na gagamitin mo sa pag-sign in.</string>
-  <string name="youCannotChallengeYourself" comment="Error snackbar when trying to challenge yourself from the board editor.">Hindi mo pwedeng hamunin ang sarili mo.</string>
+  <string name="youCannotChallengeYourself" comment="Error snackbar when trying to challenge yourself from the board editor.">Hindi mo pwedeng hamunin ang sarili mo</string>
 </resources>

@@ -12,6 +12,7 @@ import 'package:lichess_mobile/src/theme.dart';
 import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart'
     show NavigationSheetScope, showAdaptiveNavigationSheet;
 import 'package:lichess_mobile/src/widgets/buttons.dart' show SemanticIconButton;
+import 'package:lichess_mobile/src/widgets/misc.dart' show AppBarTitleText;
 import 'package:lichess_mobile/src/widgets/platform_context_menu_button.dart'
     show ContextMenuIconButton, glassMenuItems, kGlassMenuWidth;
 import 'package:lichess_mobile/src/widgets/platform_search_bar.dart';
@@ -62,6 +63,14 @@ final bool _isLiquidGlassSupported =
 /// Each navigator is wrapped in a `GlassNavigationShell` (the root one in `app.dart`, the tab ones
 /// in `tab_scaffold.dart`), which draws the pinned buttons. See [PlatformAppBar.actions].
 bool usePinnedNavBar(BuildContext context) => useLiquidGlass(context);
+
+/// The text of an app bar [title], when it is plain text.
+String? _plainTitle(Widget? title) => switch (title) {
+  Text(:final data?) => data,
+  Text(:final textSpan?) => textSpan.toPlainText(),
+  AppBarTitleText(:final text) => text,
+  _ => null,
+};
 
 /// Whether an icon button has a long press action, which a [GlassBarItem.icon] doesn't support.
 bool _hasLongPress(Widget button) => switch (button) {
@@ -801,6 +810,9 @@ class const PlatformAppBar({
   /// the leading capsule is as wide as its content.
   final double? leadingWidth,
   final Widget? title,
+
+  /// Label in the iOS back history when [title] is not plain text.
+  final String? routeTitle,
   final double? titleSpacing,
   final TextStyle? titleTextStyle,
 
@@ -1029,11 +1041,15 @@ class const PlatformAppBar({
           backButton:
               backButtonLeading != null || (automaticallyImplyLeading && !isFullscreenDialog),
           onBack: backButtonLeading?.onPressed,
+          // The name of this route in the history menu of the back button of the routes above it.
+          routeTitle: routeTitle ?? _plainTitle(title),
           buttonSettings: buttonSettings,
           horizontalInset: Styles.horizontalBodyPadding.left,
           builder: (context, chrome) => GlassAppBar(
             title: appBarTitle,
             centerTitle: centerTitle ?? true,
+            // [PlatformScaffold] paints the bar background ([_ScrollEdgeTint]).
+            surfaceStyle: .transparent,
             leading: chrome.leading != null
                 ? Row(mainAxisSize: .min, children: [chrome.leading!])
                 : null,
@@ -1059,6 +1075,9 @@ class const PlatformAppBar({
       return GlassAppBar(
         title: appBarTitle,
         centerTitle: centerTitle ?? true,
+        // [PlatformScaffold] paints the bar background ([_ScrollEdgeTint]) and the status bar blur:
+        // no iOS 27 scroll-under blur and hairline of the package on top of them.
+        surfaceStyle: .transparent,
         leading: leading is AppBarIndicator
             // Only as wide as its content: GlassAppBar gives the leading slot the full bar width.
             ? Row(mainAxisSize: .min, children: [leading!])

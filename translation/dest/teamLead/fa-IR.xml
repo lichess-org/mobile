@@ -21,10 +21,10 @@
   <string name="manuallyReviewAdmissionRequestsHelp">اگر هفتکدار باشد، نیاز است بازیکنان برای پیوستن به تیم درخواست دهند، که می‌توانید آن را بپذیرید یا رد کنید.</string>
   <string name="hideMembersDesc" comment="Checkbox label: option to hide the team member list from non-members">فهرستِ عضوهای تیم را از نا-عضو‌ها بپنهانید.</string>
   <string name="onlyLeaderLeavesTeam">لطفا قبل از ترک تیم، رهبر جدیدی بیفزایید، یا تیم را ببندید.</string>
-  <string name="kickSomeone">اخراجِ کسی از تیم</string>
-  <string name="removeSomeone">برچیدنِ کسی از تیم</string>
-  <string name="whoToKick">می‌خواهید چه کسی را از تیم اخراج کنید؟</string>
+  <string name="removeSomeone">برچیدنِ کسی</string>
   <string name="whoToRemove">می‌خواهید چه کسی را از تیم برچینید؟</string>
+  <string name="blockedUsers">کاربرانِ مسدود</string>
+  <string name="blockedUsersDesc">در هر خط یک نام کاربری وارد کنید. این بازیکنان از پیوستن به تیم مسدود خواهند شد.</string>
   <plurals name="xJoinRequests">
     <item quantity="one">%s درخواستِ عضویت</item>
     <item quantity="other">%s درخواستِ عضویت</item>
@@ -47,4 +47,5 @@
 اگر بازیکنی تا حال، به مسابقات پیوسته باشد، نمی‌توانید آن تیم را برچینید.</string>
   <string name="numberOfLeadsPerTeam">تعداد رهبران در هر تیم. مجموع امتیازشان، امتیاز تیم است.</string>
   <string name="numberOfLeadsPerTeamHelp">واقعا نباید این مقدار را پس از آغازِ مسابقات تغییر دهید!</string>
+  <string name="teamIntroPrompt">به دیگران دربارهٔ تیم‌تان بگو!</string>
 </resources>
