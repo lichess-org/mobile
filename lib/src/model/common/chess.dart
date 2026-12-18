@@ -40,7 +40,7 @@ sealed class const SanMove._() with _$SanMove {
   }
 
   bool isIrreversible(Variant variant) {
-    if (isCheck) return true;
+    if (isCastles) return true;
     if (variant == Variant.crazyhouse) return false;
     if (isCapture) return true;
     if (san[0].toLowerCase() == san[0]) return true; // pawn move
