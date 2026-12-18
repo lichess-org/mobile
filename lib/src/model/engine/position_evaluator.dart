@@ -21,6 +21,8 @@ import 'package:lichess_mobile/src/model/engine/evaluation_context.dart';
 import 'package:lichess_mobile/src/model/engine/evaluation_preferences.dart';
 import 'package:lichess_mobile/src/model/engine/external_engine.dart';
 import 'package:lichess_mobile/src/model/engine/external_engine_repository.dart';
+import 'package:lichess_mobile/src/model/engine/oex_engine.dart';
+import 'package:lichess_mobile/src/model/engine/oex_engine_repository.dart';
 import 'package:lichess_mobile/src/model/engine/work.dart';
 import 'package:lichess_mobile/src/model/ui_events.dart';
 import 'package:lichess_mobile/src/service/weights_service.dart';
@@ -247,6 +249,16 @@ class PositionEvaluator(
     if (id == null) return false;
     if (_resolvingSpec || _engineChoice?.externalEngineId != id) return true;
     return _spec is ExternalEngineSpec;
+  }
+
+  /// Whether the Android OEX engine the user chose is in use, including while it starts.
+  ///
+  /// False once it has fallen back to built-in Stockfish.
+  bool get usesOexEngine {
+    final id = _chosenOexEngineId;
+    if (id == null) return false;
+    if (_resolvingSpec || _engineChoice?.oexEngineId != id) return true;
+    return _spec is OexEngineSpec;
   }
 
   /// Stops the current evaluation.
@@ -491,6 +503,12 @@ class PositionEvaluator(
       _logger.warning('External engine $id is unavailable, falling back to this device');
     }
 
+    if (choice.oexEngineId case final id?) {
+      final engine = await _findOexEngine(id);
+      if (engine != null) return OexEngineSpec(engine);
+      _logger.warning('OEX engine $id is unavailable, falling back to built-in Stockfish');
+    }
+
     switch (choice.flavor) {
       case StockfishFlavor.variant:
         return const StockfishSpec.fairy();
@@ -520,6 +538,19 @@ class PositionEvaluator(
     }
   }
 
+  Future<OexEngine?> _findOexEngine(String id) async {
+    final subscription = ref.listen(oexEnginesProvider, (_, _) {});
+    try {
+      final engines = await ref.read(oexEnginesProvider.future);
+      return findOexEngine(engines, id);
+    } catch (e, st) {
+      _logger.warning('Could not list OEX engines', e, st);
+      return null;
+    } finally {
+      subscription.close();
+    }
+  }
+
   /// The engine to evaluate [work] with.
   ///
   /// The material is read from the root of the tree rather than from the position being evaluated,
@@ -532,6 +563,7 @@ class PositionEvaluator(
       enginePref: context.enginePref,
     ),
     externalEngineId: _chosenExternalEngineId,
+    oexEngineId: _chosenOexEngineId,
   );
 
   /// The external engine the user chose, if any.
@@ -540,6 +572,13 @@ class PositionEvaluator(
   /// user has no external engine.
   String? get _chosenExternalEngineId => context.enginePref == null && ref.read(isLoggedInProvider)
       ? ref.read(engineEvaluationPreferencesProvider).externalEngineId
+      : null;
+
+  String? get _chosenOexEngineId =>
+      context.enginePref == null &&
+          officialStockfishVariants.contains(context.variant) &&
+          !hasNonStandardMaterial(context.initialPosition)
+      ? ref.read(engineEvaluationPreferencesProvider).oexEngineId
       : null;
 
   /// Runs whatever work is current on the engine that has just become available.
@@ -710,8 +749,8 @@ class PositionEvaluator(
       _unrecoverableFailure = failure;
     }
 
-    // An unreachable provider is not an app defect.
-    if (spec is! ExternalEngineSpec) {
+    // An unreachable remote broker or a third-party OEX binary is not an app defect.
+    if (spec is! ExternalEngineSpec && spec is! OexEngineSpec) {
       // Fire and forget: reportEngineFailure never throws.
       reportEngineFailure(failure);
     }
@@ -725,7 +764,7 @@ class PositionEvaluator(
   /// Other failures are left to the engine button, which already shows an error state.
   void _notifyUser(EngineFailure failure, {EngineSpec? spec}) {
     final message = switch (spec) {
-      ExternalEngineSpec() => failure.message,
+      ExternalEngineSpec() || OexEngineSpec() => failure.message,
       _ when failure.isUnrecoverable => _kUnrecoverableEngineMessage,
       _ => null,
     };
@@ -798,7 +837,11 @@ class PositionEvaluator(
 /// make every later latestNoNNUE request look like a change of engine. The same goes for an
 /// external engine that fell back to this device. The variant is not part of this: it is a
 /// per-search option now, so two variants share one Fairy-Stockfish engine.
-typedef _EngineChoice = ({StockfishFlavor flavor, String? externalEngineId});
+typedef _EngineChoice = ({
+  StockfishFlavor flavor,
+  String? externalEngineId,
+  String? oexEngineId,
+});
 
 /// A record type holding the current engine evaluation state.
 typedef EngineEvaluationState = ({

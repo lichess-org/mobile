@@ -14,12 +14,15 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import org.lichess.mobileV2.engine.OexEngineChannel
 
 class MainActivity: FlutterActivity() {
   private val GESTURES_CHANNEL = "mobile.lichess.org/gestures_exclusion"
   private val SYSTEM_CHANNEL = "mobile.lichess.org/system"
   private val SHARE_CHANNEL = "mobile.lichess.org/share"
   private val SHARE_EVENTS_CHANNEL = "mobile.lichess.org/share/events"
+
+  private var oexEngineChannel: OexEngineChannel? = null
 
   // PGN the app was cold-started with, served once via the `getInitialPgn` method
   // call. Also holds a PGN shared while running if Flutter isn't listening yet.
@@ -136,6 +139,15 @@ class MainActivity: FlutterActivity() {
         }
       }
     )
+
+    oexEngineChannel?.dispose()
+    oexEngineChannel = OexEngineChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+  }
+
+  override fun onDestroy() {
+    oexEngineChannel?.dispose()
+    oexEngineChannel = null
+    super.onDestroy()
   }
 
 private fun decodeExclusionRects(inputRects: List<Map<String, Int>>): List<Rect> =
