@@ -12,6 +12,9 @@ import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Displays recently played offline computer games.
+///
+/// Unfinished games are sorted to the top, followed by finished games
 class const OfflineComputerRecentGamesScreen({super.key}) extends ConsumerWidget {
   static Route<void> buildRoute() {
     return buildScreenRoute(screen: const OfflineComputerRecentGamesScreen());
@@ -34,10 +37,22 @@ class const OfflineComputerRecentGamesScreen({super.key}) extends ConsumerWidget
             );
           }
 
+          final sortedGames = [...games]
+            ..sort((a, b) {
+              final aUnfinished = a.game.status == GameStatus.started;
+              final bUnfinished = b.game.status == GameStatus.started;
+
+              if (aUnfinished != bUnfinished) {
+                return aUnfinished ? -1 : 1;
+              }
+
+              return b.game.meta.createdAt.compareTo(a.game.meta.createdAt);
+            });
+
           return ListView.builder(
-            itemCount: games.length,
+            itemCount: sortedGames.length,
             itemBuilder: (context, index) {
-              final savedGame = games[games.length - 1 - index];
+              final savedGame = sortedGames[index];
 
               return ListTile(
                 leading: Icon(

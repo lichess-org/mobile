@@ -107,9 +107,7 @@ class const OfflineComputerGameScreen({
             builder: (context, ref, child) {
               return SemanticIconButton(
                 onPressed: () async {
-                  if (ref.read(offlineComputerGameControllerProvider).game.steps.length > 1) {
-                    await ref.read(offlineComputerGameSaverProvider)();
-                  }
+                  await ref.read(offlineComputerGameSaverProvider)();
                   if (!context.mounted) return;
                   Navigator.of(context).push(OfflineComputerRecentGamesScreen.buildRoute());
                 },
@@ -157,10 +155,12 @@ class _BodyState() extends ConsumerState<_Body> {
       }
 
       final savedGames = await ref.read(offlineComputerGameStorageProvider).fetchGames();
-      if (savedGames.isNotEmpty &&
-          savedGames.last.game.steps.length > 1 &&
-          !savedGames.last.game.finished) {
-        ref.read(offlineComputerGameControllerProvider.notifier).loadGame(savedGames.last);
+      final unfinishedGames = savedGames.where(
+        (game) => game.game.steps.length > 1 && !game.game.finished,
+      );
+
+      if (unfinishedGames.isNotEmpty) {
+        ref.read(offlineComputerGameControllerProvider.notifier).loadGame(unfinishedGames.last);
       } else {
         if (!mounted) return;
         _showNewGameDialog(initialVariant: widget.initialVariant);
@@ -455,8 +455,9 @@ class const _BottomBar({required final VoidCallback onNewGame}) extends Consumer
 final offlineComputerGameSaverProvider = Provider((ref) {
   return () async {
     ref.read(offlineComputerGameControllerProvider.notifier).suspendClock();
-
     final state = ref.read(offlineComputerGameControllerProvider);
+    // Don't save games where no moves have been made.
+    if (state.game.steps.length <= 1) return;
     final clock = ref.read(offlineComputerClockProvider);
 
     await ref
@@ -1135,7 +1136,9 @@ class _NewGameSheetState() extends ConsumerState<_NewGameSheet> {
           padding: Styles.horizontalBodyPadding,
           child: FilledButton(
             onPressed: _isPlayEnabled
-                ? () {
+                ? () async {
+                    // Save the game before starting a new one.
+                    await ref.read(offlineComputerGameSaverProvider)();
                     final effectiveFen =
                         widget.initialFen ??
                         (_selectedVariant == Variant.fromPosition ? _fromPositionFen : null);
