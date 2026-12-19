@@ -90,6 +90,11 @@
   <string name="rankAvg">متوسط الترتيب</string>
   <string name="tournamentWinners">الفائزون في المسابقة</string>
   <string name="tournamentShields">درع البطولة</string>
+  <string name="yearly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">سنويّ</string>
+  <string name="monthly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">شهريّ</string>
+  <string name="weekly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">أسبوعيّ</string>
+  <string name="daily" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">يوميّ</string>
+  <string name="marathon" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">ماراثون</string>
   <string name="onlyTitled">فقط اللاعبين حملة الألقاب</string>
   <string name="onlyTitledHelp">يتطلب لقب رسمي للمشاركة</string>
   <string name="tournamentPairingsAreNowClosed">انتهت منافسات البطولة.</string>

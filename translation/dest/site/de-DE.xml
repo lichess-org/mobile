@@ -179,11 +179,13 @@
   <string name="drawByMutualAgreement">Remis durch Einigung</string>
   <string name="fiftyMovesWithoutProgress">50 Züge ohne Spielfortschritt</string>
   <string name="currentGames">Laufende Partien</string>
+  <string name="joined">Beigetreten</string>
   <string name="joinedX">Ist %s beigetreten</string>
   <plurals name="nbGames">
     <item quantity="one">%s Partie</item>
     <item quantity="other">%s Partien</item>
   </plurals>
+  <string name="xGamesXRated">%1$s (%2$s gewertet)</string>
   <plurals name="ratingXOverYGames">
     <item quantity="one">%1$s-Wertung aus %2$s Partien</item>
     <item quantity="other">%1$s-Wertung aus %2$s Partien</item>
@@ -281,6 +283,7 @@
     <item quantity="other">%s Aufgaben</item>
   </plurals>
   <string name="gamesPlayed">Gespielte Partien</string>
+  <string name="timeSpentPlaying">Gesamtspielzeit</string>
   <plurals name="nbGamesWithYou">
     <item quantity="one">%s Partie mit dir</item>
     <item quantity="other">%s Partien mit dir</item>
@@ -493,7 +496,6 @@ Freunde am Spielen: %2$s</string>
   <string name="duration">Dauer</string>
   <string name="winner">Gewinner</string>
   <string name="standings">Tabelle</string>
-  <string name="createANewTournament">Neues Turnier erstellen</string>
   <string name="tournamentCalendar">Turnierkalender</string>
   <string name="conditionOfEntry">Teilnahmebedingung:</string>
   <string name="advancedSettings">Erweiterte Einstellungen</string>
@@ -685,8 +687,6 @@ Freunde am Spielen: %2$s</string>
   <string name="onlyFriends">Nur Freunde</string>
   <string name="menu">Menü</string>
   <string name="castling">Rochade</string>
-  <string name="whiteCastlingKingside">Weiß O-O</string>
-  <string name="blackCastlingKingside">Schwarz O-O</string>
   <plurals name="nbForumPosts">
     <item quantity="one">%s Forenbeitrag</item>
     <item quantity="other">%s Forenbeiträge</item>
@@ -715,7 +715,7 @@ Freunde am Spielen: %2$s</string>
   <string name="hostColorX">Farbe des Ausrichters: %s</string>
   <string name="yourPendingSimuls">Deine ausstehenden Simultanpartien</string>
   <string name="createdSimuls">Neue Simultanspiele</string>
-  <string name="hostANewSimul">Ein Simultan veranstalten</string>
+  <string name="newSimul" comment="Text on a button to create a new simul.&#10;&#10;URL: https://lichess.org/simul">Neues Simultanschach-Turnier</string>
   <string name="signUpToHostOrJoinASimul">Melde dich an, um eine Simultanpartie auszutragen oder sich einer anzuschließen</string>
   <string name="noSimulFound">Simultan nicht gefunden</string>
   <string name="noSimulExplanation">Dieses Simultan existiert nicht.</string>
@@ -831,6 +831,7 @@ Freunde am Spielen: %2$s</string>
   <string name="quickPairing">Schnelles Spiel</string>
   <string name="lobby">Lobby</string>
   <string name="anonymous">Anonym</string>
+  <string name="yourScoreLabel">Dein Ergebnis</string>
   <string name="yourScore">Punktestand: %s</string>
   <string name="language">Sprache</string>
   <string name="allLanguages">Alle Sprachen</string>

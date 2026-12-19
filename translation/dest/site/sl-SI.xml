@@ -183,6 +183,7 @@
   <string name="drawByMutualAgreement">Remi po dogovoru</string>
   <string name="fiftyMovesWithoutProgress">50 potez brez napredka</string>
   <string name="currentGames">Trenutno igrane igre</string>
+  <string name="joined">Pridružen</string>
   <string name="joinedX">Pridružil/a se %s</string>
   <plurals name="nbGames">
     <item quantity="one">%s partija</item>
@@ -190,6 +191,7 @@
     <item quantity="few">%s partij</item>
     <item quantity="other">%s partij</item>
   </plurals>
+  <string name="xGamesXRated">%1$s (rangirano: %2$s)</string>
   <plurals name="ratingXOverYGames">
     <item quantity="one">%1$s rating v %2$s igri</item>
     <item quantity="two">%1$s rating v %2$s igrah</item>
@@ -300,6 +302,7 @@
     <item quantity="other">%s problemov</item>
   </plurals>
   <string name="gamesPlayed">Odigranih iger</string>
+  <string name="timeSpentPlaying">Čas igranja</string>
   <plurals name="nbGamesWithYou">
     <item quantity="one">%s partija s teboj</item>
     <item quantity="two">%s partiji s teboj</item>
@@ -546,7 +549,6 @@ Igranje rangiranih iger bo povečalo stabilnost.</string>
   <string name="duration">Trajanje</string>
   <string name="winner">Zmagovalec</string>
   <string name="standings">Lestvica</string>
-  <string name="createANewTournament">Ustvari turnir</string>
   <string name="tournamentCalendar">Turnirski koledar</string>
   <string name="conditionOfEntry">Vstopni pogoji:</string>
   <string name="advancedSettings">Napredne nastavitve</string>
@@ -735,8 +737,6 @@ Igranje rangiranih iger bo povečalo stabilnost.</string>
   <string name="onlyFriends">Samo prijatelji</string>
   <string name="menu">Meni</string>
   <string name="castling">Rokada</string>
-  <string name="whiteCastlingKingside">Beli O-O</string>
-  <string name="blackCastlingKingside">Črni O-O</string>
   <plurals name="nbForumPosts">
     <item quantity="one">%s zapis na forumu</item>
     <item quantity="two">%s zapisa na forumu</item>
@@ -765,7 +765,7 @@ Igranje rangiranih iger bo povečalo stabilnost.</string>
   <string name="hostColorX">Gostiteljeva barva:%s</string>
   <string name="yourPendingSimuls">Vaše čakajoče simultanke</string>
   <string name="createdSimuls">Novo ustvarjene simultanke</string>
-  <string name="hostANewSimul">Gostuj novo simultanko</string>
+  <string name="newSimul" comment="Text on a button to create a new simul.&#10;&#10;URL: https://lichess.org/simul">Nova simultanka</string>
   <string name="signUpToHostOrJoinASimul">Prijavite se za gostovanje ali se pridružite simultanki</string>
   <string name="noSimulFound">Simultanka ni najdena</string>
   <string name="noSimulExplanation">Ta simultanka ne obstaja.</string>
@@ -878,6 +878,7 @@ Igranje rangiranih iger bo povečalo stabilnost.</string>
   <string name="quickPairing">Hitri pari</string>
   <string name="lobby">Dvorana</string>
   <string name="anonymous">Anonimen</string>
+  <string name="yourScoreLabel">Vaš rezultat</string>
   <string name="yourScore">Vaš rezultat: %s</string>
   <string name="language">Jezik</string>
   <string name="allLanguages">Vsi jeziki</string>

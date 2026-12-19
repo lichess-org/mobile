@@ -437,6 +437,7 @@
   <string name="pasteTheFenStringHere">Cole a notação FEN aqui</string>
   <string name="pasteThePgnStringHere">Cole a notação PGN aqui</string>
   <string name="orUploadPgnFile">Ou carregue um arquivo PGN</string>
+  <string name="selectImage">Escolha uma imagem</string>
   <string name="continueFromHere">Continuar daqui</string>
   <string name="toStudy">Estudar</string>
   <string name="importGame">Importar partida</string>
@@ -491,7 +492,6 @@ Amigos jogando: %2$s</string>
   <string name="duration">Duração</string>
   <string name="winner">Vencedor</string>
   <string name="standings">Classificação</string>
-  <string name="createANewTournament">Criar novo torneio</string>
   <string name="tournamentCalendar">Calendário do torneio</string>
   <string name="conditionOfEntry">Condições de participação:</string>
   <string name="advancedSettings">Configurações avançadas</string>
@@ -508,6 +508,7 @@ Amigos jogando: %2$s</string>
   <string name="standByX">%s, aguarde: o pareamento está em andamento, prepare-se!</string>
   <string name="pause">Pausar</string>
   <string name="resume">Continuar</string>
+  <string name="stop">Parar</string>
   <string name="youArePlaying">Você está participando!</string>
   <string name="winRate">Taxa de vitórias</string>
   <string name="performance">Desempenho</string>
@@ -682,8 +683,6 @@ Amigos jogando: %2$s</string>
   <string name="onlyFriends">Apenas amigos</string>
   <string name="menu">Menu</string>
   <string name="castling">Roque</string>
-  <string name="whiteCastlingKingside">O-O das brancas</string>
-  <string name="blackCastlingKingside">O-O das pretas</string>
   <plurals name="nbForumPosts">
     <item quantity="one">%s publicação no fórum</item>
     <item quantity="other">%s publicações no fórum</item>
@@ -700,6 +699,7 @@ Amigos jogando: %2$s</string>
   <string name="aboutX">Sobre o %s</string>
   <string name="xIsAFreeYLibreOpenSourceChessServer">%1$s é um servidor de xadrez gratuito (%2$s), livre, sem anúncios e código aberto.</string>
   <string name="really">realmente</string>
+  <string name="lichessUpdates">Atualizações Lichess</string>
   <string name="contribute">Contribuir</string>
   <string name="changelog">Registro de alterações</string>
   <string name="termsOfService">Termos de serviço</string>
@@ -711,7 +711,7 @@ Amigos jogando: %2$s</string>
   <string name="hostColorX">Cor do simultanista: %s</string>
   <string name="yourPendingSimuls">Suas simultâneas pendentes</string>
   <string name="createdSimuls">Simultâneas criadas recentemente</string>
-  <string name="hostANewSimul">Iniciar nova simultânea</string>
+  <string name="newSimul" comment="Text on a button to create a new simul.&#10;&#10;URL: https://lichess.org/simul">Nova simultânea</string>
   <string name="signUpToHostOrJoinASimul">Entre em uma ou crie uma conta para hospedar</string>
   <string name="noSimulFound">Simultânea não encontrada</string>
   <string name="noSimulExplanation">Esta exibição simultânea não existe.</string>
@@ -848,6 +848,7 @@ Amigos jogando: %2$s</string>
   <string name="hue">Tom</string>
   <string name="boardReset">Restaurar as cores padrão</string>
   <string name="pieceSet">Estilo das peças</string>
+  <string name="showLess">Exibir menos</string>
   <string name="embedInYourWebsite">Incorporar no seu site</string>
   <string name="usernameAlreadyUsed">Este nome de usuário já está registado, por favor, escolha outro.</string>
   <string name="usernamePrefixInvalid">O nome de usuário deve começar com uma letra.</string>

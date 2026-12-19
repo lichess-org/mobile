@@ -85,6 +85,11 @@ Por ejemplo, una valoración media del 3% significa que has finalizado en el 3% 
   <string name="rankAvg">Promedio de clasificación</string>
   <string name="tournamentWinners">Ganadores del torneo</string>
   <string name="tournamentShields">Escudos de torneo</string>
+  <string name="yearly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Anual</string>
+  <string name="monthly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Mensual</string>
+  <string name="weekly" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Semanal</string>
+  <string name="daily" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Diario</string>
+  <string name="marathon" comment="Appears as a heading on the tournament leaderboard.&#10;&#10;URL: https://lichess.org/tournament/leaderboard">Maratón</string>
   <string name="onlyTitled">Solo jugadores titulados</string>
   <string name="onlyTitledHelp">Exigir un título oficial para participar en el torneo</string>
   <string name="tournamentPairingsAreNowClosed">Los emparejamientos del torneo están cerrados.</string>

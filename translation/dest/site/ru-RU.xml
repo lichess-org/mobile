@@ -23,7 +23,7 @@
   <string name="white">Белые</string>
   <string name="black">Чёрные</string>
   <string name="asWhite">за белых</string>
-  <string name="asBlack">чёрными</string>
+  <string name="asBlack">за чёрных</string>
   <string name="randomColor">Случайный цвет</string>
   <string name="createAGame">Создать игру</string>
   <string name="createTheGame">Создать игру</string>
@@ -191,6 +191,7 @@
   <string name="drawByMutualAgreement">Ничья по обоюдному согласию</string>
   <string name="fiftyMovesWithoutProgress">Пятьдесят ходов без прогресса</string>
   <string name="currentGames">Текущие партии</string>
+  <string name="joined">Присоединился</string>
   <string name="joinedX">Присоединились %s</string>
   <plurals name="nbGames">
     <item quantity="one">%s игра</item>
@@ -198,6 +199,7 @@
     <item quantity="many">%s игр</item>
     <item quantity="other">%s игр</item>
   </plurals>
+  <string name="xGamesXRated">%1$s (%2$s рейтинговых)</string>
   <plurals name="ratingXOverYGames">
     <item quantity="one">Рейтинг %1$s за %2$s партию</item>
     <item quantity="few">Рейтинг %1$s за %2$s партии</item>
@@ -309,6 +311,7 @@
     <item quantity="other">%s задач</item>
   </plurals>
   <string name="gamesPlayed">Сыграно партий</string>
+  <string name="timeSpentPlaying">Времени за игрой</string>
   <plurals name="nbGamesWithYou">
     <item quantity="one">%s партия с вами</item>
     <item quantity="few">%s партии с вами</item>
@@ -557,7 +560,6 @@
   <string name="duration">Длительность</string>
   <string name="winner">Победитель</string>
   <string name="standings">Турнирная таблица</string>
-  <string name="createANewTournament">Создать турнир</string>
   <string name="tournamentCalendar">Турнирный календарь</string>
   <string name="conditionOfEntry">Условия участия:</string>
   <string name="advancedSettings">Дополнительные настройки</string>
@@ -755,8 +757,6 @@
   <string name="onlyFriends">Только друзьям</string>
   <string name="menu">Меню</string>
   <string name="castling">Рокировка</string>
-  <string name="whiteCastlingKingside">Белые O-O</string>
-  <string name="blackCastlingKingside">Чёрные O-O</string>
   <plurals name="nbForumPosts">
     <item quantity="one">%s сообщение на форуме</item>
     <item quantity="few">%s сообщения на форуме</item>
@@ -787,7 +787,7 @@
   <string name="hostColorX">Цвет сеансёра: %s</string>
   <string name="yourPendingSimuls">Ваши предстоящие сеансы</string>
   <string name="createdSimuls">Недавно созданные сеансы</string>
-  <string name="hostANewSimul">Создать новый сеанс</string>
+  <string name="newSimul" comment="Text on a button to create a new simul.&#10;&#10;URL: https://lichess.org/simul">Новый сеанс одновременной игры</string>
   <string name="signUpToHostOrJoinASimul">Зарегистрируйтесь, чтобы организовать сеанс или присоединиться к нему</string>
   <string name="noSimulFound">Сеанс не найден</string>
   <string name="noSimulExplanation">Этот сеанс одновременной игры не существует.</string>
@@ -907,6 +907,7 @@
   <string name="quickPairing">Быстрый старт</string>
   <string name="lobby">Зал ожидания</string>
   <string name="anonymous">Аноним</string>
+  <string name="yourScoreLabel">Ваш результат</string>
   <string name="yourScore">Ваш счёт: %s</string>
   <string name="language">Язык (Language)</string>
   <string name="allLanguages">Все языки</string>
