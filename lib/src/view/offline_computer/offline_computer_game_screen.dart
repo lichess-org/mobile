@@ -1137,14 +1137,18 @@ class _NewGameSheetState() extends ConsumerState<_NewGameSheet> {
           child: FilledButton(
             onPressed: _isPlayEnabled
                 ? () async {
+                    final navigator = Navigator.of(context);
                     // Save the game before starting a new one.
                     await ref.read(offlineComputerGameSaverProvider)();
+                    if (!mounted) return;
+
                     final effectiveFen =
                         widget.initialFen ??
                         (_selectedVariant == Variant.fromPosition ? _fromPositionFen : null);
                     final side =
                         _selectedSideChoice.toSide(fen: effectiveFen) ??
                         Side.values[Random().nextInt(2)];
+
                     ref
                         .read(offlineComputerGameControllerProvider.notifier)
                         .startNewGame(
@@ -1156,7 +1160,8 @@ class _NewGameSheetState() extends ConsumerState<_NewGameSheet> {
                           initialFen: effectiveFen,
                           timeIncrement: _timeIncrement,
                         );
-                    Navigator.pop(context);
+
+                    navigator.pop();
                   }
                 : null,
             child: Text(context.l10n.play),
