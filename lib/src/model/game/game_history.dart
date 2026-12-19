@@ -18,7 +18,6 @@ import 'package:lichess_mobile/src/model/user/user_repository_providers.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/network/server_status.dart';
 import 'package:lichess_mobile/src/service/account_service.dart';
-import 'package:lichess_mobile/src/utils/riverpod.dart';
 
 part 'game_history.freezed.dart';
 
@@ -99,7 +98,7 @@ class UserGameHistoryNotifier(final UserGameHistoryNotifierParams params)
   GameRepository get _gameRepository => ref.read(gameRepositoryProvider);
 
   @override
-  Future<UserGameHistoryState> build() async {
+  Future<UserGameHistoryState> build() {
     _bookmarkChangesSubscription?.cancel();
     _bookmarkChangesSubscription = ref.read(accountServiceProvider).bookmarkChanges.listen((data) {
       final (id, bookmarked) = data;
@@ -108,19 +107,12 @@ class UserGameHistoryNotifier(final UserGameHistoryNotifierParams params)
       }
     });
 
-    final cacheLink = ref.cacheFor(const Duration(minutes: 5));
     ref.onDispose(() {
       _bookmarkChangesSubscription?.cancel();
       _list.clear();
     });
 
-    try {
-      return await _fetchFirstPage();
-    } catch (_) {
-      // Don't keep an error: the history is fetched again when the screen is opened again.
-      cacheLink.close();
-      rethrow;
-    }
+    return _fetchFirstPage();
   }
 
   Future<UserGameHistoryState> _fetchFirstPage() async {
