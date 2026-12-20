@@ -101,7 +101,14 @@ class UnifiedPushService(super.ref) extends NotificationService {
 
   void onMessage(unifiedpush.PushMessage message, String instance) {
     notificationLogger.info('received a push message');
-    final pushMessage = message.toPushMessage();
+
+    final PushMessage pushMessage;
+    try {
+      pushMessage = message.toPushMessage();
+    } on FormatException catch (e, st) {
+      notificationLogger.warning('Received invalid UnifiedPush message', e, st);
+      return;
+    }
 
     final AppLifecycleState? appState = WidgetsBinding.instance.lifecycleState;
     if (appState == null) {
@@ -115,15 +122,22 @@ class UnifiedPushService(super.ref) extends NotificationService {
 
 extension on unifiedpush.PushMessage {
   PushMessage toPushMessage() {
-    final json = jsonDecode(utf8.decode(content)) as Map<String, dynamic>;
-    final data = json['data'] as Map<String, dynamic>;
-    final notification = json['notification'] as Map<String, dynamic>?;
-    final pushNotification = notification != null
-        ? PushNotification(
-            title: notification['title'] as String,
-            body: notification['body'] as String,
-          )
-        : null;
-    return PushMessage(data: data, notification: pushNotification);
+    final json = jsonDecode(utf8.decode(content));
+    if (json is! Map<String, dynamic>) {
+      throw const FormatException('Invalid push message');
+    }
+
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Missing or invalid push message data');
+    }
+
+    final notification = switch (json['notification']) {
+      null => null,
+      {'title': String title, 'body': String body} => PushNotification(title: title, body: body),
+      _ => throw const FormatException('Invalid push notification'),
+    };
+
+    return PushMessage(data: data, notification: notification);
   }
 }
