@@ -40,8 +40,7 @@ Future<void> bootstrapApp({
   // Skip display initialization when the app is started in the background by Unified Push to
   // avoid a crash.
   //
-  // Ideally, we should also skip runApp to avoid running the full app when receiving a
-  // notification.
+  // TODO: Skip runApp instead to avoid running the full app when receiving a notification.
   if (defaultTargetPlatform == TargetPlatform.android && !args.contains('--unifiedpush-bg')) {
     await androidDisplayInitialization(widgetsBinding);
   }
