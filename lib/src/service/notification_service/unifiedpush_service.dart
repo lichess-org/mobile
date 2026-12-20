@@ -116,7 +116,7 @@ class UnifiedPushService(super.ref) extends NotificationService {
     }
     final inForeground = appState == AppLifecycleState.resumed;
 
-    processPushMessage(pushMessage, fromBackground: !inForeground);
+    unawaited(processPushMessage(pushMessage, fromBackground: !inForeground));
   }
 }
 
