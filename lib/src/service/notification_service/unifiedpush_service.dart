@@ -134,7 +134,7 @@ extension on unifiedpush.PushMessage {
 
     final notification = switch (json['notification']) {
       null => null,
-      {'title': String title, 'body': String body} => PushNotification(title: title, body: body),
+      {'title': String? title, 'body': String? body} => PushNotification(title: title, body: body),
       _ => throw const FormatException('Invalid push notification'),
     };
 
