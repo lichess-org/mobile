@@ -9,8 +9,10 @@ import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/auth/bearer.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
+import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:logging/logging.dart';
 
 import '../test_container.dart';
 import 'fake_http_client_factory.dart';
@@ -384,8 +386,8 @@ void main() {
             httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
               return FakeHttpClientFactory(() => FakeClient());
             }),
-            defaultClientProvider: defaultClientProvider.overrideWith((ref) {
-              return DefaultClient(
+            sessionlessClientProvider: sessionlessClientProvider.overrideWith((ref) {
+              return SessionlessClient(
                 MockClient((request) async {
                   if (request.url.path == '/api/token/test') {
                     nbTokenTestRequests++;
@@ -395,7 +397,9 @@ void main() {
                   }
                   return http.Response('', 404);
                 }),
-                userAgent: 'Lichess Mobile/0.0.0 as:test-user-id sri:test-sri',
+                packageInfo: ref.read(preloadedDataProvider).requireValue.packageInfo,
+                deviceInfo: ref.read(preloadedDataProvider).requireValue.deviceInfo,
+                sri: ref.read(preloadedDataProvider).requireValue.sri,
               );
             }),
           },
@@ -441,8 +445,8 @@ void main() {
           httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
             return FakeHttpClientFactory(() => FakeClient());
           }),
-          defaultClientProvider: defaultClientProvider.overrideWith((ref) {
-            return DefaultClient(
+          sessionlessClientProvider: sessionlessClientProvider.overrideWith((ref) {
+            return SessionlessClient(
               MockClient((request) async {
                 if (request.url.path == '/api/token/test') {
                   nbTokenTestRequests++;
@@ -453,7 +457,9 @@ void main() {
                 }
                 return http.Response('', 404);
               }),
-              userAgent: 'Lichess Mobile/0.0.0 as:test-user-id sri:test-sri',
+              packageInfo: ref.read(preloadedDataProvider).requireValue.packageInfo,
+              deviceInfo: ref.read(preloadedDataProvider).requireValue.deviceInfo,
+              sri: ref.read(preloadedDataProvider).requireValue.sri,
             );
           }),
         },
@@ -492,6 +498,74 @@ void main() {
     });
   });
 
+  group('SessionlessClient user agent', () {
+    for (final (name, provider) in [
+      ('sessionlessClientProvider', sessionlessClientProvider),
+      ('imageClientProvider', imageClientProvider),
+    ]) {
+      Future<String?> sentUserAgent(Uri url) async {
+        final container = await makeContainer(
+          overrides: {
+            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+              return FakeHttpClientFactory(() => FakeClient());
+            }),
+          },
+          authUser: const AuthUser(
+            token: 'test-token',
+            user: LightUser(id: UserId('test-user-id'), name: 'test-username'),
+          ),
+        );
+        await container.read(provider).get(url);
+        return FakeClient.verifyRequests().single.headers['User-Agent'];
+      }
+
+      test('$name sends the full user agent to the main lichess server', () async {
+        expect(
+          await sentUserAgent(lichessUri('/test')),
+          'Lichess Mobile/0.0.0 as:anon sri:test-sri',
+        );
+      });
+
+      test('$name sends only the app version to another host', () async {
+        expect(
+          await sentUserAgent(Uri.https('www.youtube.com', '/oembed')),
+          'Lichess Mobile/0.0.0',
+        );
+      });
+    }
+  });
+
+  group('SessionlessClient logging', () {
+    Future<List<LogRecord>> warningsWhenThrowing(Exception exception) async {
+      final container = await makeContainer(
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(() => MockClient((_) => Future.error(exception)));
+          }),
+        },
+      );
+      final records = <LogRecord>[];
+      final subscription = Logger.root.onRecord.listen(records.add);
+      addTearDown(subscription.cancel);
+
+      await expectLater(
+        container
+            .read(sessionlessClientProvider)
+            .get(Uri.https('explorer.lichess.org', '/masters')),
+        throwsA(same(exception)),
+      );
+      return records.where((record) => record.level >= Level.WARNING).toList();
+    }
+
+    test('does not log an aborted request as a failure', () async {
+      expect(await warningsWhenThrowing(http.RequestAbortedException()), isEmpty);
+    });
+
+    test('logs a failed request as a warning', () async {
+      expect(await warningsWhenThrowing(const SocketException('no network')), hasLength(1));
+    });
+  });
+
   group('kQuietRequestHeader', () {
     test('is stripped before the request is sent', () async {
       final container = await makeContainer(
@@ -501,7 +575,7 @@ void main() {
           }),
         },
       );
-      final client = container.read(defaultClientProvider);
+      final client = container.read(sessionlessClientProvider);
       await client.head(
         Uri.https('www.gstatic.com', '/generate_204'),
         headers: const {kQuietRequestHeader: '1'},

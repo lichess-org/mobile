@@ -204,7 +204,7 @@ Future<EngineTransport> _connectTransport(EngineSpec spec, Ref ref) => switch (s
   final Lc0Spec lc0 => Lc0Transport.connect(lc0),
   final ExternalEngineSpec external => ExternalEngineTransport.connect(
     external,
-    ref.read(defaultClientProvider),
+    ref.read(sessionlessClientProvider),
   ),
 };
 

@@ -147,7 +147,7 @@ class StockfishNnueService(final Ref _ref) {
         // delete any existing nnue files before downloading
         await deleteNNUEFiles();
 
-        final client = _ref.read(defaultClientProvider);
+        final client = _ref.read(sessionlessClientProvider);
         final downloaded = await downloadFile(
           client,
           nnueUrl,
@@ -425,7 +425,7 @@ class MaiaWeightsService(final Ref _ref) {
       _verified.remove(rating);
 
       final ok = await downloadFile(
-        _ref.read(defaultClientProvider),
+        _ref.read(sessionlessClientProvider),
         maiaWeightsUrl(rating.fileName),
         file,
         expectedLength: rating.expectedSize,

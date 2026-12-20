@@ -1,4 +1,3 @@
-import 'package:clock/clock.dart' as clock;
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +6,7 @@ import 'package:lichess_mobile/src/model/clock/chess_clock.dart';
 import 'package:lichess_mobile/src/model/clock/clock_tool_preferences.dart';
 import 'package:lichess_mobile/src/model/common/time_increment.dart';
 import 'package:lichess_mobile/src/service/sound_service.dart';
+import 'package:lichess_mobile/src/utils/monotonic_time.dart';
 
 part 'clock_tool_controller.freezed.dart';
 
@@ -41,7 +41,9 @@ class ClockToolController() extends Notifier<ClockState> {
     ClockSide.top: Duration.zero,
     ClockSide.bottom: Duration.zero,
   };
-  DateTime? _delayStartedAt;
+
+  /// When the current delay started, as a [ChessClock.now] timestamp.
+  Duration? _delayStartedAt;
   Duration? _delayDuration;
   Duration? _pausedDelayRemaining;
   Duration? _activeTurnStartedWithTime;
@@ -66,7 +68,14 @@ class ClockToolController() extends Notifier<ClockState> {
       bottomIncrement: bottomIncrement,
     );
 
-    _clock = ChessClock(blackTime: topTime, whiteTime: bottomTime, onFlag: _onFlagged);
+    // The clock tool is used over the board, like the other offline clocks: a [Stopwatch], which
+    // pauses the game when the device is put to sleep on Android.
+    _clock = ChessClock(
+      blackTime: topTime,
+      whiteTime: bottomTime,
+      onFlag: _onFlagged,
+      now: stopwatchNow,
+    );
 
     // Add listeners for both clocks
     _clock.whiteTime.addListener(onClockEmergency);
@@ -112,10 +121,29 @@ class ClockToolController() extends Notifier<ClockState> {
     );
   }
 
+  /// Stops the clock, and flags the active side if it ran out of time before its tick could flag it
+  /// (a late timer).
+  ///
+  /// [ChessClock] flags only on its ticks, and here the local clock decides who lost on time. A side
+  /// already at zero is not flagged: it is in its simple delay with no main time left.
+  ///
+  /// Returns the think time of the active side, or `null` if the clock was not running.
+  Duration? _stopClock() {
+    final wasRunning = _clock.isRunning;
+    final timeBefore = _clock.activeTime.value;
+    final thinkTime = _clock.stop();
+    if (!wasRunning) return null;
+    if (timeBefore > Duration.zero && _clock.activeTime.value == Duration.zero) {
+      _onFlagged();
+    }
+    return thinkTime;
+  }
+
   void onTap(ClockSide playerType) {
     final started = state.activeSide != null;
     final wasRunning = _clock.isRunning;
-    final thinkTime = wasRunning ? _clock.stop() : null;
+    final thinkTime = _stopClock();
+    if (state.flagged != null) return;
     state = state.copyWith(
       activeSide: playerType.opposite,
       topMoves: playerType == ClockSide.top && started ? state.topMoves + 1 : state.topMoves,
@@ -220,7 +248,8 @@ class ClockToolController() extends Notifier<ClockState> {
 
   void pause() {
     _pausedDelayRemaining = _remainingDelay();
-    _clock.stop();
+    _stopClock();
+    if (state.flagged != null) return;
     state = state.copyWith(paused: true);
   }
 
@@ -290,7 +319,7 @@ class ClockToolController() extends Notifier<ClockState> {
 
   void _markDelay(Duration? delay) {
     if (delay != null && delay > Duration.zero) {
-      _delayStartedAt = clock.clock.now();
+      _delayStartedAt = _clock.now();
       _delayDuration = delay;
     } else {
       _delayStartedAt = null;
@@ -302,7 +331,7 @@ class ClockToolController() extends Notifier<ClockState> {
     final startedAt = _delayStartedAt;
     final duration = _delayDuration;
     if (startedAt == null || duration == null) return null;
-    final remaining = duration - clock.clock.now().difference(startedAt);
+    final remaining = duration - (_clock.now() - startedAt);
     return remaining > Duration.zero ? remaining : null;
   }
 }

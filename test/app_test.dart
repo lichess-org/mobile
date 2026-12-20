@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -11,6 +12,7 @@ import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/tab_navigation.dart';
 import 'package:lichess_mobile/src/tab_scaffold.dart';
 import 'package:lichess_mobile/src/view/home/home_tab_screen.dart';
+import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'model/auth/fake_auth_storage.dart';
@@ -107,6 +109,40 @@ void main() {
     expect(find.text('Learn'), labelMatcher);
     expect(find.text('Watch'), labelMatcher);
   });
+
+  testWidgets(
+    'the history menu of the back button names the root of a tab after the tab',
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+    (tester) async {
+      final app = await makeTestProviderScope(tester, child: const Application());
+      await tester.pumpWidget(app);
+      await tester.pump(const Duration(milliseconds: 100));
+
+      Navigator.of(tester.element(find.byType(HomeTabScreen))).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const PlatformScaffold(
+            appBar: PlatformAppBar(title: Text('Pushed')),
+            body: SizedBox.shrink(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // The tab bar labels.
+      final labels = find.text('Home').hitTestable().evaluate().length;
+
+      // The shell opens the menu after a 600 ms press, longer than [WidgetTester.longPress].
+      final press = await tester.startGesture(
+        tester.getCenter(find.byIcon(CupertinoIcons.back).hitTestable()),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Home').hitTestable(), findsNWidgets(labels + 1));
+      await press.up();
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets(
     'hiding and showing the tab bar keeps the screens of the tab in place',

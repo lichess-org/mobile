@@ -459,14 +459,14 @@ void main() {
       });
     });
 
-    test('a response from the default client counts too', () async {
+    test('a response from the sessionless client counts too', () async {
       final container = await makeOfflineContainer();
 
       fakeAsync((async) {
         startOffline(container, async);
 
         network = (offline: false, checkDelay: Duration.zero);
-        container.read(defaultClientProvider).get(Uri.parse('https://explorer.lichess.ovh/x'));
+        container.read(sessionlessClientProvider).get(Uri.parse('https://explorer.lichess.ovh/x'));
         async.elapse(const Duration(milliseconds: 100));
 
         expect(container.read(isDeviceOnlineProvider), isTrue);

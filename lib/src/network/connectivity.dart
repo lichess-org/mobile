@@ -110,7 +110,7 @@ class ConnectivityChangesNotifier() extends AsyncNotifier<ConnectivityStatus> {
   /// Claimed by every check that starts and every write that decides whether the device is online.
   int _onlineStatusRevision = 0;
 
-  Client get _defaultClient => ref.read(defaultClientProvider);
+  Client get _sessionlessClient => ref.read(sessionlessClientProvider);
   Connectivity get _connectivity => ref.read(connectivityPluginProvider);
 
   /// The status the app is showing, or null while the first check has yet to settle anything.
@@ -216,7 +216,7 @@ class ConnectivityChangesNotifier() extends AsyncNotifier<ConnectivityStatus> {
 
     final revision = _claimRevision();
     final wasOnline = settled.isOnline;
-    final newIsOnline = await isOnline(_defaultClient);
+    final newIsOnline = await isOnline(_sessionlessClient);
 
     if (!_isCurrent(revision)) return;
 
@@ -239,7 +239,7 @@ class ConnectivityChangesNotifier() extends AsyncNotifier<ConnectivityStatus> {
     final revision = _onlineStatusRevision;
     // A response is a strong hint that the network is back, but not a proof: it may come from the
     // http cache.
-    final newIsOnline = await isOnline(_defaultClient);
+    final newIsOnline = await isOnline(_sessionlessClient);
 
     if (!_isCurrent(revision)) return;
 
@@ -253,7 +253,7 @@ class ConnectivityChangesNotifier() extends AsyncNotifier<ConnectivityStatus> {
     List<ConnectivityResult> result,
     AppLifecycleState? appState,
   ) async {
-    final status = (isOnline: await isOnline(_defaultClient), appState: appState);
+    final status = (isOnline: await isOnline(_sessionlessClient), appState: appState);
     _logger.info('Connectivity status: $result, isOnline: ${status.isOnline}');
     return status;
   }

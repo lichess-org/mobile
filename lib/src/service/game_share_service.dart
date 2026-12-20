@@ -47,7 +47,7 @@ class GameShareService(final Ref _ref) {
     final boardTheme = _ref.read(boardPreferencesProvider).boardTheme;
     final pieceTheme = _ref.read(boardPreferencesProvider).pieceSet;
     final resp = await _ref
-        .read(defaultClientProvider)
+        .read(sessionlessClientProvider)
         .get(
           Uri.parse(
             '$kLichessCDNHost/export/fen.gif?fen=${Uri.encodeComponent(fen)}&color=${orientation.name}${lastMove != null ? '&lastMove=${lastMove.uci}' : ''}&theme=${boardTheme.gifApiName}&piece=${pieceTheme.name}',
@@ -80,7 +80,7 @@ class GameShareService(final Ref _ref) {
 
     // Fetch the actual GIF animation (heavy synchronous task)
     final gifResp = await _ref
-        .read(defaultClientProvider)
+        .read(sessionlessClientProvider)
         .get(
           Uri.parse(
             '$kLichessCDNHost/game/export/gif/${orientation.name}/$id.gif?theme=${boardTheme.gifApiName}&piece=${pieceTheme.name}&players=$playerNames&ratings=$showPlayerRatings&glyphs=$moveAnnotations&clocks=$chessClock',

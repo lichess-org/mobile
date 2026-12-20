@@ -75,8 +75,8 @@ final _lichessMainHost = lichessUri('/').host;
 
 /// Creates the appropriate http client for the platform.
 ///
-/// Do not use directly, use [defaultClientProvider], [imageClientProvider] or [lichessClientProvider]
-/// instead.
+/// Do not use directly, use [sessionlessClientProvider], [imageClientProvider] or
+/// [lichessClientProvider] instead.
 class const HttpClientFactory({
   final Client Function(Client client, {required bool diskCache})? wrapper,
 }) {
@@ -213,51 +213,51 @@ bool isCachedResponse(BaseResponse response, {DateTime? now}) {
   }
 }
 
-/// The default http client.
+/// The http client for requests that must not carry the user's session.
 ///
-/// This client is used for all requests that don't go to the main lichess server, for
-/// example, requests to lichess CDN, or other APIs.
-/// This client does not set any Authorization header.
+/// It never adds an Authorization header by itself. Use it for external hosts, and for the requests
+/// to the main lichess server that are anonymous or sign themselves with a specific token.
+///
+/// Only the main lichess server gets the full user agent: see [SessionlessClient].
 ///
 /// Only one instance of this client is created and kept alive for the whole app.
-final defaultClientProvider = Provider<DefaultClient>((Ref ref) {
-  final userAgent = makeUserAgent(
-    ref.read(preloadedDataProvider).requireValue.packageInfo,
-    ref.read(preloadedDataProvider).requireValue.deviceInfo,
-    ref.read(preloadedDataProvider).requireValue.sri,
-    null,
+final sessionlessClientProvider = Provider<SessionlessClient>((Ref ref) {
+  final preloadedData = ref.read(preloadedDataProvider).requireValue;
+  final client = SessionlessClient(
+    ref.read(httpClientFactoryProvider)(),
+    packageInfo: preloadedData.packageInfo,
+    deviceInfo: preloadedData.deviceInfo,
+    sri: preloadedData.sri,
   );
-  final client = DefaultClient(ref.read(httpClientFactoryProvider)(), userAgent: userAgent);
   ref.onDispose(() => client.close());
   return client;
-}, name: 'DefaultHttpClientProvider');
+}, name: 'SessionlessHttpClientProvider');
 
 /// The http client used to download images, such as flairs or blog and broadcast images.
 ///
-/// It is the same as [defaultClientProvider], except that it caches the responses on disk, so the
-/// images survive app restarts and are not evicted by other responses. It follows the cache
+/// It is the same as [sessionlessClientProvider], except that it caches the responses on disk, so
+/// the images survive app restarts and are not evicted by other responses. It follows the cache
 /// headers of the responses: the lichess CDN serves its assets with a one year max-age.
 ///
 /// Falls back to an in-memory cache if the cache directory could not be created.
 ///
 /// Only one instance of this client is created and kept alive for the whole app.
-final imageClientProvider = Provider<DefaultClient>((Ref ref) {
+final imageClientProvider = Provider<SessionlessClient>((Ref ref) {
   final preloadedData = ref.read(preloadedDataProvider).requireValue;
-  final userAgent = makeUserAgent(
-    preloadedData.packageInfo,
-    preloadedData.deviceInfo,
-    preloadedData.sri,
-    null,
-  );
-  final client = DefaultClient(
+  final client = SessionlessClient(
     ref.read(httpClientFactoryProvider)(diskCacheDirectory: preloadedData.imageCacheDirectory),
-    userAgent: userAgent,
+    packageInfo: preloadedData.packageInfo,
+    deviceInfo: preloadedData.deviceInfo,
+    sri: preloadedData.sri,
   );
   ref.onDispose(() => client.close());
   return client;
 }, name: 'ImageHttpClientProvider');
 
-/// The http client configured to make requests to the lichess API.
+/// The http client for the lichess API, acting as the signed in user if there is one.
+///
+/// This is the client to use for lichess requests, unless they must not depend on the user's
+/// session: see [sessionlessClientProvider].
 ///
 /// Only one instance of this client is created and kept alive for the whole app.
 final lichessClientProvider = Provider<LichessClient>((Ref ref) {
@@ -662,14 +662,25 @@ class LichessClient(final Client _inner, final Ref _ref) implements Client {
   }
 }
 
-/// Default HTTP client.
+/// HTTP client that does not use the session of the signed in user.
 ///
-/// * Sets the user-agent header with the app version, build number, and device info.
+/// * Sets the user-agent header. The main lichess server gets the app version, the SRI and the device
+/// info. Any other host gets the app version only, because the SRI identifies the installation.
 /// * Logs all requests and responses with status code >= 400.
-class DefaultClient(final Client _inner, {required final String _userAgent}) implements Client {
+class SessionlessClient(
+  final Client _inner, {
+  required PackageInfo packageInfo,
+  required BaseDeviceInfo deviceInfo,
+  required String sri,
+}) implements Client {
+  final String _lichessUserAgent = makeUserAgent(packageInfo, deviceInfo, sri, null);
+  final String _externalUserAgent = 'Lichess Mobile/${packageInfo.version}';
+
   @override
   Future<StreamedResponse> send(BaseRequest request) async {
-    request.headers['User-Agent'] = _userAgent;
+    request.headers['User-Agent'] = request.url.host == _lichessMainHost
+        ? _lichessUserAgent
+        : _externalUserAgent;
 
     final quiet = request.headers.remove(kQuietRequestHeader) != null;
 
@@ -684,6 +695,9 @@ class DefaultClient(final Client _inner, {required final String _userAgent}) imp
       _logIfError(response, quiet: quiet);
 
       return response;
+    } on RequestAbortedException {
+      _logger.fine('Request to ${request.url} aborted.');
+      rethrow;
     } catch (e, st) {
       _logger.log(quiet ? Level.FINEST : Level.WARNING, 'Request to ${request.url} failed:', e, st);
       rethrow;

@@ -442,7 +442,7 @@ class _OpeningExplorerGameTileState() extends ConsumerState<OpeningExplorerGameT
       color: widget.color,
       child: InkWell(
         onTap: () async {
-          final client = ref.read(defaultClientProvider);
+          final client = ref.read(sessionlessClientProvider);
           await client.get(lichessUri('/import/master/${widget.game.id}/${widget.pov.name}'));
           if (!context.mounted) return;
           Navigator.of(context).push(
