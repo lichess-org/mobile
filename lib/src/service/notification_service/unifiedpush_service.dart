@@ -15,20 +15,20 @@ import 'package:unifiedpush/unifiedpush.dart' as unifiedpush show PushMessage;
 class UnifiedPushService(super.ref) extends NotificationService {
   @override
   Future<bool> register() async {
-    notificationLogger.info('register device for the first time');
+    notificationLogger.info('Register the application for the first time');
     final canRegister = await UnifiedPush.tryUseCurrentOrDefaultDistributor();
     if (canRegister) {
       await UnifiedPush.register(vapid: kLichessVapidPublicKey);
       return true;
     } else {
-      notificationLogger.info('could not find a distributor');
+      notificationLogger.info('Could not find a distributor');
       return false;
     }
   }
 
   @override
   Future<void> unregister() async {
-    notificationLogger.info('will unregister');
+    notificationLogger.info('Unregister the application');
     await UnifiedPush.unregister();
   }
 
@@ -36,13 +36,15 @@ class UnifiedPushService(super.ref) extends NotificationService {
   Future<void> start() async {
     startAuthEventListener();
 
+    // TODO: Request notification permission from the UI instead, as UnifiedPush can start the
+    // service in the background without an attached Android activity.
     try {
       await ref
           .read(notificationDisplayProvider)
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
-    } catch (e, st) {
-      notificationLogger.warning('notification permission request failed with error:', e, st);
+    } on Exception catch (e, st) {
+      notificationLogger.warning('Notification permission request failed', e, st);
     }
 
     final isRegistered = await UnifiedPush.initialize(
@@ -67,7 +69,7 @@ class UnifiedPushService(super.ref) extends NotificationService {
   void onNewEndpoint(PushEndpoint endpoint, String instance) {
     final pubKeySet = endpoint.pubKeySet;
     if (pubKeySet == null) {
-      notificationLogger.warning('no public key found');
+      notificationLogger.warning('No public key found');
       return;
     }
 
@@ -87,20 +89,20 @@ class UnifiedPushService(super.ref) extends NotificationService {
         .then((response) {
           final statusCode = response.statusCode;
           if (200 <= statusCode && statusCode < 300) {
-            notificationLogger.info('new endpoint sent successfully');
+            notificationLogger.info('New endpoint sent successfully');
           } else {
             notificationLogger.warning(
-              'new endpoint sent but request failed with status code $statusCode',
+              'New endpoint sent but request failed with status code $statusCode',
             );
           }
         })
-        .catchError((Object err) {
-          notificationLogger.warning('sending new endpoint failed with error $err');
+        .onError<Exception>((e, st) {
+          notificationLogger.warning('Failed to send new endpoint, e, st');
         });
   }
 
   void onMessage(unifiedpush.PushMessage message, String instance) {
-    notificationLogger.info('received a push message');
+    notificationLogger.info('Received a push message');
 
     final PushMessage pushMessage;
     try {
@@ -112,7 +114,7 @@ class UnifiedPushService(super.ref) extends NotificationService {
 
     final AppLifecycleState? appState = WidgetsBinding.instance.lifecycleState;
     if (appState == null) {
-      notificationLogger.warning('could not detect app lifecycle state');
+      notificationLogger.warning('Could not detect app lifecycle state');
     }
     final inForeground = appState == AppLifecycleState.resumed;
 
