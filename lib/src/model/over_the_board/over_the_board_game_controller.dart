@@ -99,7 +99,15 @@ class OverTheBoardGameController() extends Notifier<OverTheBoardGameState> {
     );
 
     // check for threefold repetition
-    if (state.game.steps.count((p) => p.position.board == newStep.position.board) == 3) {
+    if (state.game.steps.count(
+          (p) =>
+              p.position.board == newStep.position.board &&
+              p.position.castles == newStep.position.castles &&
+              p.position.epSquareOf(.legal) == newStep.position.epSquareOf(.legal) &&
+              p.position.turn == newStep.position.turn &&
+              p.position.pockets == newStep.position.pockets,
+        ) ==
+        3) {
       state = state.copyWith(game: state.game.copyWith(isThreefoldRepetition: true));
     } else {
       state = state.copyWith(game: state.game.copyWith(isThreefoldRepetition: false));
