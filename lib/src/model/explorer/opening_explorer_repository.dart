@@ -5,12 +5,12 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart';
 import 'package:lichess_mobile/src/constants.dart';
+import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart' show Variant;
 import 'package:lichess_mobile/src/model/common/speed.dart';
 import 'package:lichess_mobile/src/model/explorer/opening_explorer.dart';
 import 'package:lichess_mobile/src/model/explorer/opening_explorer_preferences.dart';
 import 'package:lichess_mobile/src/network/http.dart';
-import 'package:lichess_mobile/src/utils/riverpod.dart';
 
 final openingExplorerProvider = AsyncNotifierProvider.autoDispose
     .family<
@@ -25,21 +25,25 @@ class OpeningExplorer(final String fen, final Variant variant)
 
   @override
   Future<({OpeningExplorerEntry entry, bool isIndexing})?> build() async {
+    final abort = Completer<void>();
     ref.onDispose(() {
+      abort.complete();
       _openingExplorerSubscription?.cancel();
     });
 
-    await ref.debounce(const Duration(milliseconds: 300));
-
     final prefs = ref.watch(openingExplorerPreferencesProvider);
-    final db = _openingExplorerDatabaseFor(prefs.db, variant);
+    final isLoggedIn = ref.watch(isLoggedInProvider);
+    final db = prefs.effectiveDb(isLoggedIn: isLoggedIn, variant: variant);
     final repository = ref.read(openingExplorerRepositoryProvider);
     switch (db) {
+      case null:
+        return null;
       case OpeningDatabase.master:
         final openingExplorer = await repository.getMasterDatabase(
           fen,
           since: prefs.masterDb.since,
           until: prefs.masterDb.until,
+          abortTrigger: abort.future,
         );
         return (entry: openingExplorer, isIndexing: false);
       case OpeningDatabase.lichess:
@@ -50,6 +54,7 @@ class OpeningExplorer(final String fen, final Variant variant)
           ratings: prefs.lichessDb.ratings,
           since: prefs.lichessDb.since,
           until: prefs.lichessDb.until,
+          abortTrigger: abort.future,
         );
         return (entry: openingExplorer, isIndexing: false);
       case OpeningDatabase.player:
@@ -63,6 +68,7 @@ class OpeningExplorer(final String fen, final Variant variant)
           gameModes: prefs.playerDb.gameModes,
           since: prefs.playerDb.since,
           until: prefs.playerDb.until,
+          abortTrigger: abort.future,
         );
 
         _openingExplorerSubscription = openingExplorerStream.listen(
@@ -92,15 +98,23 @@ Uri _explorerUri(String path, [Map<String, dynamic>? queryParameters]) =>
     : Uri.https(kLichessOpeningExplorerHost, path, queryParameters);
 
 class const OpeningExplorerRepository(final Client client) {
-  Future<OpeningExplorerEntry> getMasterDatabase(String fen, {DateTime? since, DateTime? until}) {
+  Future<OpeningExplorerEntry> getMasterDatabase(
+    String fen, {
+    DateTime? since,
+    DateTime? until,
+    bool withGames = true,
+    Future<void>? abortTrigger,
+  }) {
     return client.readJson(
       _explorerUri('/masters', {
         'source': 'mobile',
         'fen': fen,
         if (since != null) 'since': since.year.toString(),
         if (until != null) 'until': until.year.toString(),
+        if (!withGames) ..._kNoGames,
       }),
       mapper: OpeningExplorerEntry.fromJson,
+      abortTrigger: abortTrigger,
     );
   }
 
@@ -111,18 +125,22 @@ class const OpeningExplorerRepository(final Client client) {
     required ISet<int> ratings,
     DateTime? since,
     DateTime? until,
+    bool withGames = true,
+    Future<void>? abortTrigger,
   }) {
     return client.readJson(
       _explorerUri('/lichess', {
         'source': 'mobile',
         'variant': _openingExplorerVariantKey(variant),
         'fen': fen,
-        if (speeds.isNotEmpty) 'speeds': speeds.map((speed) => speed.name).join(','),
-        if (ratings.isNotEmpty) 'ratings': ratings.join(','),
+        if (speeds.isNotEmpty) 'speeds': _joinNames(speeds),
+        if (ratings.isNotEmpty) 'ratings': ratings.toList(compare: Comparable.compare).join(','),
         if (since != null) 'since': _explorerMonth(since),
         if (until != null) 'until': _explorerMonth(until),
+        if (!withGames) ..._kNoGames,
       }),
       mapper: OpeningExplorerEntry.fromJson,
+      abortTrigger: abortTrigger,
     );
   }
 
@@ -135,6 +153,7 @@ class const OpeningExplorerRepository(final Client client) {
     required ISet<GameMode> gameModes,
     DateTime? since,
     DateTime? until,
+    Future<void>? abortTrigger,
   }) {
     return client.readNdJsonStream(
       _explorerUri('/player', {
@@ -143,15 +162,22 @@ class const OpeningExplorerRepository(final Client client) {
         'fen': fen,
         'player': usernameOrId,
         'color': color.name,
-        if (speeds.isNotEmpty) 'speeds': speeds.map((speed) => speed.name).join(','),
-        if (gameModes.isNotEmpty) 'modes': gameModes.map((gameMode) => gameMode.name).join(','),
+        if (speeds.isNotEmpty) 'speeds': _joinNames(speeds),
+        if (gameModes.isNotEmpty) 'modes': _joinNames(gameModes),
         if (since != null) 'since': _explorerMonth(since),
         if (until != null) 'until': _explorerMonth(until),
       }),
       mapper: OpeningExplorerEntry.fromJson,
+      abortTrigger: abortTrigger,
     );
   }
 }
+
+const _kNoGames = {'topGames': '0', 'recentGames': '0'};
+
+/// Consistent order for more request cache hits.
+String _joinNames(ISet<Enum> values) =>
+    values.toList(compare: Enum.compareByIndex).map((value) => value.name).join(',');
 
 /// Formats a month in the `YYYY-MM` format expected by the explorer API.
 String _explorerMonth(DateTime month) => '${month.year}-${month.month.toString().padLeft(2, '0')}';
@@ -160,14 +186,3 @@ String _explorerMonth(DateTime month) => '${month.year}-${month.month.toString()
 // Other variants must be explicit or the API falls back to standard data.
 String _openingExplorerVariantKey(Variant variant) =>
     variant == Variant.fromPosition ? Variant.standard.name : variant.name;
-
-OpeningDatabase _openingExplorerDatabaseFor(OpeningDatabase db, Variant variant) {
-  // The masters endpoint has no variant parameter. For variants, fall back to
-  // Lichess DB instead of asking users to change their persisted setting.
-  if (db == OpeningDatabase.master &&
-      variant != Variant.standard &&
-      variant != Variant.fromPosition) {
-    return OpeningDatabase.lichess;
-  }
-  return db;
-}

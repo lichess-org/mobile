@@ -64,6 +64,7 @@ class _TestChatNotifier({
 
   // Test-only wrappers around protected members (allowed from the subclass).
   void dispatch(SocketEvent event) => handleSocketEvent(event);
+  ChatState? refreshed(ChatData? data) => refreshedChat(data);
 }
 
 // Records played sounds so the unread-notification behavior can be asserted.
@@ -171,6 +172,39 @@ void main() {
       );
       final state = await container.read(provider.future);
       expect(state.chatState!.messages.map((m) => m.message), ['my own troll msg']);
+    });
+  });
+
+  group('ChatMixin.refreshedChat', () {
+    test('takes the fetched messages, counting the new ones as unread', () async {
+      final container = await makeContainer(
+        authUser: const AuthUser(
+          token: 'token',
+          user: LightUser(id: UserId('myname'), name: 'MyName'),
+        ),
+      );
+      final provider = _makeProvider(
+        initialData: _chatData([_msg('hello', username: 'alice'), _msg('hi', username: 'bob')]),
+      );
+      await container.read(provider.future);
+      final notifier = container.read(provider.notifier);
+      await notifier.markMessagesAsRead();
+      expect(notifier.state.requireValue.chatState!.unreadMessages, 0);
+
+      final chat = notifier.refreshed(
+        _chatData([
+          _msg('hello', username: 'alice'),
+          _msg('hi', username: 'bob'),
+          _msg('missed', username: 'carol'),
+          _msg('mine', username: 'MyName'),
+          _msg('spam', username: 'dave', deleted: true),
+        ]),
+      );
+      expect(chat!.messages.map((m) => m.message), ['hello', 'hi', 'missed', 'mine']);
+      expect(chat.unreadMessages, 1, reason: "the user's own message is not unread");
+
+      // No chat data keeps the current chat.
+      expect(notifier.refreshed(null), notifier.state.requireValue.chatState);
     });
   });
 

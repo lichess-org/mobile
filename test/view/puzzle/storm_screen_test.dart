@@ -172,6 +172,8 @@ void main() {
         expect(boardHasPiece(tester, Square.h6, Piece.blackKing), isTrue);
 
         await tester.tap(find.text('End run'));
+        // the result screen is pushed 200ms after the run ends
+        await tester.pump(const Duration(milliseconds: 300));
         await tester.pumpAndSettle();
 
         expect(find.text('1 puzzles solved'), findsOneWidget);

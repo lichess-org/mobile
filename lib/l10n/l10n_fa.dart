@@ -15,7 +15,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get mobileAccount => 'حساب';
 
   @override
-  String get mobileAccountPreferences => 'تنظیمات حساب کاربری';
+  String get mobileAccountPreferences => 'ترجیحات حساب';
 
   @override
   String get mobileAccountPreferencesHelp => 'این ترجیحات به حساب Lichess تان اعمال می‌شود و در همه دستگاه‌ها استفاده خواهد شد.';
@@ -130,10 +130,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get mobileFilters => 'پالاگرها';
 
   @override
-  String get mobileFlipClock => 'چرخاندنِ ساخت';
+  String get mobileFlipClock => 'چرخش ساعت';
 
   @override
-  String get mobileFlipPiecesAfterMove => 'چرخاندنِ مهره‌ها و اطلاعات حریف بعد از حرکت';
+  String get mobileFlipPiecesAfterMove => 'چرخش مهره‌ها و اطلاعات حریف بعد از حرکت';
 
   @override
   String get mobileGetFeedbackOnMoves => 'بازخوردگیری از حرکت‌های‌تان';
