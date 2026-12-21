@@ -680,6 +680,17 @@ class GameController(final GameFullId gameFullId)
     }
   }
 
+  /// Whether the move on the board at [ply] is [uci], or there is no move at [ply] to compare it
+  /// with. Castling compares equal whether it is written king to rook or king two squares.
+  bool _hasMoveAt(PlayableGame game, {required int ply, required String uci}) {
+    final index = game.steps.indexWhere((step) => step.position.ply == ply);
+    final localMove = index > 0 ? game.steps[index].sanMove?.move : null;
+    final serverMove = Move.parse(uci);
+    if (localMove == null || serverMove == null) return true;
+    final before = game.steps[index - 1].position;
+    return before.normalizeMove(localMove) == before.normalizeMove(serverMove);
+  }
+
   /// Reload game
   void _reloadGame() {
     _logger.info('Reloading game data');
@@ -719,8 +730,9 @@ class GameController(final GameFullId gameFullId)
 
         // The resync replaces our steps with the server's authoritative ones, so any
         // optimistically-applied move is now either confirmed or gone: clear the pending-move
-        // marker, and stop retrying the move, or a retry could play it after the board has shown it
-        // undone.
+        // marker, and stop the periodic retries of the move, or one could play it after the board
+        // has shown it undone. A copy already sent when the socket opened, before this event, may
+        // still be played: the move event handler reloads the game if the board has moved on since.
         _transientMoveTimer?.cancel();
         _socketClient.cancelAck(_moveRetryKey);
 
@@ -801,6 +813,19 @@ class GameController(final GameFullId gameFullId)
           '(${playedSide == curState.game.youAre ? 'own' : 'opponent'} move, '
           'local last ply: $lastPly, $outcome)',
         );
+
+        // A move at a ply the board already has must be the one on the board. Otherwise the board
+        // went its own way, e.g. a move sent when the socket opened was played after the resync
+        // had undone it, and another move was made on the board in between. The server rejected
+        // that one, and only a reload brings the board back in line with it.
+        if (data.ply <= lastPly && !_hasMoveAt(curState.game, ply: data.ply, uci: data.uci)) {
+          _logger.warning(
+            'Received ${event.topic} ${data.uci} at ply ${data.ply}, which is not the move on the '
+            'board, reloading the game',
+          );
+          _reloadGame();
+          return;
+        }
 
         GameState newState = curState.copyWith(
           game: curState.game.copyWith(

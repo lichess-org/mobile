@@ -1403,6 +1403,76 @@ void main() {
       expect(sent, ['g1f3', 'd2d4']);
     }, variant: kPlatformVariant);
 
+    testWidgets('the echo of a castling move written king to rook does not reload', (tester) async {
+      var connections = 0;
+      final socketFactory = ListenableFakeWebSocketChannelFactory((route) {
+        connections++;
+        return createDefaultFakeWebSocketChannel(route);
+      });
+      await createTestGame(tester, pgn: 'e4 e5 Nf3 Nc6 Bc4 Bc5', socketFactory: socketFactory);
+      final connectionsBefore = connections;
+
+      await playMove(tester, 'e1', 'g1');
+      sendServerSocketMessages(testGameSocketUri, [
+        '{"t":"move","v":1,"d":{"ply":7,"uci":"e1h1","san":"O-O"}}',
+      ]);
+      await tester.pump();
+      expect(connections, connectionsBefore);
+      expect(boardHasPiece(tester, Square.g1, Piece.whiteKing), isTrue);
+    }, variant: kPlatformVariant);
+
+    testWidgets('a move the server played after a resync undid it, under another move, reloads', (
+      tester,
+    ) async {
+      var connections = 0;
+      final socketFactory = ListenableFakeWebSocketChannelFactory((route) {
+        connections++;
+        return createDefaultFakeWebSocketChannel(route);
+      });
+      await createTestGame(tester, pgn: 'e4 e5', socketFactory: socketFactory);
+
+      await playMove(tester, 'g1', 'f3');
+      // The socket reconnects and the resync, computed before Nf3 sent on open reached the server,
+      // undoes it.
+      final container = ProviderScope.containerOf(tester.element(find.byType(GameScreen)));
+      await container.read(socketPoolProvider).currentClient.connect();
+      sendServerSocketMessages(testGameSocketUri, [
+        makeFullEvent(
+          testGameFullId.gameId,
+          'e4 e5',
+          whiteUserName: 'Peter',
+          blackUserName: 'Steven',
+          youAre: .white,
+        ),
+      ]);
+      await tester.pump();
+      expect(boardHasPiece(tester, Square.g1, Piece.whiteKnight), isTrue);
+
+      // The player moves again before the server plays the Nf3 it got on open.
+      await playMove(tester, 'd2', 'd4');
+      final connectionsBefore = connections;
+      sendServerSocketMessages(testGameSocketUri, [
+        '{"t":"move","v":1,"d":{"ply":3,"uci":"g1f3","san":"Nf3"}}',
+      ]);
+      await tester.pump();
+      expect(connections, connectionsBefore + 1, reason: 'the game reloads');
+
+      await tester.pump(kFakeWebSocketConnectionLag);
+      sendServerSocketMessages(testGameSocketUri, [
+        makeFullEvent(
+          testGameFullId.gameId,
+          'e4 e5 Nf3',
+          whiteUserName: 'Peter',
+          blackUserName: 'Steven',
+          youAre: .white,
+          socketVersion: 1,
+        ),
+      ]);
+      await tester.pump();
+      expect(boardHasPiece(tester, Square.f3, Piece.whiteKnight), isTrue);
+      expect(boardHasPiece(tester, Square.d2, Piece.whitePawn), isTrue);
+    }, variant: kPlatformVariant);
+
     testWidgets('takeback', (WidgetTester tester) async {
       await createTestGame(
         tester,
