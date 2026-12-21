@@ -950,6 +950,62 @@ void main() {
     });
   });
 
+  group('Game end', () {
+    setUp(() {
+      fakeEngine = LegalMoveEngine();
+    });
+
+    testWidgets('Threefold repetition is offered as a draw', (tester) async {
+      // The initial position, twice; the player's Ng8 brings it back a third time.
+      await _loadSavedGame(
+        tester,
+        _savedGameFromSans(['Nf3', 'Nf6', 'Ng1', 'Ng8', 'Nf3', 'Nf6', 'Ng1'], Side.black),
+      );
+      await playMove(tester, 'f6', 'g8', orientation: Side.black);
+      // The dialog opens after a delay.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Threefold repetition'), findsOneWidget);
+    });
+
+    testWidgets('The same board with other castling rights is not a repetition', (tester) async {
+      // The initial board, twice with castling rights; the player's Ng8 brings it back a third
+      // time, after both rooks have moved.
+      await _loadSavedGame(
+        tester,
+        _savedGameFromSans([
+          'Nf3', 'Nf6', 'Ng1', 'Ng8', //
+          'Nf3', 'Nf6', 'Rg1', 'Rg8', 'Rh1', 'Rh8', 'Ng1',
+        ], Side.black),
+      );
+
+      await playMove(tester, 'f6', 'g8', orientation: Side.black);
+      // The dialog opens after a delay.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Threefold repetition'), findsNothing);
+    });
+
+    testWidgets('Antichess stalemate is a win for the stalemated side', (tester) async {
+      // White's a6 blocks black's last pawn: black has no legal moves and wins.
+      await initOfflineComputerGame(
+        tester,
+        variant: Variant.antichess,
+        fen: '8/p7/8/P7/8/8/8/8 w - - 0 1',
+      );
+
+      await playMove(tester, 'a5', 'a6');
+      await tester.pumpAndSettle(const Duration(milliseconds: 600));
+
+      final container = ProviderScope.containerOf(tester.element(find.byType(Chessboard)));
+      final game = container.read(offlineComputerGameControllerProvider).game;
+      expect(game.status, GameStatus.variantEnd);
+      expect(game.winner, Side.black);
+    });
+  });
+
   group('Hint feature', () {
     setUp(() {
       // Use MultiPvEngine which returns multiPv evaluation data
@@ -2540,4 +2596,54 @@ Future<Rect> initOfflineComputerGame(
   await tester.pumpAndSettle();
 
   return tester.getRect(find.byType(Chessboard));
+}
+
+/// A saved standard game from the initial position, after [sans], played as [playerSide].
+SavedOfflineComputerGame _savedGameFromSans(List<String> sans, Side playerSide) {
+  final steps = <GameStep>[const GameStep(position: Chess.initial)];
+  for (final san in sans) {
+    final move = steps.last.position.parseSan(san)!;
+    steps.add(GameStep(position: steps.last.position.play(move), sanMove: SanMove(san, move)));
+  }
+  return SavedOfflineComputerGame(
+    game: OfflineComputerGame(
+      id: const StringId('test-game-id'),
+      steps: steps.lock,
+      meta: GameMeta(
+        createdAt: DateTime.now(),
+        rated: false,
+        variant: Variant.standard,
+        speed: Speed.classical,
+        perf: Perf.classical,
+      ),
+      initialFen: kInitialFEN,
+      status: GameStatus.started,
+      playerSide: playerSide,
+      opponentSpec: const StockfishOpponentSpec(StockfishLevel.level1),
+      humanPlayer: const Player(onGame: true),
+      enginePlayer: enginePlayerFor(const StockfishOpponentSpec(StockfishLevel.level1)),
+      // As in a game played in the app: the screen only offers the draw when this goes from
+      // false to true.
+      isThreefoldRepetition: false,
+    ),
+  );
+}
+
+/// Opens the offline computer game screen on [savedGame].
+Future<void> _loadSavedGame(WidgetTester tester, SavedOfflineComputerGame savedGame) async {
+  final gameStorage = MockOfflineComputerGameStorage();
+  when(() => gameStorage.fetchGame()).thenAnswer((_) async => savedGame);
+  when(() => gameStorage.save(any())).thenAnswer((_) async {});
+
+  final app = await makeTestProviderScopeApp(
+    tester,
+    home: const OfflineComputerGameScreen(),
+    overrides: {
+      offlineComputerGameStorageProvider: offlineComputerGameStorageProvider.overrideWith(
+        (_) => gameStorage,
+      ),
+    },
+  );
+  await tester.pumpWidget(app);
+  await tester.pumpAndSettle();
 }
