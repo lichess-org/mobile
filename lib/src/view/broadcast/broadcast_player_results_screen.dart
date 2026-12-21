@@ -398,6 +398,7 @@ class const _OverallStatPlayer({
                             child: Row(
                               children: [
                                 Icon(tc.icon, size: 16, color: titleColor),
+                                const SizedBox(width: 4),
                                 Text(
                                   tc.i18nName(context),
                                   style: TextStyle(fontSize: 12, color: titleColor),
