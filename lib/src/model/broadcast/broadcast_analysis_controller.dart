@@ -26,7 +26,6 @@ import 'package:lichess_mobile/src/model/engine/position_evaluator.dart';
 import 'package:lichess_mobile/src/model/game/player.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
 import 'package:lichess_mobile/src/service/move_feedback.dart';
-import 'package:lichess_mobile/src/service/sound_service.dart';
 import 'package:lichess_mobile/src/utils/json.dart';
 import 'package:lichess_mobile/src/utils/rate_limit.dart';
 import 'package:logging/logging.dart';
@@ -453,24 +452,15 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
 
     final isForward = path.size > state.requireValue.currentPath.size;
     if (currentNode is Branch) {
-      // normal move feedback
-      if (!isNavigating && isForward) {
-        final isCheck = currentNode.sanMove.isCheck;
-        if (currentNode.sanMove.isCapture) {
-          ref
-              .read(moveFeedbackServiceProvider)
-              .captureFeedback(state.requireValue.variant, check: isCheck);
+      if (pathChange) {
+        final moveFeedbackService = ref.read(moveFeedbackServiceProvider);
+        if (!isNavigating && isForward) {
+          moveFeedbackService.playedMove(currentNode.sanMove, variant: state.requireValue.variant);
         } else {
-          ref.read(moveFeedbackServiceProvider).moveFeedback(check: isCheck);
-        }
-      }
-      // if navigating and an actually movement occurred, only sound feedback
-      else if (pathChange) {
-        final soundService = ref.read(soundServiceProvider);
-        if (currentNode.sanMove.isCapture) {
-          soundService.playCaptureSound(state.requireValue.variant);
-        } else {
-          soundService.play(Sound.move);
+          moveFeedbackService.replayedMove(
+            currentNode.sanMove,
+            variant: state.requireValue.variant,
+          );
         }
       }
 

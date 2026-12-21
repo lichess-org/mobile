@@ -374,7 +374,7 @@ class OfflineComputerGameController() extends Notifier<OfflineComputerGameState>
       _clock.pause();
     }
 
-    _moveFeedback(sanMove);
+    ref.read(moveFeedbackServiceProvider).playedMove(sanMove, variant: state.game.meta.variant);
 
     return sanMove;
   }
@@ -851,17 +851,6 @@ class OfflineComputerGameController() extends Notifier<OfflineComputerGameState>
       state = state.copyWith(showingSuggestedMove: null);
     } else {
       state = state.copyWith(showingSuggestedMove: move);
-    }
-  }
-
-  void _moveFeedback(SanMove sanMove) {
-    final isCheck = sanMove.san.contains('+');
-    if (sanMove.san.contains('x')) {
-      ref
-          .read(moveFeedbackServiceProvider)
-          .captureFeedback(state.game.meta.variant, check: isCheck);
-    } else {
-      ref.read(moveFeedbackServiceProvider).moveFeedback(check: isCheck);
     }
   }
 

@@ -29,7 +29,6 @@ import 'package:lichess_mobile/src/model/study/study_repository.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
 import 'package:lichess_mobile/src/service/move_feedback.dart';
 import 'package:lichess_mobile/src/service/server_analysis_service.dart';
-import 'package:lichess_mobile/src/service/sound_service.dart';
 import 'package:lichess_mobile/src/utils/rate_limit.dart';
 
 part 'study_controller.freezed.dart';
@@ -545,22 +544,12 @@ class StudyController(final StudyOptions options)
 
     final isForward = path.size > state.currentPath.size;
     if (currentNode is Branch) {
-      // normal move feedback
-      if (!isNavigating && isForward) {
-        final isCheck = currentNode.sanMove.isCheck;
-        if (currentNode.sanMove.isCapture) {
-          ref.read(moveFeedbackServiceProvider).captureFeedback(state.variant, check: isCheck);
+      if (pathChange) {
+        final moveFeedbackService = ref.read(moveFeedbackServiceProvider);
+        if (!isNavigating && isForward) {
+          moveFeedbackService.playedMove(currentNode.sanMove, variant: state.variant);
         } else {
-          ref.read(moveFeedbackServiceProvider).moveFeedback(check: isCheck);
-        }
-      }
-      // if navigating and an actually movement occurred, only sound feedback
-      else if (pathChange) {
-        final soundService = ref.read(soundServiceProvider);
-        if (currentNode.sanMove.isCapture) {
-          soundService.play(Sound.capture);
-        } else {
-          soundService.play(Sound.move);
+          moveFeedbackService.replayedMove(currentNode.sanMove, variant: state.variant);
         }
       }
 
