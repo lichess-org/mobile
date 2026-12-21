@@ -1,5 +1,6 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/common/perf.dart';
@@ -9,10 +10,41 @@ import 'package:lichess_mobile/src/model/user/user_repository.dart';
 
 import '../../test_container.dart';
 import '../../test_helpers.dart';
+import '../auth/fake_auth_storage.dart';
 
 const testUserId = UserId('test');
 
 void main() {
+  test('reportUser posts an authenticated form and requires a successful acknowledgment', () async {
+    http.Request? captured;
+    var response = '{"ok":true}';
+    final container = await lichessClientContainer(
+      MockClient((request) async {
+        captured = request;
+        return http.Response(response, 200);
+      }),
+      authUser: fakeAuthUser,
+    );
+    final repository = container.read(userRepositoryProvider);
+
+    await repository.reportUser(testUserId, reason: .verbalAbuse, text: 'Report details');
+    expect(captured!.url.path, '/report');
+    expect(captured!.method, 'POST');
+    expect(captured!.headers['accept'], 'application/json');
+    expect(captured!.headers['authorization'], startsWith('Bearer '));
+    expect(captured!.bodyFields, {
+      'username': testUserId.value,
+      'reason': 'verbalabuse',
+      'text': 'Report details',
+    });
+
+    response = '{"ok":false}';
+    await expectLater(
+      repository.reportUser(testUserId, reason: .other, text: 'Report details'),
+      throwsA(isA<http.ClientException>()),
+    );
+  });
+
   group('UserRepository.getUser', () {
     test('json read, minimal example', () async {
       final mockClient = MockClient((request) {

@@ -9,6 +9,7 @@ import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/common/perf.dart';
 import 'package:lichess_mobile/src/model/game/exported_game.dart';
 import 'package:lichess_mobile/src/model/user/leaderboard.dart';
+import 'package:lichess_mobile/src/model/user/report_reason.dart';
 import 'package:lichess_mobile/src/model/user/streamer.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/aggregator.dart';
@@ -32,6 +33,19 @@ typedef UserScreenData = ({
 });
 
 class UserRepository(final LichessClient client, final Aggregator aggregator) {
+  Future<void> reportUser(UserId userId, {required ReportReason reason, required String text}) {
+    return client.postReadJson<void>(
+      Uri(path: '/report'),
+      headers: {'Accept': 'application/json'},
+      body: {'username': userId.value, 'reason': reason.apiKey, 'text': text},
+      mapper: (json) {
+        if (json['ok'] != true) {
+          throw const FormatException('Unexpected report response');
+        }
+      },
+    );
+  }
+
   Future<UserScreenData> getUserScreenData(UserId id) {
     return client.readJson(
       Uri(path: '/api/mobile/profile/$id'),
