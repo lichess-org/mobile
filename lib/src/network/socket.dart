@@ -88,6 +88,11 @@ Uri lichessWSUri(
 
 String _directSocketHost() => kLichessWSHost;
 
+/// An ackable message waiting for the server's ack: when it was last sent, its ack [id], the
+/// message itself, and the key that lets a later message or [SocketClient.cancelAck] stop its
+/// retries.
+typedef _PendingAck = ({DateTime at, int id, Map<String, Object> message, String? retryKey});
+
 /// A lichess WebSocket client.
 ///
 /// Handles authentication:
@@ -192,7 +197,7 @@ class SocketClient(
   StreamSubscription<SocketEvent>? _socketStreamSubscription;
 
   /// The list of acknowledgeable messages.
-  final List<({DateTime at, int id, Map<String, Object> message, String? retryKey})> _acks = [];
+  final List<_PendingAck> _acks = [];
 
   /// Messages that were sent while the socket was not connected.
   ///
