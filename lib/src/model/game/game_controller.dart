@@ -94,6 +94,10 @@ class GameController(final GameFullId gameFullId)
   /// It will also help with lila-ws restarts.
   Timer? _transientMoveTimer;
 
+  /// The key of the pending move message in the socket client's retries, so that a move replaces
+  /// the retries of the previous one and a resync can stop them.
+  String get _moveRetryKey => gameFullId.gameId.value;
+
   /// Callback to be called when a full reload is needed.
   VoidCallback? _onFullReload;
 
@@ -628,13 +632,7 @@ class GameController(final GameFullId gameFullId)
       '${thinkTime?.inMilliseconds} ms, premove: $isPremove, clock was running: $wasRunning, '
       'with lag: $withLag)',
     );
-    _socketClient.send(
-      topic,
-      payload,
-      ackable: true,
-      retryKey: gameFullId.gameId.value,
-      withLag: withLag,
-    );
+    _socketClient.send(topic, payload, ackable: true, retryKey: _moveRetryKey, withLag: withLag);
 
     // A move sent before the event of the previous one came back replaces its timer: left running,
     // that one would reload the game 10 s later for nothing.
@@ -719,10 +717,12 @@ class GameController(final GameFullId gameFullId)
       case 'full':
         final fullEvent = GameFullEvent.fromJson(event.data as Map<String, dynamic>);
 
-        // The resync replaces our steps with the server's authoritative ones, so
-        // any optimistically-applied move is now either confirmed or gone: clear
-        // the pending-move marker.
+        // The resync replaces our steps with the server's authoritative ones, so any
+        // optimistically-applied move is now either confirmed or gone: clear the pending-move
+        // marker, and stop retrying the move, or a retry could play it after the board has shown it
+        // undone.
         _transientMoveTimer?.cancel();
+        _socketClient.cancelAck(_moveRetryKey);
 
         final curState = state.requireValue;
 

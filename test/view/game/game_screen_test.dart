@@ -1356,9 +1356,7 @@ void main() {
       }, variant: kPlatformVariant);
     });
 
-    testWidgets('replacing a move after reconnect stops retries of the original move', (
-      tester,
-    ) async {
+    testWidgets('a resync that undoes a move stops retries of that move', (tester) async {
       final socketFactory = ListenableFakeWebSocketChannelFactory(
         createDefaultFakeWebSocketChannel,
       );
@@ -1388,6 +1386,9 @@ void main() {
       ]);
       await tester.pump();
       expect(boardHasPiece(tester, Square.g1, Piece.whiteKnight), isTrue);
+      // The board shows Nf3 undone: it is not retried while the player thinks about another move.
+      await tester.pump(const Duration(seconds: 3));
+      expect(sent, ['g1f3']);
 
       await playMove(tester, 'd2', 'd4');
       sendServerSocketMessages(testGameSocketUri, [

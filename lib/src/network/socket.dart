@@ -419,11 +419,22 @@ class SocketClient(
     }
   }
 
+  /// Stops retrying the pending ackable message sent with [retryKey], if there is one.
+  ///
+  /// A copy already written to the socket may still reach the server.
+  void cancelAck(String retryKey) {
+    final index = _acks.indexWhere((ack) => ack.retryKey == retryKey);
+    if (index == -1) return;
+    final id = _acks.removeAt(index).id;
+    _resendWhenOpen.removeWhere((entry) => entry.$1 == id);
+  }
+
   /// Sends a message to the websocket.
   ///
   /// [noRetry] drops the message when there is no connection to write it to, instead of queueing
-  /// it for the next one. [ackable] messages are retried until acknowledged or superseded.
-  /// A [retryKey] replaces any pending retry with the same key
+  /// it for the next one. [ackable] messages are retried until acknowledged, or until superseded
+  /// when they have a [retryKey]: sending another message with the same key, or calling
+  /// [cancelAck] with it, stops retrying the pending one.
   void send(
     String topic,
     Object? data, {
@@ -432,6 +443,7 @@ class SocketClient(
     bool? withLag,
     bool noRetry = false,
   }) {
+    assert(retryKey == null || ackable == true, 'retryKey only applies to ackable messages');
     Map<String, Object> message;
     int? ackId;
 
@@ -445,13 +457,7 @@ class SocketClient(
           if (withLag == true) 'l': _averageLag.value.inMilliseconds,
         },
       };
-      if (retryKey != null) {
-        final index = _acks.indexWhere((ack) => ack.retryKey == retryKey);
-        if (index != -1) {
-          final previousId = _acks.removeAt(index).id;
-          _resendWhenOpen.removeWhere((entry) => entry.$1 == previousId);
-        }
-      }
+      if (retryKey != null) cancelAck(retryKey);
       _acks.add((at: clock_package.clock.now(), id: ackId, message: message, retryKey: retryKey));
     } else {
       message = {
