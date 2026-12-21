@@ -24,6 +24,8 @@ part 'server_analysis_service.freezed.dart';
 
 final _logger = Logger('ServerAnalysisService');
 
+const _kMaxWaitForServerAnalysis = Duration(minutes: 10);
+
 @freezed
 sealed class const ServerAnalysisSource._() with _$ServerAnalysisSource {
   const factory game({required GameId gameId}) = _GameServerAnalysisSource;
@@ -31,8 +33,6 @@ sealed class const ServerAnalysisSource._() with _$ServerAnalysisSource {
   const factory studyChapter({required StudyId studyId, required StudyChapterId chapterId}) =
       _StudyChapterServerAnalysisSource;
 }
-
-const Duration kMaxWaitForServerAnalysis = Duration(minutes: 1);
 
 /// Raised when the server refused to start an analysis, carrying the reason.
 class ServerAnalysisRequestException(
@@ -199,9 +199,19 @@ class ServerAnalysisService(final Ref ref) {
             });
     }
 
-    _analysisCompleter?.future.timeout(kMaxWaitForServerAnalysis).whenComplete(() {
-      _cancelAnalysis();
-    });
+    _analysisCompleter?.future
+        .timeout(_kMaxWaitForServerAnalysis)
+        .onError((Object error, StackTrace stackTrace) {
+          if (error is! TimeoutException) {
+            Error.throwWithStackTrace(error, stackTrace);
+          }
+          _logger.warning(
+            'Server analysis did not complete within $_kMaxWaitForServerAnalysis',
+            error,
+            stackTrace,
+          );
+        })
+        .whenComplete(_cancelAnalysis);
   }
 
   /// Work out why the server refused to start an analysis, from the plain-text body it sends
