@@ -312,6 +312,7 @@ void main() {
           information: (
             format: null,
             timeControl: null,
+            fideTC: null,
             players: null,
             location: null,
             dates: startsAt == null ? null : (startsAt: startsAt, endsAt: endsAt),

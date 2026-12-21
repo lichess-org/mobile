@@ -113,6 +113,7 @@ sealed class BroadcastTournamentData with _$BroadcastTournamentData {
 typedef BroadcastTournamentInformation = ({
   String? format,
   String? timeControl,
+  BroadcastFideTC? fideTC,
   String? players,
   String? location,
   BroadcastTournamentDates? dates,

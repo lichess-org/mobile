@@ -151,6 +151,7 @@ class BroadcastCarouselItem extends ConsumerStatefulWidget {
           information: (
             format: null,
             timeControl: null,
+            fideTC: null,
             players: null,
             website: null,
             location: null,
