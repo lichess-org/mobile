@@ -1079,6 +1079,64 @@ void main() {
       });
     });
 
+    test('a retry key replaces only matching messages on both reconnect and retry', () {
+      fakeAsync((async) {
+        final channel = FakeWebSocketChannel(defaultSocketUri);
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: FakeWebSocketChannelFactory((_) => channel),
+        );
+        final sent = <Object?>[];
+        channel.sentMessagesExceptPing.listen(sent.add);
+        socketClient.send('old', null, ackable: true, retryKey: 'first');
+        socketClient.send('other', null, ackable: true, retryKey: 'second');
+        socketClient.send('new', null, ackable: true, retryKey: 'first');
+        socketClient.send('new', null, ackable: true);
+        socketClient.send('new', null, ackable: true);
+        socketClient.connect();
+        async.flushMicrotasks();
+
+        const expected = [
+          '{"t":"other","d":{"a":2}}',
+          '{"t":"new","d":{"a":3}}',
+          '{"t":"new","d":{"a":4}}',
+          '{"t":"new","d":{"a":5}}',
+        ];
+        expect(sent, expected);
+        sent.clear();
+        async.elapse(const Duration(milliseconds: 2600));
+        expect(sent, expected);
+        socketClient.dispose();
+      });
+    });
+
+    test('cancelAck stops retrying the queued or sent message with that key only', () {
+      fakeAsync((async) {
+        final channel = FakeWebSocketChannel(defaultSocketUri);
+        final socketClient = makeTestSocketClient(
+          fakeChannelFactory: FakeWebSocketChannelFactory((_) => channel),
+        );
+        final sent = <Object?>[];
+        channel.sentMessagesExceptPing.listen(sent.add);
+        // Queued while not connected.
+        socketClient.send('queued', null, ackable: true, retryKey: 'first');
+        socketClient.send('other', null, ackable: true, retryKey: 'second');
+        socketClient.cancelAck('first');
+        socketClient.connect();
+        async.flushMicrotasks();
+        expect(sent, ['{"t":"other","d":{"a":2}}']);
+
+        // Sent on an open socket, then cancelled before its retry.
+        socketClient.send('sent', null, ackable: true, retryKey: 'first');
+        async.flushMicrotasks();
+        socketClient.cancelAck('first');
+        socketClient.cancelAck('unknown');
+        sent.clear();
+        async.elapse(const Duration(milliseconds: 2600));
+        expect(sent, ['{"t":"other","d":{"a":2}}']);
+        socketClient.dispose();
+      });
+    });
+
     test('handles batch message', () async {
       final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
 

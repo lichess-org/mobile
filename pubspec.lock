@@ -333,10 +333,10 @@ packages:
     dependency: "direct main"
     description:
       name: dartchess
-      sha256: "7f3a8bea6256441779718449f813a4f877592cc7186a938a16dca76a245e8dcd"
+      sha256: "924a178d9ce6f48ad00a2132247c5cec2a7f379bfac10224dad444b2e203af01"
       url: "https://pub.dev"
     source: hosted
-    version: "0.15.0"
+    version: "0.15.1"
   dbus:
     dependency: transitive
     description:

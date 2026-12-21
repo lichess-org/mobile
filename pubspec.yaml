@@ -23,7 +23,7 @@ dependencies:
   cupertino_http: ^3.1.1
   cupertino_icons: ^2.0.0
   cupertino_ui: ^1.1.6
-  dartchess: ^0.15.0
+  dartchess: ^0.15.1
   deep_pick: ^1.3.0
   device_info_plus: ^13.3.0
   device_preview: ^3.0.0
