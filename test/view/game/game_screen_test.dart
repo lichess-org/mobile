@@ -1430,6 +1430,15 @@ void main() {
         return createDefaultFakeWebSocketChannel(route);
       });
       await createTestGame(tester, pgn: 'e4 e5', socketFactory: socketFactory);
+      final sent = <String>[];
+      final subscription = socketFactory.outgoingMessages(testGameSocketUri).listen((raw) {
+        final message = jsonDecode(raw as String) as Map<String, dynamic>;
+        if (message['t'] == 'move') {
+          final data = message['d'] as Map<String, dynamic>;
+          sent.add(data['u'] as String);
+        }
+      });
+      addTearDown(subscription.cancel);
 
       await playMove(tester, 'g1', 'f3');
       // The socket reconnects and the resync, computed before Nf3 sent on open reached the server,
@@ -1448,16 +1457,22 @@ void main() {
       await tester.pump();
       expect(boardHasPiece(tester, Square.g1, Piece.whiteKnight), isTrue);
 
-      // The player moves again before the server plays the Nf3 it got on open.
+      // The player moves again before the server plays the Nf3 it got on open. The ack of d4 does
+      // not come back, so d4 is still pending, and old enough to be resent when a socket opens.
       await playMove(tester, 'd2', 'd4');
+      await tester.pump(const Duration(seconds: 3));
       final connectionsBefore = connections;
+      sent.clear();
       sendServerSocketMessages(testGameSocketUri, [
         '{"t":"move","v":1,"d":{"ply":3,"uci":"g1f3","san":"Nf3"}}',
       ]);
       await tester.pump();
       expect(connections, connectionsBefore + 1, reason: 'the game reloads');
 
+      // d4 was made in a position the server never had: the reconnect does not send it again,
+      // where it could be played once it is white's turn.
       await tester.pump(kFakeWebSocketConnectionLag);
+      expect(sent, isEmpty);
       sendServerSocketMessages(testGameSocketUri, [
         makeFullEvent(
           testGameFullId.gameId,

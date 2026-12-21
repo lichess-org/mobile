@@ -817,12 +817,15 @@ class GameController(final GameFullId gameFullId)
         // A move at a ply the board already has must be the one on the board. Otherwise the board
         // went its own way, e.g. a move sent when the socket opened was played after the resync
         // had undone it, and another move was made on the board in between. The server rejected
-        // that one, and only a reload brings the board back in line with it.
+        // that one, and only a reload brings the board back in line with it. The pending move was
+        // made in a position the server never had: its retries stop now, as the reconnect would
+        // resend it before the resync, and it could be legal and get played by then.
         if (data.ply <= lastPly && !_hasMoveAt(curState.game, ply: data.ply, uci: data.uci)) {
           _logger.warning(
             'Received ${event.topic} ${data.uci} at ply ${data.ply}, which is not the move on the '
             'board, reloading the game',
           );
+          _socketClient.cancelAck(_moveRetryKey);
           _reloadGame();
           return;
         }
