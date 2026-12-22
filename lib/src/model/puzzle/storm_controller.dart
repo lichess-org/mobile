@@ -86,10 +86,12 @@ class StormController(final StormControllerParams params) extends Notifier<Storm
     if (state.clock.endAt != null) return;
     state.clock.start();
 
+    final before = state.position;
     final expected = state.expectedMove;
     _addMove(move, ComboState.noChange, runStarted: true, userMove: true);
     state = state.copyWith(moves: state.moves + 1);
-    if (state.position.isGameOver || move == expected) {
+    if (state.position.isGameOver ||
+        (expected != null && before.normalizeMove(move) == before.normalizeMove(expected))) {
       final bonus = state.combo.bonus(getNext: true);
       if (bonus != null) {
         state.clock.addTime(bonus);
