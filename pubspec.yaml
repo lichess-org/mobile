@@ -7,7 +7,7 @@ version: 0.33.1+003301 # See README.md for details about versioning
 environment:
   sdk: ^3.14.2
   # this should be updated with every new flutter stable release
-  flutter: 3.50.3
+  flutter: 3.50.4
 
 dependencies:
   app_links: ^7.2.2
