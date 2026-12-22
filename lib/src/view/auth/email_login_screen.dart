@@ -10,6 +10,7 @@ import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
+import 'package:lichess_mobile/src/view/auth/sign_in_error.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:material_ui/material_ui.dart';
@@ -344,7 +345,7 @@ void showEmailLoginError(BuildContext context, MutationState<void> state) {
     showSnackBar(context, switch (error) {
       EmailLoginRateLimitException() => context.l10n.mobileTooManyLoginAttempts,
       InvalidEmailLoginCodeException() => context.l10n.mobileInvalidOrExpiredLoginCode,
-      _ => context.l10n.mobileSomethingWentWrong,
+      _ => signInErrorMessage(context, error),
     }, type: SnackBarType.error);
   }
 }

@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -418,5 +421,34 @@ void main() {
       expect(container.read(authControllerProvider)?.user.id, const UserId('newuser'));
       expect(await const AuthStorage().readOthers(), IList(const [fakeAuthUser]));
     });
+
+    test('a failing secure storage fails sign in with a SecureStorageException', () async {
+      final container = await _makeContainer(authUser: null);
+      FlutterSecureStorage.setMockInitialValues(_FailingStorage());
+
+      await expectLater(_signInWithEmailCode(container), throwsA(isA<SecureStorageException>()));
+      expect(container.read(authControllerProvider), isNull);
+    });
   });
+}
+
+/// The data of a secure storage whose platform keystore fails, as on a device where a Play
+/// Integrity spoofing module breaks key generation.
+class _FailingStorage() extends MapBase<String, String> {
+  static final _error = PlatformException(code: 'Exception encountered');
+
+  @override
+  String? operator [](Object? key) => throw _error;
+
+  @override
+  void operator []=(String key, String value) => throw _error;
+
+  @override
+  void clear() => throw _error;
+
+  @override
+  Iterable<String> get keys => throw _error;
+
+  @override
+  String? remove(Object? key) => throw _error;
 }
