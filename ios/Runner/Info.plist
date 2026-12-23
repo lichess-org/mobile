@@ -200,6 +200,8 @@
 	<false/>
 	<key>FirebaseMessagingAutoInitEnabled</key>
 	<false/>
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
 	<key>GCSupportsGameMode</key>
 	<false/>
 </dict>
