@@ -51,12 +51,12 @@ sealed class const EmojiData._() with _$EmojiData {
   EmojiData filterByKeyword(String keyword, {bool keepEmptyCategories = false}) {
     final filteredCategories = <Category>[];
     final filteredEmojis = <String, Emoji>{};
+    final lowercaseKey = keyword.toLowerCase();
 
     for (final category in categories) {
       final filteredEmojiIds = <String>[];
       for (final emojiId in category.emojiIds) {
         final emoji = emojis[emojiId]!;
-        final lowercaseKey = keyword.toLowerCase();
         if (emoji.keywords.any((k) => k.toLowerCase().contains(lowercaseKey)) ||
             emoji.id.toLowerCase().contains(lowercaseKey) ||
             emoji.name.toLowerCase().contains(lowercaseKey)) {
