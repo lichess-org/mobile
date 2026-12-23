@@ -71,7 +71,7 @@ dependencies:
   objective_c: ^9.6.0
   package_info_plus: ^10.2.2
   path: ^1.9.1
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   popover: ^0.5.1
   pub_semver: ^2.2.1
   qr_flutter: ^4.1.0
