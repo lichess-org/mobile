@@ -55,6 +55,9 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
   StreamSubscription<void>? _socketOpenSubscription;
 
   late SocketClient _socketClient;
+
+  /// The first connection that [build] waits for, see [reopenSocketIfNeeded].
+  Future<void>? _awaitedConnection;
   late Root _root;
 
   final _syncDebouncer = Debouncer(const Duration(milliseconds: 150));
@@ -94,7 +97,7 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
       }
     });
 
-    await _socketClient.firstConnection;
+    await (_awaitedConnection = _socketClient.firstConnection);
 
     _appLifecycleListener = AppLifecycleListener(
       onResume: () {
@@ -155,6 +158,32 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
     return broadcastState;
   }
 
+  /// Reopens the socket of the round if another screen took it.
+  ///
+  /// The app has a single active socket. Opening a game of another round closes this one, but this
+  /// controller is kept alive by its screen, further down in the navigation stack: [build], which
+  /// opens the socket, doesn't run again when coming back. Without this the board stays frozen.
+  ///
+  /// The moves missed in the meantime are loaded by [_reloadPgn] once the socket is connected.
+  ///
+  /// The screen must only call this while it is the top route: it would otherwise take the socket
+  /// from the screen on top of it.
+  void reopenSocketIfNeeded() {
+    // Closing a socket replaces its [SocketClient.firstConnection] without completing the previous
+    // one. A [build] still waiting for that one would never end, so it has to start again.
+    if ((state.isLoading || !state.hasValue) &&
+        _awaitedConnection != _socketClient.firstConnection) {
+      ref.invalidateSelf();
+      return;
+    }
+
+    final pool = ref.read(socketPoolProvider);
+    if (pool.currentClient.route != _socketClient.route) {
+      // The client is the same as before, so the stream subscriptions are still valid.
+      pool.open(_socketClient.route);
+    }
+  }
+
   Future<void> _reloadPgn() async {
     if (!state.hasValue) return;
     final key = _key;
@@ -201,6 +230,13 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
           acplChartData: _makeAcplChartData(),
         ),
       );
+
+      // Moves were missed and the user was following the game: the board jumped to the new live
+      // move without going through [_setPath], so request the evaluation of the new position here.
+      if (newCurrentPath != curState.currentPath) {
+        state = AsyncData(state.requireValue.copyWith(engineInThreatMode: false));
+        requestEval();
+      }
     }
   }
 

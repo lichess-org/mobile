@@ -10,6 +10,7 @@ import 'package:lichess_mobile/src/model/broadcast/broadcast_providers.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast_round_controller.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
+import 'package:lichess_mobile/src/utils/focus_detector.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_boards_tab.dart';
@@ -177,6 +178,25 @@ class _BroadcastRoundScreenState()
     setState(() {
       _selectedRoundId = roundId;
     });
+  }
+
+  /// Reopens the socket of the round if another screen took it, e.g. the game of another round
+  /// opened from the results of a player.
+  void _reopenSocketIfNeeded() {
+    // Visibility changes are reported up to 500ms late, and a route being covered by a push may
+    // still be reported visible: only the top route may take the socket.
+    if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+
+    final roundId =
+        _selectedRoundId ??
+        ref.read(broadcastTournamentProvider(_selectedTournamentId)).value?.defaultRoundId;
+    if (roundId == null) return;
+
+    // The controller is only created once the tournament is loaded: don't create it from here.
+    final roundProvider = broadcastRoundControllerProvider(roundId);
+    if (ref.read(roundProvider.exists)) {
+      ref.read(roundProvider.notifier).reopenSocketIfNeeded();
+    }
   }
 
   Widget _buildContent(
@@ -506,9 +526,15 @@ class _BroadcastRoundScreenState()
           ),
         );
 
-        return _buildContent(context, asyncTour, roundState);
+        return FocusDetector(
+          onFocusGained: _reopenSocketIfNeeded,
+          child: _buildContent(context, asyncTour, roundState),
+        );
       case _:
-        return _buildContent(context, asyncTour, null);
+        return FocusDetector(
+          onFocusGained: _reopenSocketIfNeeded,
+          child: _buildContent(context, asyncTour, null),
+        );
     }
   }
 }

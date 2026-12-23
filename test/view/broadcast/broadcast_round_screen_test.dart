@@ -1,22 +1,27 @@
 import 'dart:convert';
 
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/intl.dart';
 import 'package:lichess_mobile/src/model/account/account_preferences.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast.dart';
+import 'package:lichess_mobile/src/model/broadcast/broadcast_round_controller.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:lichess_mobile/src/network/socket.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_boards_tab.dart';
+import 'package:lichess_mobile/src/view/broadcast/broadcast_game_screen.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_players_tab.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_round_screen.dart';
 import 'package:lichess_mobile/src/widgets/board_thumbnail.dart';
 import 'package:lichess_mobile/src/widgets/platform_tab_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../network/fake_websocket_channel.dart';
 import '../../test_helpers.dart';
 import '../../test_provider_scope.dart';
 
@@ -766,6 +771,78 @@ void main() {
 
       // ...then reverted once the request failed.
       expect(find.byIcon(Icons.notifications_none).hitTestable(), findsOneWidget);
+    });
+  });
+
+  group('Socket of the round', () {
+    testWidgets('is reopened when coming back from a game of another round', (tester) async {
+      // Non-regression test for https://github.com/lichess-org/mobile/issues/4239
+      const roundId = BroadcastRoundId('00000000');
+      const otherRoundId = BroadcastRoundId('OtherRnd');
+
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: BroadcastRoundScreen(broadcast: _liveBroadcast),
+        overrides: {
+          lichessClientProvider: lichessClientProvider.overrideWith(
+            (ref) => LichessClient(_liveBroadcastClient(), ref),
+          ),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final context = tester.element(find.byType(BroadcastRoundScreen));
+      final socketPool = ProviderScope.containerOf(context).read(socketPoolProvider);
+      expect(socketPool.currentClient.route, BroadcastRoundController.broadcastSocketUri(roundId));
+
+      final navigator = Navigator.of(context);
+      navigator.push(
+        BroadcastGameScreen.buildRoute(
+          roundId: otherRoundId,
+          gameId: const BroadcastGameId('OtherGam'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        socketPool.currentClient.route,
+        BroadcastRoundController.broadcastSocketUri(otherRoundId),
+      );
+
+      navigator.pop();
+      await tester.pump();
+      // Longer than the time after which the pool goes back to the default socket.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(socketPool.currentClient.route, BroadcastRoundController.broadcastSocketUri(roundId));
+      expect(socketPool.currentClient.isConnected, isTrue);
+
+      sendServerSocketMessages(Uri(path: '/study/$roundId/socket/v6'), [
+        jsonEncode({
+          't': 'addNode',
+          'd': {
+            'n': {
+              'fen': '8/8/6k1/3K2p1/r5Rp/7P/6P1/8 w - - 2 49',
+              'uci': 'f6g6',
+              'san': 'Kg6',
+              'clock': 700,
+            },
+            'p': {'chapterId': '11111111', 'path': ''},
+            'relayPath': '!',
+          },
+        }),
+      ]);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(
+        tester.widgetList<BoardThumbnail>(find.byType(BoardThumbnail)).map((b) => b.fen),
+        contains('8/8/6k1/3K2p1/r5Rp/7P/6P1/8 w - - 2 49'),
+      );
     });
   });
 }
