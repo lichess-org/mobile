@@ -716,19 +716,6 @@ void main() {
     }) async {
       final mockClient = MockClient((request) {
         final path = request.url.path;
-        if (path == '/api/broadcast/-/-/$otherRoundId') {
-          return mockResponse(
-            broadcastRoundMockResponses[(_tournamentId, _roundId)]!.replaceAll(
-              _roundId.value,
-              otherRoundId.value,
-            ),
-            200,
-            headers: {'content-type': 'application/json; charset=utf-8'},
-          );
-        }
-        if (path == '/api/study/$otherRoundId/$_gameIdWithEmptyFideId.pgn') {
-          return mockResponse(broadcastGamePgnResponses[_gameIdWithEmptyFideId]!, 200);
-        }
         if (path == '/api/study/$_roundId/$_gameId.pgn') {
           return mockResponse(
             getPgn(),
