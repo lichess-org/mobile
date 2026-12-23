@@ -37,7 +37,7 @@ dependencies:
   fl_chart: ^1.3.0
   flutter:
     sdk: flutter
-  flutter_appauth: ^13.0.0
+  flutter_appauth: ^13.3.0
   flutter_layout_grid: ^2.0.8
   flutter_local_notifications: ^23.0.3
   flutter_localizations:
