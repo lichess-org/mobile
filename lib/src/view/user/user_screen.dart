@@ -22,6 +22,7 @@ import 'package:lichess_mobile/src/view/play/create_challenge_bottom_sheet.dart'
 import 'package:lichess_mobile/src/view/user/game_history_screen.dart';
 import 'package:lichess_mobile/src/view/user/perf_cards.dart';
 import 'package:lichess_mobile/src/view/user/recent_games.dart';
+import 'package:lichess_mobile/src/view/user/report_user_screen.dart';
 import 'package:lichess_mobile/src/view/user/user_activity.dart';
 import 'package:lichess_mobile/src/view/user/user_profile.dart';
 import 'package:lichess_mobile/src/view/user/user_stats_section.dart';
@@ -36,7 +37,6 @@ import 'package:lichess_mobile/src/widgets/platform_context_menu_button.dart';
 import 'package:lichess_mobile/src/widgets/user.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 final _userScreenDataProvider = FutureProvider.autoDispose.family<UserScreenData, UserId>(
   (ref, id) => ref.read(userRepositoryProvider).getUserScreenData(id),
@@ -295,18 +295,18 @@ class const _UserProfileListView(
                                               ref.read(relationRepositoryProvider).unblock(user.id),
                                         ),
                                 ),
-                              ContextMenuAction(
-                                icon: Icons.report_problem_outlined,
-                                label: context.l10n.reportXToModerators(user.username),
-                                onPressed: () {
-                                  launchUrl(
-                                    lichessUri('/report', {
-                                      'username': user.id,
-                                      'login': authUser.user.id,
-                                    }),
-                                  );
-                                },
-                              ),
+                              if (ReportUserScreen.canReport(authUser.user.id, user.id))
+                                ContextMenuAction(
+                                  icon: Icons.report_problem_outlined,
+                                  label: context.l10n.reportXToModerators(user.username),
+                                  onPressed: () async {
+                                    final submitted = await Navigator.of(context)
+                                        .push(ReportUserScreen.buildRoute(user.lightUser));
+                                    if (submitted == true && context.mounted) {
+                                      ref.invalidate(_userScreenDataProvider(user.id));
+                                    }
+                                  },
+                                ),
                             ],
                             builder: (context, onPressed) => _UserActionButton(
                               icon: Icons.more_horiz,
