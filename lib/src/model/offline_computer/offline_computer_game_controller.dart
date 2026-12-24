@@ -429,10 +429,7 @@ class OfflineComputerGameController() extends Notifier<OfflineComputerGameState>
     });
 
     // Makes or updates the comment verdict to goodMove if the move is a known book move.
-    // The server will reject us unless we are logged in. Only ask then.
-    if (ref.read(isLoggedInProvider) &&
-        state.game.meta.variant == Variant.standard &&
-        plyBeforeMove < _kOpeningPlyThreshold) {
+    if (state.game.meta.variant == Variant.standard && plyBeforeMove < _kOpeningPlyThreshold) {
       _makeCommentFromOpeningDb(
         sanMove,
         stepCursor: stepCursorAfterMove,
