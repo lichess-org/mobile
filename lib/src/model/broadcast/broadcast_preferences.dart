@@ -22,10 +22,6 @@ class BroadcastPreferences()
 
   @override
   @protected
-  bool get fallsBackToSharedValue => true;
-
-  @override
-  @protected
   BroadcastPrefs defaults({LightUser? user}) => BroadcastPrefs.defaults;
 
   @override

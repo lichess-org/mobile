@@ -20,10 +20,6 @@ class GamePreferences() extends Notifier<GamePrefs> with SessionPreferencesStora
 
   @override
   @protected
-  bool get fallsBackToSharedValue => true;
-
-  @override
-  @protected
   GamePrefs defaults({LightUser? user}) => GamePrefs.defaults;
 
   @override

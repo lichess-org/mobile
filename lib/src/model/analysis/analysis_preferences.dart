@@ -21,10 +21,6 @@ class AnalysisPreferences()
 
   @override
   @protected
-  bool get fallsBackToSharedValue => true;
-
-  @override
-  @protected
   AnalysisPrefs defaults({LightUser? user}) => AnalysisPrefs.defaults;
 
   @override

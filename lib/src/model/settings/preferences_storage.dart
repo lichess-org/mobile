@@ -13,29 +13,37 @@ abstract class Serializable() {
 }
 
 /// A preference category with its storage key
-enum PrefCategory(final String storageKey) {
+enum PrefCategory(
+  final String storageKey, {
+
+  /// Whether app versions before the per account storage saved this category under the bare
+  /// [storageKey], shared by all accounts.
+  ///
+  /// An account without a stored value gets that shared one, which is not written anymore.
+  final bool wasShared = false,
+}) {
   device('preferences.device'),
-  general('preferences.general'),
+  general('preferences.general', wasShared: true),
   home('preferences.home'),
-  board('preferences.board'),
-  analysis('preferences.analysis'),
-  study('preferences.study'),
-  overTheBoard('preferences.overTheBoard'),
+  board('preferences.board', wasShared: true),
+  analysis('preferences.analysis', wasShared: true),
+  study('preferences.study', wasShared: true),
+  overTheBoard('preferences.overTheBoard', wasShared: true),
   challenge('preferences.challenge'),
   gameSetup('preferences.gameSetup'),
   gameSeeks('preferences.gameSeeks'),
-  game('preferences.game'),
-  coordinateTraining('preferences.coordinateTraining'),
+  game('preferences.game', wasShared: true),
+  coordinateTraining('preferences.coordinateTraining', wasShared: true),
   openingExplorer('preferences.opening_explorer'),
-  gameHistory('preferences.gameHistory'),
+  gameHistory('preferences.gameHistory', wasShared: true),
   puzzle('preferences.puzzle'),
-  broadcast('preferences.broadcast'),
-  engineEvaluation('preferences.engineEvaluation'),
-  offlineComputerGame('preferences.offlineComputerGame'),
+  broadcast('preferences.broadcast', wasShared: true),
+  engineEvaluation('preferences.engineEvaluation', wasShared: true),
+  offlineComputerGame('preferences.offlineComputerGame', wasShared: true),
   account('preferences.account'),
   log('preferences.log'),
   clockTool('preferences.clockTool'),
-  relation('preferences.relation'),
+  relation('preferences.relation', wasShared: true),
 }
 
 /// A [Notifier] mixin to provide a way to store and retrieve preferences shared by all accounts.
@@ -80,12 +88,6 @@ mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
 
   PrefCategory get prefCategory;
 
-  /// Whether an account without a stored value gets the one stored under the bare storage key of
-  /// [prefCategory], which is shared by all accounts and never written by [save].
-  ///
-  /// For the categories that app versions before the per account storage saved under that key.
-  bool get fallsBackToSharedValue => false;
-
   Future<void> save(T value) async {
     final authUser = ref.read(authControllerProvider);
     await LichessBinding.instance.sharedPreferences.setString(
@@ -103,7 +105,7 @@ mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
     final prefs = LichessBinding.instance.sharedPreferences;
     final stored =
         prefs.getString(key(prefCategory.storageKey, authUser)) ??
-        (fallsBackToSharedValue ? prefs.getString(prefCategory.storageKey) : null);
+        (prefCategory.wasShared ? prefs.getString(prefCategory.storageKey) : null);
     if (stored == null) {
       return defaults(user: authUser?.user);
     }
@@ -112,6 +114,22 @@ mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
     } catch (e, st) {
       _logger.warning('Failed to decode $prefCategory preferences:', e, st);
       return defaults(user: authUser?.user);
+    }
+  }
+
+  /// Copies the preferences set while signed out to [authUser], who signs in from there, so that the
+  /// app does not go back to the defaults.
+  ///
+  /// Only the categories that [authUser] has not stored yet are copied, among the ones that were
+  /// shared by all accounts: the others were never kept when signing in.
+  static Future<void> adoptAnonymousPreferences(AuthUser authUser) async {
+    final prefs = LichessBinding.instance.sharedPreferences;
+    for (final category in PrefCategory.values.where((category) => category.wasShared)) {
+      final accountKey = key(category.storageKey, authUser);
+      final anonymous = prefs.getString(key(category.storageKey, null));
+      if (anonymous != null && prefs.getString(accountKey) == null) {
+        await prefs.setString(accountKey, anonymous);
+      }
     }
   }
 

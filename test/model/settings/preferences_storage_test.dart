@@ -114,4 +114,33 @@ void main() {
       const DevicePrefs(locale: Locale('de'), socketRouting: .cdn),
     );
   });
+
+  group('signing in from the signed out state', () {
+    test('keeps the preferences set while signed out', () async {
+      final container = await lichessClientContainer(_client);
+      await container.read(boardPreferencesProvider.notifier).setBoardTheme(BoardTheme.blue);
+      await container
+          .read(recentGameSeekProvider.notifier)
+          .addSeek(const GameSeek(days: 3, rated: false));
+
+      await container.read(authControllerProvider.notifier).switchAccount(fakeAuthUser);
+
+      expect(container.read(boardPreferencesProvider).boardTheme, BoardTheme.blue);
+      expect(container.read(recentGameSeekProvider).seeks, isEmpty);
+    });
+
+    test('does not replace the preferences of the account', () async {
+      final container = await lichessClientContainer(_client);
+      await testBinding.setInitialSharedPreferencesValues({
+        SessionPreferencesStorage.key(PrefCategory.board.storageKey, fakeAuthUser): jsonEncode(
+          BoardPrefs.defaults.copyWith(boardTheme: BoardTheme.green).toJson(),
+        ),
+      });
+      await container.read(boardPreferencesProvider.notifier).setBoardTheme(BoardTheme.blue);
+
+      await container.read(authControllerProvider.notifier).switchAccount(fakeAuthUser);
+
+      expect(container.read(boardPreferencesProvider).boardTheme, BoardTheme.green);
+    });
+  });
 }

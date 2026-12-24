@@ -26,10 +26,6 @@ class GeneralPreferencesNotifier()
 
   @override
   @protected
-  bool get fallsBackToSharedValue => true;
-
-  @override
-  @protected
   GeneralPrefs defaults({LightUser? user}) => GeneralPrefs.defaults;
 
   @override

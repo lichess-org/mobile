@@ -23,10 +23,6 @@ class OverTheBoardPreferencesNotifier()
 
   @override
   @protected
-  bool get fallsBackToSharedValue => true;
-
-  @override
-  @protected
   OverTheBoardPrefs defaults({LightUser? user}) => OverTheBoardPrefs.defaults;
 
   @override

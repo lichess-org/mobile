@@ -21,10 +21,6 @@ class GameHistoryPreferencesNotifier()
 
   @override
   @protected
-  bool get fallsBackToSharedValue => true;
-
-  @override
-  @protected
   GameHistoryPrefs defaults({LightUser? user}) => GameHistoryPrefs.defaults;
 
   @override

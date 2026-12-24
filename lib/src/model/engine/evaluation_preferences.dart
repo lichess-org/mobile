@@ -29,10 +29,6 @@ class EngineEvaluationPreferences()
 
   @override
   @protected
-  bool get fallsBackToSharedValue => true;
-
-  @override
-  @protected
   EngineEvaluationPrefState defaults({LightUser? user}) => EngineEvaluationPrefState.defaults;
 
   @override

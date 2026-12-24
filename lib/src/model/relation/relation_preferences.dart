@@ -23,10 +23,6 @@ class RelationPreferences()
 
   @override
   @protected
-  bool get fallsBackToSharedValue => true;
-
-  @override
-  @protected
   RelationPrefs defaults({LightUser? user}) => RelationPrefs.defaults;
 
   @override

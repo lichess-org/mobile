@@ -26,10 +26,6 @@ class CoordinateTrainingPreferences()
 
   @override
   @protected
-  bool get fallsBackToSharedValue => true;
-
-  @override
-  @protected
   CoordinateTrainingPrefs defaults({LightUser? user}) => CoordinateTrainingPrefs.defaults;
 
   @override

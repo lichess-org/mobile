@@ -22,10 +22,6 @@ class StudyPreferencesNotifier()
 
   @override
   @protected
-  bool get fallsBackToSharedValue => true;
-
-  @override
-  @protected
   StudyPrefs defaults({LightUser? user}) => StudyPrefs.defaults;
 
   @override

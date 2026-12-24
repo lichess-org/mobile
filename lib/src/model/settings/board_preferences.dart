@@ -31,10 +31,6 @@ class BoardPreferences() extends Notifier<BoardPrefs> with SessionPreferencesSto
 
   @override
   @protected
-  bool get fallsBackToSharedValue => true;
-
-  @override
-  @protected
   BoardPrefs defaults({LightUser? user}) => BoardPrefs.defaults;
 
   @override

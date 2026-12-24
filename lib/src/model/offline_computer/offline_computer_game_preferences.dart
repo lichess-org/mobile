@@ -25,10 +25,6 @@ class OfflineComputerGamePreferences()
   final prefCategory = PrefCategory.offlineComputerGame;
 
   @override
-  @protected
-  bool get fallsBackToSharedValue => true;
-
-  @override
   OfflineComputerGamePrefs defaults({LightUser? user}) => OfflineComputerGamePrefs.defaults;
 
   @override
