@@ -69,6 +69,9 @@ class _TestChatNotifier({
 
 // Records played sounds so the unread-notification behavior can be asserted.
 class _RecordingSoundService() implements SoundService {
+  @override
+  void start() {}
+
   final List<Sound> played = [];
 
   @override

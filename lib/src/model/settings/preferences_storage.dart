@@ -14,6 +14,7 @@ abstract class Serializable() {
 
 /// A preference category with its storage key
 enum PrefCategory(final String storageKey) {
+  device('preferences.device'),
   general('preferences.general'),
   home('preferences.home'),
   board('preferences.board'),
@@ -37,7 +38,10 @@ enum PrefCategory(final String storageKey) {
   relation('preferences.relation'),
 }
 
-/// A [Notifier] mixin to provide a way to store and retrieve preferences.
+/// A [Notifier] mixin to provide a way to store and retrieve preferences shared by all accounts.
+///
+/// Only for what depends on the device or the network rather than on the user: anything else belongs
+/// to an account, and must use [SessionPreferencesStorage].
 mixin PreferencesStorage<T extends Serializable> on Notifier<T> {
   T fromJson(Map<String, dynamic> json);
   T get defaults;
@@ -76,6 +80,12 @@ mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
 
   PrefCategory get prefCategory;
 
+  /// Whether an account without a stored value gets the one stored under the bare storage key of
+  /// [prefCategory], which is shared by all accounts and never written by [save].
+  ///
+  /// For the categories that app versions before the per account storage saved under that key.
+  bool get fallsBackToSharedValue => false;
+
   Future<void> save(T value) async {
     final authUser = ref.read(authControllerProvider);
     await LichessBinding.instance.sharedPreferences.setString(
@@ -90,9 +100,10 @@ mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
 
   T fetch() {
     final authUser = ref.watch(authControllerProvider);
-    final stored = LichessBinding.instance.sharedPreferences.getString(
-      key(prefCategory.storageKey, authUser),
-    );
+    final prefs = LichessBinding.instance.sharedPreferences;
+    final stored =
+        prefs.getString(key(prefCategory.storageKey, authUser)) ??
+        (fallsBackToSharedValue ? prefs.getString(prefCategory.storageKey) : null);
     if (stored == null) {
       return defaults(user: authUser?.user);
     }

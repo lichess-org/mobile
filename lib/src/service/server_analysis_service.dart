@@ -14,7 +14,7 @@ import 'package:lichess_mobile/src/model/common/socket.dart';
 import 'package:lichess_mobile/src/model/common/uci.dart';
 import 'package:lichess_mobile/src/model/game/game_repository.dart';
 import 'package:lichess_mobile/src/model/game/game_socket_events.dart';
-import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
 import 'package:lichess_mobile/src/network/socket_host.dart';
@@ -72,7 +72,7 @@ const _kServerAnalysisRequestErrors = {
 final serverAnalysisServiceProvider = Provider<ServerAnalysisService>((Ref ref) {
   final service = ServerAnalysisService(ref);
   ref.listen(
-    generalPreferencesProvider.select((prefs) => prefs.socketRouting),
+    devicePreferencesProvider.select((prefs) => prefs.socketRouting),
     (_, _) => service._onRoutingChanged(),
   );
   return service;

@@ -5,6 +5,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/l10n/l10n.dart';
 import 'package:lichess_mobile/src/model/common/game.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'coordinate_training_preferences.freezed.dart';
@@ -18,14 +19,18 @@ final coordinateTrainingPreferencesProvider =
 
 class CoordinateTrainingPreferences()
     extends Notifier<CoordinateTrainingPrefs>
-    with PreferencesStorage<CoordinateTrainingPrefs> {
+    with SessionPreferencesStorage<CoordinateTrainingPrefs> {
   @override
   @protected
   final prefCategory = PrefCategory.coordinateTraining;
 
   @override
   @protected
-  CoordinateTrainingPrefs get defaults => CoordinateTrainingPrefs.defaults;
+  bool get fallsBackToSharedValue => true;
+
+  @override
+  @protected
+  CoordinateTrainingPrefs defaults({LightUser? user}) => CoordinateTrainingPrefs.defaults;
 
   @override
   CoordinateTrainingPrefs fromJson(Map<String, dynamic> json) {

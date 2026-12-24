@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/src/model/engine/engine_utils.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:multistockfish/multistockfish.dart';
 
 part 'evaluation_preferences.freezed.dart';
@@ -21,14 +22,18 @@ final engineEvaluationPreferencesProvider =
 /// - Broadcast game screen
 class EngineEvaluationPreferences()
     extends Notifier<EngineEvaluationPrefState>
-    with PreferencesStorage<EngineEvaluationPrefState> {
+    with SessionPreferencesStorage<EngineEvaluationPrefState> {
   @override
   @protected
   final prefCategory = PrefCategory.engineEvaluation;
 
   @override
   @protected
-  EngineEvaluationPrefState get defaults => EngineEvaluationPrefState.defaults;
+  bool get fallsBackToSharedValue => true;
+
+  @override
+  @protected
+  EngineEvaluationPrefState defaults({LightUser? user}) => EngineEvaluationPrefState.defaults;
 
   @override
   EngineEvaluationPrefState fromJson(Map<String, dynamic> json) =>

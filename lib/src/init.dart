@@ -11,7 +11,6 @@ import 'package:lichess_mobile/src/model/notifications/notifications.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
 import 'package:lichess_mobile/src/service/notification_service.dart';
-import 'package:lichess_mobile/src/utils/chessboard.dart';
 import 'package:lichess_mobile/src/utils/color_palette.dart';
 import 'package:lichess_mobile/src/utils/screen.dart';
 import 'package:lichess_mobile/src/utils/string.dart';
@@ -24,6 +23,9 @@ final _logger = Logger('Init');
 
 /// Write the preferences that depend on the first app launch, and return whether this is the first
 /// launch.
+///
+/// They are written under the storage key shared by all accounts, which is the value of the accounts
+/// that have not stored their own.
 ///
 /// This must complete before the app reads any preferences: the preference providers read the
 /// stored values once when they are built, so a later write would not be picked up.
@@ -125,21 +127,6 @@ Future<void> initializeLocalNotifications(Locale locale) async {
       await android.createNotificationChannel(channel.androidChannel(l10n));
     }
   }
-}
-
-Future<void> preloadPieceImages() async {
-  final prefs = LichessBinding.instance.sharedPreferences;
-  final storedPrefs = prefs.getString(PrefCategory.board.storageKey);
-  BoardPrefs boardPrefs = BoardPrefs.defaults;
-  if (storedPrefs != null) {
-    try {
-      boardPrefs = BoardPrefs.fromJson(jsonDecode(storedPrefs) as Map<String, dynamic>);
-    } catch (e, st) {
-      _logger.warning('Failed to decode board preferences:', e, st);
-    }
-  }
-
-  await precachePieceImages(boardPrefs.pieceSet);
 }
 
 /// Display setup on Android.

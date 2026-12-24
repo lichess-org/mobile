@@ -5,8 +5,8 @@ import 'package:lichess_mobile/l10n/l10n.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart'
     show BoardPrefs, BoardTheme, boardPreferencesProvider;
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/theme.dart';
-import 'package:lichess_mobile/src/utils/json.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'general_preferences.freezed.dart';
@@ -19,14 +19,18 @@ final generalPreferencesProvider = NotifierProvider<GeneralPreferencesNotifier, 
 
 class GeneralPreferencesNotifier()
     extends Notifier<GeneralPrefs>
-    with PreferencesStorage<GeneralPrefs> {
+    with SessionPreferencesStorage<GeneralPrefs> {
   @override
   @protected
   final prefCategory = PrefCategory.general;
 
   @override
   @protected
-  GeneralPrefs get defaults => GeneralPrefs.defaults;
+  bool get fallsBackToSharedValue => true;
+
+  @override
+  @protected
+  GeneralPrefs defaults({LightUser? user}) => GeneralPrefs.defaults;
 
   @override
   GeneralPrefs fromJson(Map<String, dynamic> json) => GeneralPrefs.fromJson(json);
@@ -44,20 +48,12 @@ class GeneralPreferencesNotifier()
     return save(state.copyWith(isSoundEnabled: !state.isSoundEnabled));
   }
 
-  Future<void> setLocale(Locale? locale) {
-    return save(state.copyWith(locale: locale));
-  }
-
   Future<void> setSoundTheme(SoundTheme soundTheme) {
     return save(state.copyWith(soundTheme: soundTheme));
   }
 
   Future<void> setMasterVolume(double volume) {
     return save(state.copyWith(masterVolume: volume));
-  }
-
-  Future<void> setSocketRouting(SocketRouting socketRouting) {
-    return save(state.copyWith(socketRouting: socketRouting));
   }
 
   Future<void> toggleSystemColors() {
@@ -97,16 +93,9 @@ sealed class const GeneralPrefs._() with _$GeneralPrefs implements Serializable 
     /// Whether to use system colors on android 10+.
     @JsonKey(defaultValue: true) required bool systemColors,
 
-    /// Locale to use in the app, use system locale if null
-    @LocaleConverter() Locale? locale,
-
     /// Background color theme (boolean value is not used)
     (BackgroundColor, bool)? backgroundColor,
     @BackgroundImageConverter() BackgroundImage? backgroundImage,
-
-    /// How the app reaches the lichess websocket servers.
-    @JsonKey(unknownEnumValue: SocketRouting.direct, defaultValue: SocketRouting.direct)
-    required SocketRouting socketRouting,
   }) = _GeneralPrefs;
 
   static const defaults = GeneralPrefs(
@@ -115,7 +104,6 @@ sealed class const GeneralPrefs._() with _$GeneralPrefs implements Serializable 
     soundTheme: SoundTheme.standard,
     masterVolume: 0.8,
     systemColors: true,
-    socketRouting: .direct,
   );
 
   factory fromJson(Map<String, dynamic> json) {
@@ -123,16 +111,6 @@ sealed class const GeneralPrefs._() with _$GeneralPrefs implements Serializable 
   }
 
   bool get isForcedDarkMode => backgroundColor != null || backgroundImage != null;
-}
-
-/// How the app reaches the lichess websocket servers: the website's "Network" preference.
-enum SocketRouting() {
-  /// Straight to the lichess servers.
-  direct,
-
-  /// Through the Content Delivery Network, for networks where the direct route is blocked or
-  /// unreliable.
-  cdn,
 }
 
 /// Describes the background theme of the app.

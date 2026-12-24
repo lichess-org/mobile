@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/src/model/analysis/common_analysis_prefs.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 
 part 'analysis_preferences.freezed.dart';
 part 'analysis_preferences.g.dart';
@@ -11,14 +12,20 @@ final analysisPreferencesProvider = NotifierProvider<AnalysisPreferences, Analys
   name: 'AnalysisPreferencesProvider',
 );
 
-class AnalysisPreferences() extends Notifier<AnalysisPrefs> with PreferencesStorage<AnalysisPrefs> {
+class AnalysisPreferences()
+    extends Notifier<AnalysisPrefs>
+    with SessionPreferencesStorage<AnalysisPrefs> {
   @override
   @protected
   final prefCategory = PrefCategory.analysis;
 
   @override
   @protected
-  AnalysisPrefs get defaults => AnalysisPrefs.defaults;
+  bool get fallsBackToSharedValue => true;
+
+  @override
+  @protected
+  AnalysisPrefs defaults({LightUser? user}) => AnalysisPrefs.defaults;
 
   @override
   AnalysisPrefs fromJson(Map<String, dynamic> json) => AnalysisPrefs.fromJson(json);

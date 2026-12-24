@@ -16,6 +16,7 @@ import 'package:lichess_mobile/src/model/account/ongoing_games_notifier.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/game/game_live_activity.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/service/account_service.dart';
@@ -30,10 +31,12 @@ import 'package:lichess_mobile/src/service/notification_service.dart';
 import 'package:lichess_mobile/src/service/quick_actions.dart';
 import 'package:lichess_mobile/src/service/recap_service.dart';
 import 'package:lichess_mobile/src/service/shared_pgn_service.dart';
+import 'package:lichess_mobile/src/service/sound_service.dart';
 import 'package:lichess_mobile/src/tab_navigation.dart';
 import 'package:lichess_mobile/src/tab_scaffold.dart';
 import 'package:lichess_mobile/src/theme.dart';
 import 'package:lichess_mobile/src/ui_event_coordinator.dart';
+import 'package:lichess_mobile/src/utils/chessboard.dart';
 import 'package:lichess_mobile/src/utils/screen.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart' show usePinnedNavBar;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show GlassNavigationShell;
@@ -106,6 +109,9 @@ class _AppState() extends ConsumerState<Application> {
     ref.read(sharedPgnServiceProvider).start();
     ref.read(broadcastServiceProvider).start();
     ref.read(recapServiceProvider).start();
+    ref.read(soundServiceProvider).start();
+
+    unawaited(precachePieceImages(ref.read(boardPreferencesProvider).pieceSet));
 
     if (Platform.isIOS) {
       HomeWidget.setAppGroupId(_kIosAppGroupId);
@@ -152,7 +158,7 @@ class _AppState() extends ConsumerState<Application> {
     }
 
     // [setupIntl] sets [Intl.defaultLocale] on startup: follow the app language from then on.
-    ref.listenManual(generalPreferencesProvider.select((prefs) => prefs.locale), (_, locale) {
+    ref.listenManual(devicePreferencesProvider.select((prefs) => prefs.locale), (_, locale) {
       Intl.defaultLocale = (locale ?? getSystemLocale(WidgetsBinding.instance)).toLanguageTag();
     });
 
@@ -187,15 +193,11 @@ class _AppState() extends ConsumerState<Application> {
   Widget build(BuildContext context) {
     final themeConfig = ref.watch(
       generalPreferencesProvider.select(
-        (prefs) => (
-          prefs.themeMode,
-          prefs.backgroundColor,
-          prefs.backgroundImage,
-          prefs.systemColors,
-          prefs.locale,
-        ),
+        (prefs) =>
+            (prefs.themeMode, prefs.backgroundColor, prefs.backgroundImage, prefs.systemColors),
       ),
     );
+    final locale = ref.watch(devicePreferencesProvider.select((prefs) => prefs.locale));
     final boardTheme = ref.watch(boardPreferencesProvider.select((prefs) => prefs.boardTheme));
     final theme = makeAppTheme(
       context,
@@ -221,7 +223,7 @@ class _AppState() extends ConsumerState<Application> {
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       title: 'lichess.org',
-      locale: themeConfig.$5,
+      locale: locale,
       theme: theme.copyWith(
         navigationBarTheme: isIOS
             ? null

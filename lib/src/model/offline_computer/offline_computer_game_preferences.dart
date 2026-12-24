@@ -6,6 +6,7 @@ import 'package:lichess_mobile/src/model/common/local_game_clock.dart';
 import 'package:lichess_mobile/src/model/common/time_increment.dart';
 import 'package:lichess_mobile/src/model/game/offline_computer_game.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 
 part 'offline_computer_game_preferences.freezed.dart';
 part 'offline_computer_game_preferences.g.dart';
@@ -18,13 +19,17 @@ final offlineComputerGamePreferencesProvider =
 
 class OfflineComputerGamePreferences()
     extends Notifier<OfflineComputerGamePrefs>
-    with PreferencesStorage<OfflineComputerGamePrefs> {
+    with SessionPreferencesStorage<OfflineComputerGamePrefs> {
   @override
   @protected
   final prefCategory = PrefCategory.offlineComputerGame;
 
   @override
-  OfflineComputerGamePrefs get defaults => OfflineComputerGamePrefs.defaults;
+  @protected
+  bool get fallsBackToSharedValue => true;
+
+  @override
+  OfflineComputerGamePrefs defaults({LightUser? user}) => OfflineComputerGamePrefs.defaults;
 
   @override
   OfflineComputerGamePrefs fromJson(Map<String, dynamic> json) =>

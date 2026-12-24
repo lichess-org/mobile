@@ -1,12 +1,9 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lichess_mobile/src/binding/binding.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
-import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
 import 'package:logging/logging.dart';
 import 'package:sound_effect/sound_effect.dart';
 
@@ -145,20 +142,26 @@ Future<void> _loadSound(SoundTheme theme, Sound sound) async {
 
 /// Service to play game sounds.
 class SoundService(final Ref _ref) {
-  /// Initialize the sound service.
+  /// The theme of the loaded sounds, or of the ones being loaded.
+  SoundTheme? _theme;
+
+  /// Loads the sounds of the current sound theme, and follows it when the account changes.
   ///
-  /// This will load the sounds from assets and make them ready to be played.
   /// This should be called once when the app starts.
-  static Future<void> initialize() async {
+  void start() {
+    _ref.listen(generalPreferencesProvider.select((prefs) => prefs.soundTheme), (_, theme) {
+      // Already loaded when the user picked the theme in the settings, which calls [changeTheme].
+      if (theme != _theme) _loadTheme(theme);
+    }, fireImmediately: true);
+  }
+
+  Future<void> _loadTheme(SoundTheme theme) async {
     try {
-      final stored = LichessBinding.instance.sharedPreferences.getString(
-        PrefCategory.general.storageKey,
-      );
-      final theme =
-          (stored != null
-                  ? GeneralPrefs.fromJson(jsonDecode(stored) as Map<String, dynamic>)
-                  : GeneralPrefs.defaults)
-              .soundTheme;
+      if (_theme != null) {
+        await changeTheme(theme);
+        return;
+      }
+      _theme = theme;
       if (Platform.isLinux) {
         _linuxSoundPlayer.initialize();
       } else {
@@ -166,7 +169,7 @@ class SoundService(final Ref _ref) {
       }
       await _loadAllSounds(theme);
     } catch (e, st) {
-      _logger.warning('Failed to initialize sound service:', e, st);
+      _logger.warning('Failed to load the $theme sounds:', e, st);
     }
   }
 
@@ -196,6 +199,7 @@ class SoundService(final Ref _ref) {
   ///
   /// If [playSound] is true, a move sound will be played.
   Future<void> changeTheme(SoundTheme theme, {bool playSound = false}) async {
+    _theme = theme;
     if (Platform.isLinux) {
       _linuxSoundPlayer.release();
     } else {
