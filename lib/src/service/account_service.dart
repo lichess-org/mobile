@@ -36,11 +36,10 @@ class AccountService(final Ref _ref) {
   /// Stream of bookmark changes for the current user.
   Stream<(GameId, bool)> get bookmarkChanges => _bookmarkChangesController.stream;
 
-  static const _storageKey = 'account.playban_notification_date';
+  /// The key of the date of the last playban the user was notified of.
+  static String _playbanStorageKey(UserId userId) => 'account.playban_notification_date.$userId';
 
   void start() {
-    final prefs = LichessBinding.instance.sharedPreferences;
-
     // The profile of the account the user switches away from is stored with its session, for the
     // account switcher.
     _profileSubscription = _ref.listen<User?>(accountProvider.select((account) => account.value), (
@@ -52,25 +51,9 @@ class AccountService(final Ref _ref) {
       }
     }, fireImmediately: true);
 
-    _accountProviderSubscription = _ref.listen(accountProvider, (_, account) {
-      final playban = account.value?.playban;
-      final storedDate = prefs.getString(_storageKey);
-      final lastPlaybanNotificationDate = storedDate != null ? DateTime.parse(storedDate) : null;
-
-      if (playban != null && lastPlaybanNotificationDate != playban.date) {
-        _savePlaybanNotificationDate(playban.date);
-        _ref.read(notificationServiceProvider).show(PlaybanNotification(playban));
-        _refreshTimer?.cancel();
-        _refreshTimer = Timer(playban.duration, () {
-          _ref.invalidate(accountProvider);
-        });
-      } else if (playban == null && lastPlaybanNotificationDate != null) {
-        _refreshTimer?.cancel();
-        _ref
-            .read(notificationServiceProvider)
-            .cancel(lastPlaybanNotificationDate.toIso8601String().hashCode);
-        _clearPlaybanNotificationDate();
-      }
+    _accountProviderSubscription = _ref.listen(accountProvider, (previous, account) {
+      // While the account loads, the value is still the one of the previous account.
+      if (account is AsyncData<User?>) _onAccountLoaded(previous?.value, account.value);
     });
 
     _notificationResponseSubscription = NotificationService.responseStream.listen((data) {
@@ -84,12 +67,42 @@ class AccountService(final Ref _ref) {
     });
   }
 
-  void _savePlaybanNotificationDate(DateTime date) {
-    LichessBinding.instance.sharedPreferences.setString(_storageKey, date.toIso8601String());
+  void _onAccountLoaded(User? previous, User? user) {
+    final hasChanged = previous?.id != user?.id;
+    if (hasChanged) {
+      _refreshTimer?.cancel();
+      // The notification is about the account the user left. Its date stays stored, so that it is
+      // not shown again when the user switches back.
+      if (previous?.playban case final playban?) _cancelPlaybanNotification(playban.date);
+    }
+    if (user == null) return;
+
+    final prefs = LichessBinding.instance.sharedPreferences;
+    final key = _playbanStorageKey(user.id);
+    final storedDate = prefs.getString(key);
+    final notifiedDate = storedDate != null ? DateTime.parse(storedDate) : null;
+
+    if (user.playban case final playban?) {
+      final isNew = notifiedDate != playban.date;
+      if (isNew) {
+        prefs.setString(key, playban.date.toIso8601String());
+        _ref.read(notificationServiceProvider).show(PlaybanNotification(playban));
+      }
+      if (isNew || hasChanged) {
+        _refreshTimer?.cancel();
+        _refreshTimer = Timer(playban.duration, () {
+          _ref.invalidate(accountProvider);
+        });
+      }
+    } else if (notifiedDate != null) {
+      _refreshTimer?.cancel();
+      _cancelPlaybanNotification(notifiedDate);
+      prefs.remove(key);
+    }
   }
 
-  void _clearPlaybanNotificationDate() {
-    LichessBinding.instance.sharedPreferences.remove(_storageKey);
+  void _cancelPlaybanNotification(DateTime date) {
+    _ref.read(notificationServiceProvider).cancel(date.toIso8601String().hashCode);
   }
 
   void dispose() {

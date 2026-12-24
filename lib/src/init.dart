@@ -21,6 +21,9 @@ import 'package:pub_semver/pub_semver.dart';
 
 final _logger = Logger('Init');
 
+/// The first released version that dims the boards in dark mode.
+final _kBoardDimmingVersion = Version(0, 31, 2);
+
 /// Write the preferences that depend on the first app launch, and return whether this is the first
 /// launch.
 ///
@@ -43,7 +46,10 @@ Future<bool> initializePreferences() async {
         final boardPrefs = BoardPrefs.defaults.copyWith(boardTheme: BoardTheme.system);
         await prefs.setString(PrefCategory.board.storageKey, jsonEncode(boardPrefs.toJson()));
       }
-    } else if (prefs.getString(PrefCategory.board.storageKey) == null) {
+    } else if (prefs.getString(PrefCategory.board.storageKey) == null &&
+        _predatesBoardDimming(prefs.getString('installed_version'))) {
+      // Dimming is on by default for new installs only: keep the boards of the older ones as they
+      // were.
       final boardPrefs = BoardPrefs.defaults.copyWith(dimInDarkMode: false);
       await prefs.setString(PrefCategory.board.storageKey, jsonEncode(boardPrefs.toJson()));
     }
@@ -58,6 +64,10 @@ Future<bool> initializePreferences() async {
 
   return isFirstRun;
 }
+
+/// Whether [installedVersion], the version that ran last, is older than the board dimming.
+bool _predatesBoardDimming(String? installedVersion) =>
+    installedVersion == null || Version.parse(installedVersion) < _kBoardDimmingVersion;
 
 /// Run initialization tasks only once on first app launch or after an update.
 ///
