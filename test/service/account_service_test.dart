@@ -135,6 +135,57 @@ void main() {
     await loadAccount('testuser');
     expect(display.nbShown, 2);
   });
+
+  test('refreshes the account at the end of the playban after switching back to it', () async {
+    const otherAuthUser = AuthUser(
+      token: 'otherToken',
+      user: LightUser(id: UserId('otheruser'), name: 'otherUser'),
+    );
+    final date = DateTime.now()
+        .subtract(const Duration(minutes: 10))
+        .add(const Duration(milliseconds: 1500));
+    var nbBannedRequests = 0;
+    final mockClient = MockClient((request) {
+      if (request.url.path == '/api/token/test') {
+        return mockResponse('{"${request.body}": {"userId": "user", "scopes": "web:mobile"}}', 200);
+      }
+      if (request.url.path == '/api/account') {
+        if (request.headers['Authorization']!.contains('otherToken')) {
+          return mockResponse(mockApiAccountResponse('otherUser'), 200);
+        }
+        nbBannedRequests++;
+        return mockResponse(
+          mockApiAccountResponse('testUser').replaceFirst(
+            '"perfs": {',
+            '"playban": {"date": ${date.millisecondsSinceEpoch}, "mins": 10}, "perfs": {',
+          ),
+          200,
+        );
+      }
+      return mockResponse('', 404);
+    });
+    final container = await makeContainer(
+      authUser: fakeAuthUser,
+      overrides: {
+        httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+          (ref) => FakeHttpClientFactory(() => mockClient),
+        ),
+      },
+    );
+    container.read(accountServiceProvider).start();
+    final auth = container.read(authControllerProvider.notifier);
+
+    await container.read(accountProvider.future);
+    await auth.switchAccount(otherAuthUser);
+    await container.read(accountProvider.future);
+    await auth.switchAccount(fakeAuthUser);
+    await container.read(accountProvider.future);
+    expect(nbBannedRequests, 2);
+
+    await Future<void>.delayed(const Duration(seconds: 2));
+    // Once only, even though the server still reports the ban.
+    expect(nbBannedRequests, 3);
+  });
 }
 
 class _CountingNotificationDisplay() extends FakeNotificationDisplay {

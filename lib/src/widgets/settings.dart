@@ -108,6 +108,14 @@ class _SliderSettingsTileState() extends State<SliderSettingsTile> {
   late int _index = widget.values.indexOf(widget.value);
 
   @override
+  void didUpdateWidget(SliderSettingsTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value) {
+      _index = widget.values.indexOf(widget.value);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final slider = Slider.adaptive(
       value: _index.toDouble(),

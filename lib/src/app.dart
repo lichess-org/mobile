@@ -111,7 +111,11 @@ class _AppState() extends ConsumerState<Application> {
     ref.read(recapServiceProvider).start();
     ref.read(soundServiceProvider).start();
 
-    unawaited(precachePieceImages(ref.read(boardPreferencesProvider).pieceSet));
+    // The piece set changes with the account. The boards load the images they miss, but not the pieces
+    // shown outside of a board, like the pockets.
+    ref.listenManual(boardPreferencesProvider.select((prefs) => prefs.pieceSet), (_, pieceSet) {
+      unawaited(loadPieceImages(pieceSet));
+    }, fireImmediately: true);
 
     if (Platform.isIOS) {
       HomeWidget.setAppGroupId(_kIosAppGroupId);

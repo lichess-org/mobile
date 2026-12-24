@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/binding/binding.dart' show LichessBinding;
@@ -14,6 +15,9 @@ import 'package:lichess_mobile/src/tab_navigation.dart' show currentNavigatorKey
 import 'package:lichess_mobile/src/view/play/playban.dart';
 import 'package:lichess_mobile/src/widgets/platform_alert_dialog.dart';
 import 'package:material_ui/material_ui.dart' show Navigator, Text, showAdaptiveDialog;
+
+/// The delay before refreshing the account again when the server still reports an expired playban.
+const _kPlaybanRetryDelay = Duration(minutes: 1);
 
 /// A provider for [AccountService].
 final accountServiceProvider = Provider<AccountService>((Ref ref) {
@@ -88,9 +92,12 @@ class AccountService(final Ref _ref) {
         prefs.setString(key, playban.date.toIso8601String());
         _ref.read(notificationServiceProvider).show(PlaybanNotification(playban));
       }
-      if (isNew || hasChanged) {
+      if (isNew || hasChanged || _refreshTimer?.isActive != true) {
+        final timeLeft = playban.date.add(playban.duration).difference(clock.now());
         _refreshTimer?.cancel();
-        _refreshTimer = Timer(playban.duration, () {
+        // The ban can be over for the device but not for the server, whose clock may differ: retry
+        // later then.
+        _refreshTimer = Timer(timeLeft > Duration.zero ? timeLeft : _kPlaybanRetryDelay, () {
           _ref.invalidate(accountProvider);
         });
       }

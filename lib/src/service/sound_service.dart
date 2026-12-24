@@ -142,8 +142,14 @@ Future<void> _loadSound(SoundTheme theme, Sound sound) async {
 
 /// Service to play game sounds.
 class SoundService(final Ref _ref) {
-  /// The theme of the loaded sounds, or of the ones being loaded.
+  /// The theme of the loaded sounds, or of the ones to load once [_lastLoad] completes.
   SoundTheme? _theme;
+
+  /// The last theme load, which the next one waits for: they release the player and load the same
+  /// sound ids, so two concurrent ones would leave sounds missing, or from both themes.
+  Future<void> _lastLoad = Future<void>.value();
+
+  bool _isPlayerInitialized = false;
 
   /// Loads the sounds of the current sound theme, and follows it when the account changes.
   ///
@@ -151,26 +157,8 @@ class SoundService(final Ref _ref) {
   void start() {
     _ref.listen(generalPreferencesProvider.select((prefs) => prefs.soundTheme), (_, theme) {
       // Already loaded when the user picked the theme in the settings, which calls [changeTheme].
-      if (theme != _theme) _loadTheme(theme);
+      if (theme != _theme) changeTheme(theme);
     }, fireImmediately: true);
-  }
-
-  Future<void> _loadTheme(SoundTheme theme) async {
-    try {
-      if (_theme != null) {
-        await changeTheme(theme);
-        return;
-      }
-      _theme = theme;
-      if (Platform.isLinux) {
-        _linuxSoundPlayer.initialize();
-      } else {
-        await _soundEffectPlugin.initialize(maxStreams: _kMaxConcurrentStreams);
-      }
-      await _loadAllSounds(theme);
-    } catch (e, st) {
-      _logger.warning('Failed to load the $theme sounds:', e, st);
-    }
   }
 
   /// Play the given sound if sound is enabled.
@@ -198,19 +186,36 @@ class SoundService(final Ref _ref) {
   /// This will release the previous sounds and load the new ones.
   ///
   /// If [playSound] is true, a move sound will be played.
-  Future<void> changeTheme(SoundTheme theme, {bool playSound = false}) async {
+  Future<void> changeTheme(SoundTheme theme, {bool playSound = false}) {
     _theme = theme;
+    return _lastLoad = _lastLoad.then((_) => _loadTheme(theme, playSound: playSound));
+  }
+
+  /// Loads the sounds of [theme], unless another theme was chosen meanwhile.
+  Future<void> _loadTheme(SoundTheme theme, {required bool playSound}) async {
+    if (theme != _theme) return;
+    try {
+      await _resetPlayer();
+      await _loadSound(theme, Sound.move);
+      if (theme != _theme) return;
+      if (playSound) {
+        play(Sound.move);
+      }
+      await _loadAllSounds(theme, excluded: {Sound.move});
+    } catch (e, st) {
+      _logger.warning('Failed to load the $theme sounds:', e, st);
+    }
+  }
+
+  /// Makes the player ready to load sounds, without the ones it had.
+  Future<void> _resetPlayer() async {
     if (Platform.isLinux) {
-      _linuxSoundPlayer.release();
+      _isPlayerInitialized ? _linuxSoundPlayer.release() : _linuxSoundPlayer.initialize();
     } else {
-      await _soundEffectPlugin.release();
+      if (_isPlayerInitialized) await _soundEffectPlugin.release();
       await _soundEffectPlugin.initialize(maxStreams: _kMaxConcurrentStreams);
     }
-    await _loadSound(theme, Sound.move);
-    if (playSound) {
-      play(Sound.move);
-    }
-    await _loadAllSounds(theme, excluded: {Sound.move});
+    _isPlayerInitialized = true;
   }
 
   Future<void> release() async {
