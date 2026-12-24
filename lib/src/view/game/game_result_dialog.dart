@@ -5,7 +5,6 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/analysis/analysis_controller.dart';
-import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/game/game.dart';
 import 'package:lichess_mobile/src/model/game/game_controller.dart';
@@ -13,10 +12,8 @@ import 'package:lichess_mobile/src/model/game/game_status.dart';
 import 'package:lichess_mobile/src/model/game/over_the_board_game.dart';
 import 'package:lichess_mobile/src/model/game/playable_game.dart';
 import 'package:lichess_mobile/src/model/tournament/tournament_controller.dart';
-import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/view/game/status_l10n.dart';
-import 'package:lichess_mobile/src/view/user/report_user_screen.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/glass_modal.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,9 +32,6 @@ class const GameResultDialog({
   /// It pushes with the game screen's context: the dialog is on the root navigator, the game screen
   /// may be in a tab navigator.
   required final void Function(AnalysisOptions options) onAnalysisCallback,
-
-  /// Callback to open the report form from the game screen once the dialog is closed.
-  required final void Function(LightUser opponent) onReportOpponent,
   super.key,
 }) extends ConsumerStatefulWidget {
   @override
@@ -102,12 +96,10 @@ class _GameResultDialogState() extends ConsumerState<GameResultDialog> {
   @override
   Widget build(BuildContext context) {
     final ctrlProvider = gameControllerProvider(widget.id);
-    final reporter = ref.watch(authControllerProvider.select((auth) => auth?.user.id));
 
     return switch (ref.watch(ctrlProvider)) {
       AsyncError() => const Center(child: Text('Could not load game')),
       AsyncData(:final value) => _ResultDialog(
-        scrollable: true,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -248,19 +240,6 @@ class _GameResultDialogState() extends ConsumerState<GameResultDialog> {
                 },
                 child: Text(context.l10n.analysis, textAlign: TextAlign.center),
               ),
-            if (value.game.opponent?.user case final opponent?
-                when value.game.finished &&
-                    value.game.me?.user?.id == reporter &&
-                    ReportUserScreen.canReport(reporter, opponent.id))
-              TextButton(
-                onPressed: _activateButtons
-                    ? () {
-                        Navigator.of(context).popUntil((route) => route is! PopupRoute);
-                        widget.onReportOpponent(opponent);
-                      }
-                    : null,
-                child: const Text('Report opponent', textAlign: TextAlign.center),
-              ),
           ],
         ),
       ),
@@ -344,16 +323,14 @@ class const GameResult({required final BaseGame game, super.key}) extends Statel
   }
 }
 
-class const _ResultDialog({required final Widget child, final bool scrollable = false})
-    extends StatelessWidget {
+class const _ResultDialog({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final content = scrollable ? SingleChildScrollView(child: child) : child;
     if (Theme.of(context).platform == TargetPlatform.iOS) {
-      return GlassDialogFrame(opaque: true, child: content);
+      return GlassDialogFrame(opaque: true, child: child);
     }
     final screenWidth = MediaQuery.widthOf(context);
-    final paddedContent = Padding(padding: const EdgeInsets.all(16.0), child: content);
+    final paddedContent = Padding(padding: const EdgeInsets.all(16.0), child: child);
     final sizedContent = SizedBox(
       width: min(screenWidth, kMaterialPopupMenuMaxWidth),
       child: paddedContent,

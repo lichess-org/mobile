@@ -9,6 +9,7 @@ import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/view/user/report_user_screen.dart';
 import 'package:lichess_mobile/src/view/user/user_screen.dart';
+import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../model/auth/fake_auth_storage.dart';
@@ -73,37 +74,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ReportUserScreen), findsOneWidget);
 
-      final submit = find.text('Submit report');
+      final submit = find.byType(FilledButton);
       final description = find.byType(TextFormField);
-      await tester.ensureVisible(submit);
-      await tester.tap(submit);
-      await tester.pumpAndSettle();
-      expect(find.text('Choose a reason.'), findsOneWidget);
-      expect(find.text('Enter at least 5 characters.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
 
       await tester.tap(find.byType(DropdownButtonFormField<ReportReason>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cheat').last);
       await tester.pumpAndSettle();
       await tester.enterText(description, 'Please review the end of this game.');
-      await tester.ensureVisible(submit);
-      await tester.tap(submit);
       await tester.pumpAndSettle();
       expect(find.text('Please provide at least one link to a game for review.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
       expect(reports, isEmpty);
 
       final gameUrl = lichessGameUri(const GameId('qVChCOTc'));
-      final report = 'Please review the end of this game. $gameUrl';
+      final report = 'Please review the end of this game. $gameUrl '.padRight(3000, 'x');
       await tester.enterText(description, report);
+      await tester.pumpAndSettle();
       await tester.ensureVisible(submit);
       await tester.tap(submit);
+      await tester.tap(submit);
       await tester.pump();
-      expect(
-        tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Submitting report…'))
-            .onPressed,
-        isNull,
-      );
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      expect(find.byType(ButtonLoadingIndicator), findsOneWidget);
+      expect(reports, hasLength(1));
       firstReport.complete(
         http.Response('{"error":"Too many reports"}', 429, request: reports.single),
       );

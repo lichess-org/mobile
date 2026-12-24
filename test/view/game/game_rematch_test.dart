@@ -69,7 +69,7 @@ void main() {
   final testGameSocketUri = GameController.socketUri(testGameFullId);
   const rematchPath = '/challenge/rematch-of/qVChCOTc';
 
-  testWidgets('reports the opponent with the public game URL from the result dialog', (
+  testWidgets('reports the opponent with the public game URL from the finished game menu', (
     tester,
   ) async {
     http.Request? reportRequest;
@@ -102,6 +102,11 @@ void main() {
     await tester.pumpAndSettle();
 
     final report = find.text('Report opponent').hitTestable();
+    expect(report, findsNothing);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu).hitTestable());
+    await tester.pumpAndSettle();
     await tester.tap(report);
     await tester.pumpAndSettle();
     expect(find.byType(ReportUserScreen), findsOneWidget);
@@ -128,6 +133,51 @@ void main() {
     expect(find.byType(ReportUserScreen), findsNothing);
     expect(find.byType(GameScreen), findsOneWidget);
   }, variant: kPlatformVariant);
+
+  for (final scenario in ['live game', 'signed out', 'different account', 'anonymous opponent']) {
+    testWidgets('omits the report action in the game menu for $scenario', (tester) async {
+      final authUser = switch (scenario) {
+        'signed out' => null,
+        'different account' => fakeAuthUser,
+        _ => fakeAuthUser.copyWith(
+          user: const LightUser(id: UserId('homer'), name: 'Homer'),
+        ),
+      };
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const GameScreen(source: ExistingGameSource(testGameFullId)),
+        authUser: authUser,
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+            (ref) => FakeHttpClientFactory(() => MockClient((_) => mockResponse('', 404))),
+          ),
+        },
+      );
+      final finished = finishedGameFullEvent(opponentOnGame: false, isCorrespondence: false);
+      final event = switch (scenario) {
+        'live game' =>
+          finished
+              .replaceFirst('"id": 31, "name": "resign"', '"id": 20, "name": "started"')
+              .replaceFirst('"winner": "white",', ''),
+        'anonymous opponent' => finished.replaceFirst('"user": {"name": "Moe", "id": "moe"},', ''),
+        _ => finished,
+      };
+      await tester.pumpWidget(app);
+      await tester.pump(kFakeWebSocketConnectionLag);
+      sendServerSocketMessages(testGameSocketUri, [event]);
+      await tester.pump();
+      await tester.pump(kGameEndDialogDelay);
+      await tester.pumpAndSettle();
+      if (scenario != 'live game') {
+        tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byIcon(Icons.menu).hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Flip board'), findsOneWidget);
+      expect(find.text('Report opponent'), findsNothing);
+    });
+  }
 
   /// Builds a [MockClient] that records every request path and returns
   /// [rematchStatus] for the rematch-of endpoint.

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/account/account_preferences.dart';
 import 'package:lichess_mobile/src/model/account/account_repository.dart';
 import 'package:lichess_mobile/src/model/account/ongoing_games_notifier.dart';
+import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/common/speed.dart';
@@ -192,9 +193,6 @@ class const GameBody({
                   onBackToTournamentCallback: (id) => _backToTournament(context, id),
                   onAnalysisCallback: (options) =>
                       Navigator.of(context).push(AnalysisScreen.buildRoute(options)),
-                  onReportOpponent: (opponent) =>
-                      Navigator.of(context)
-                          .push(ReportUserScreen.buildRoute(opponent, gameId: gameId.gameId)),
                 ),
                 barrierDismissible: true,
               );
@@ -817,9 +815,6 @@ class const _GameBottomBar({
                           _backToTournament(context, tournamentId),
                       onAnalysisCallback: (options) =>
                           Navigator.of(context).push(AnalysisScreen.buildRoute(options)),
-                      onReportOpponent: (opponent) =>
-                          Navigator.of(context)
-                              .push(ReportUserScreen.buildRoute(opponent, gameId: id.gameId)),
                     ),
                     barrierDismissible: true,
                   );
@@ -878,6 +873,7 @@ class const _GameBottomBar({
   Future<void> _showGameMenu(BuildContext context, WidgetRef ref) {
     final gameState = ref.read(gameControllerProvider(id)).requireValue;
     final boardPreferences = ref.read(boardPreferencesProvider);
+    final reporter = ref.read(authControllerProvider)?.user.id;
     return showAdaptiveActionSheet(
       context: context,
       actions: [
@@ -1060,6 +1056,19 @@ class const _GameBottomBar({
             makeLabel: (context) => Text(context.l10n.analysis),
             onPressed: () {
               Navigator.of(context).push(AnalysisScreen.buildRoute(gameState.analysisOptions));
+            },
+          ),
+        if (gameState.game.opponent?.user case final opponent?
+            when gameState.game.finished &&
+                gameState.game.me?.user?.id == reporter &&
+                ReportUserScreen.canReport(reporter, opponent.id))
+          BottomSheetAction(
+            makeLabel: (_) => const Text('Report opponent'),
+            onPressed: () {
+              if (context.mounted && ref.read(authControllerProvider)?.user.id == reporter) {
+                Navigator.of(context)
+                    .push(ReportUserScreen.buildRoute(opponent, gameId: id.gameId));
+              }
             },
           ),
       ],

@@ -34,16 +34,18 @@ typedef UserScreenData = ({
 
 class UserRepository(final LichessClient client, final Aggregator aggregator) {
   Future<void> reportUser(UserId userId, {required ReportReason reason, required String text}) {
-    return client.postReadJson<void>(
-      Uri(path: '/report'),
-      headers: {'Accept': 'application/json'},
-      body: {'username': userId.value, 'reason': reason.apiKey, 'text': text},
-      mapper: (json) {
-        if (json['ok'] != true) {
-          throw const FormatException('Unexpected report response');
-        }
-      },
-    );
+    return client
+        .postReadJson<void>(
+          Uri(path: '/report'),
+          headers: {'Accept': 'application/json'},
+          body: {'username': userId.value, 'reason': reason.apiKey, 'text': text},
+          mapper: (json) {
+            if (json['ok'] != true) {
+              throw const FormatException('Unexpected report response');
+            }
+          },
+        )
+        .timeout(LichessClient.defaultRequestTimeout);
   }
 
   Future<UserScreenData> getUserScreenData(UserId id) {

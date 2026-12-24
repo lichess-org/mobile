@@ -14,10 +14,12 @@ import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:lichess_mobile/src/widgets/user.dart';
+import 'package:lichess_mobile/src/widgets/yes_no_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-// Lila accepts 3000 characters but only includes the first 1000 in the report.
-const _maxReportLength = 1000;
+const _maxReportLength = 3000;
+const _minReportLength = 5;
 const _provideGameLink = 'Please provide at least one link to a game for review.';
 final _gameLink = RegExp(
   '(?:^|[^a-zA-Z0-9_.-])${RegExp.escape(lichessUri('/').authority)}'
@@ -44,23 +46,43 @@ class const ReportUserScreen({required final LightUser user, final GameId? gameI
 }
 
 class _ReportUserScreenState() extends ConsumerState<ReportUserScreen> {
-  final _formKey = GlobalKey<FormState>();
   late final TextEditingController _description;
+  late final String _initialDescription;
   late final UserId? _reporter;
   ReportReason? _reason;
   bool _submitting = false;
+  bool _confirmingDiscard = false;
   String? _error;
+
+  bool get _hasEdits => _reason != null || _description.text != _initialDescription;
+
+  String? get _descriptionError {
+    final text = _description.text.trim();
+    if (text.length < _minReportLength) return 'Enter at least $_minReportLength characters.';
+    if (_description.text.length > _maxReportLength) {
+      return 'Enter at most $_maxReportLength characters.';
+    }
+    if (_reason?.requiresGameLink == true && !_gameLink.hasMatch(text)) return _provideGameLink;
+    return null;
+  }
+
+  bool _canSubmit(UserId? reporter) =>
+      !_submitting &&
+      !_confirmingDiscard &&
+      reporter == _reporter &&
+      ReportUserScreen.canReport(reporter, widget.user.id) &&
+      _reason != null &&
+      _descriptionError == null;
 
   @override
   void initState() {
     super.initState();
     _reporter = ref.read(authControllerProvider)?.user.id;
-    _description = TextEditingController(
-      text: switch (widget.gameId) {
-        final gameId? => '${lichessGameUri(gameId)}\n\n',
-        null => null,
-      },
-    );
+    _initialDescription = switch (widget.gameId) {
+      final gameId? => '${lichessGameUri(gameId)}\n\n',
+      null => '',
+    };
+    _description = TextEditingController(text: _initialDescription);
     _description.selection = TextSelection.collapsed(offset: _description.text.length);
   }
 
@@ -71,13 +93,7 @@ class _ReportUserScreenState() extends ConsumerState<ReportUserScreen> {
   }
 
   Future<void> _submit() async {
-    final reporter = ref.read(authControllerProvider)?.user.id;
-    if (_submitting ||
-        reporter != _reporter ||
-        !ReportUserScreen.canReport(reporter, widget.user.id) ||
-        !_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_canSubmit(ref.read(authControllerProvider)?.user.id)) return;
 
     FocusScope.of(context).unfocus();
     setState(() {
@@ -96,7 +112,8 @@ class _ReportUserScreenState() extends ConsumerState<ReportUserScreen> {
           ServerException(statusCode: 400) => 'Lichess rejected this report. Check the details.',
           ServerException(statusCode: 401 || 403) => 'Sign in again to submit a report.',
           ServerException(statusCode: 429) => 'Too many reports. Try again later.',
-          _ => 'Could not submit the report. Try again.',
+          _ =>
+            'Couldn’t confirm whether your report was sent. Sending again may submit a duplicate.',
         };
       });
       return;
@@ -110,99 +127,148 @@ class _ReportUserScreenState() extends ConsumerState<ReportUserScreen> {
     Navigator.of(context).pop(true);
   }
 
+  Future<void> _cancel() async {
+    if (_submitting || _confirmingDiscard) return;
+    final navigator = Navigator.of(context);
+    if (!_hasEdits) {
+      navigator.pop();
+      return;
+    }
+    setState(() => _confirmingDiscard = true);
+    FocusScope.of(context).unfocus();
+    final discard = await showAdaptiveDialog<bool>(
+      context: context,
+      builder: (context) => YesNoDialog(
+        title: const Text('Discard report?'),
+        content: const Text('Your draft will be lost.'),
+        onNo: () => Navigator.of(context).pop(false),
+        onYes: () => Navigator.of(context).pop(true),
+      ),
+    );
+    if (!mounted) return;
+    if (discard == true) {
+      navigator.pop();
+    } else {
+      setState(() => _confirmingDiscard = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final reporter = ref.watch(authControllerProvider.select((auth) => auth?.user.id));
-    final canSubmit = reporter == _reporter && ReportUserScreen.canReport(reporter, widget.user.id);
+    final sameReporter =
+        reporter == _reporter && ReportUserScreen.canReport(reporter, widget.user.id);
     final guidance = switch (_reason) {
       .cheat || .boost => l10n.reportCheatBoostHelp,
-      .stall => _provideGameLink,
       .username => l10n.reportUsernameHelp,
-      _ => null,
+      _ => 'Include as much detail as possible, such as relevant game links, posts, and messages.',
     };
 
-    return PopScope(
-      canPop: !_submitting,
+    return PopScope<bool>(
+      canPop: !_submitting && !_hasEdits,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _cancel();
+      },
       child: PlatformScaffold(
         appBar: PlatformAppBar(title: Text(l10n.reportAUser)),
         body: Builder(
-          builder: (context) => Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              padding: Styles.bodyPadding.add(MediaQuery.paddingOf(context)),
-              keyboardDismissBehavior: .onDrag,
-              child: Column(
-                crossAxisAlignment: .stretch,
-                children: [
-                  Text(l10n.user, style: TextTheme.of(context).titleSmall),
-                  UserFullNameWidget(user: widget.user),
-                  const SizedBox(height: 20),
-                  DropdownButtonFormField<ReportReason>(
-                    isExpanded: true,
-                    itemHeight: null,
-                    decoration: InputDecoration(labelText: l10n.reason),
-                    hint: const Text("What's the matter?"),
-                    items: [
-                      for (final reason in ReportReason.values)
-                        DropdownMenuItem(
-                          value: reason,
-                          child: Text(switch (reason) {
-                            .cheat => l10n.cheat,
-                            .stall => 'Stalling / Leaving Games',
-                            .boost => 'Sandbagging / Boosting / Match fixing',
-                            .verbalAbuse => 'Verbal abuse / Cursing / Trolling',
-                            .violence => 'Violence / Threats',
-                            .harass => 'Harassment / Bullying / Stalking',
-                            .selfHarm => 'Suicide / Self-Injury',
-                            .hate => 'Hate Speech / Sexism',
-                            .spam => 'Spamming',
-                            .username => l10n.username,
-                            .other => l10n.other,
-                          }),
-                        ),
-                    ],
-                    onChanged: _submitting ? null : (reason) => setState(() => _reason = reason),
-                    validator: (reason) => reason == null ? 'Choose a reason.' : null,
+          builder: (context) => SingleChildScrollView(
+            padding: Styles.bodyPadding.add(MediaQuery.paddingOf(context)),
+            keyboardDismissBehavior: .onDrag,
+            child: Column(
+              crossAxisAlignment: .stretch,
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(padding: const EdgeInsetsDirectional.only(end: 12)),
+                    onPressed: _submitting
+                        ? null
+                        : () => launchUrl(Uri.https('lichess.org', '/page/report-faq')),
+                    icon: const Icon(Icons.info_outline),
+                    label: const Text('Read more about Lichess reports'),
                   ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _description,
-                    readOnly: _submitting,
-                    minLines: 4,
-                    maxLines: 8,
-                    maxLength: _maxReportLength,
-                    textCapitalization: .sentences,
-                    decoration: InputDecoration(
-                      labelText: l10n.description,
-                      alignLabelWithHint: true,
-                    ),
-                    validator: (value) {
-                      final text = value?.trim() ?? '';
-                      if (text.length < 5) return 'Enter at least 5 characters.';
-                      if (text.length > _maxReportLength) return 'Enter at most 1000 characters.';
-                      if (_reason?.requiresGameLink == true && !_gameLink.hasMatch(text)) {
-                        return _provideGameLink;
-                      }
-                      return null;
-                    },
+                ),
+                Text(l10n.user, style: TextTheme.of(context).titleSmall),
+                UserFullNameWidget(user: widget.user),
+                const SizedBox(height: 20),
+                DropdownButtonFormField<ReportReason>(
+                  isExpanded: true,
+                  itemHeight: null,
+                  decoration: InputDecoration(labelText: l10n.reason),
+                  hint: const Text("What's the matter?"),
+                  items: [
+                    for (final reason in ReportReason.values)
+                      DropdownMenuItem(
+                        value: reason,
+                        child: Text(switch (reason) {
+                          .cheat => l10n.cheat,
+                          .stall => 'Stalling / Leaving Games',
+                          .boost => 'Sandbagging / Boosting / Match fixing',
+                          .verbalAbuse => 'Verbal abuse / Cursing / Trolling',
+                          .violence => 'Violence / Threats',
+                          .harass => 'Harassment / Bullying / Stalking',
+                          .selfHarm => 'Suicide / Self-Injury',
+                          .hate => 'Hate Speech / Sexism',
+                          .spam => 'Spamming',
+                          .username => l10n.username,
+                          .other => l10n.other,
+                        }),
+                      ),
+                  ],
+                  onChanged: _submitting
+                      ? null
+                      : (reason) => setState(() {
+                          _reason = reason;
+                          _error = null;
+                        }),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _description,
+                  readOnly: _submitting,
+                  minLines: 4,
+                  maxLines: 8,
+                  maxLength: _maxReportLength,
+                  maxLengthEnforcement: .none,
+                  textCapitalization: .sentences,
+                  onChanged: (_) => setState(() => _error = null),
+                  decoration: InputDecoration(
+                    labelText: l10n.description,
+                    alignLabelWithHint: true,
+                    counterText: '${_description.text.length}/$_maxReportLength',
+                    errorText: _description.text.isEmpty && _reason?.requiresGameLink != true
+                        ? null
+                        : _descriptionError,
+                    errorMaxLines: 2,
                   ),
-                  if (guidance != null) Text(guidance, style: TextTheme.of(context).bodySmall),
-                  if (!canSubmit || _error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
+                ),
+                Text(
+                  '$guidance ${l10n.processReportFasterInEnglish} '
+                  'Maximum $_maxReportLength characters.',
+                  style: TextTheme.of(context).bodySmall,
+                ),
+                if (!sameReporter || _error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Semantics(
+                      liveRegion: true,
                       child: Text(
-                        canSubmit ? _error! : 'Reopen the report to submit it from your account.',
+                        _error ?? 'Reopen the report to submit it from your account.',
                         style: TextStyle(color: ColorScheme.of(context).error),
                       ),
                     ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: canSubmit && !_submitting ? _submit : null,
-                    child: Text(_submitting ? 'Submitting report…' : 'Submit report'),
                   ),
-                ],
-              ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _canSubmit(reporter) ? _submit : null,
+                  child: _submitting
+                      ? Semantics(label: 'Submitting report', child: const ButtonLoadingIndicator())
+                      : const Text('Submit report'),
+                ),
+                TextButton(onPressed: _submitting ? null : _cancel, child: Text(l10n.cancel)),
+              ],
             ),
           ),
         ),
