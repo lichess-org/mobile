@@ -209,5 +209,40 @@ void main() {
       expect(root.children.first.lichessAnalysisComments?.length, 1);
       expect(root.children.first.lichessAnalysisComments?.first.text, 'Best move!');
     });
+
+    test('replaces the server eval and preserves other comments', () {
+      final root = Root(position: Chess.initial);
+      final e4Move = Move.parse('e2e4')!;
+      final e4Position = root.position.playUnchecked(e4Move);
+      final e4Branch = Branch(sanMove: SanMove('e4', e4Move), position: e4Position);
+      final comments = [
+        const PgnComment(text: 'User note'),
+        const PgnComment(eval: PgnEvaluation.mate(mate: 1), text: 'Old eval'),
+      ];
+      e4Branch.lichessAnalysisComments = comments;
+      root.addChild(e4Branch);
+
+      ServerAnalysisService.mergeOngoingAnalysis(root, {
+        'children': [
+          {
+            'uci': 'e2e4',
+            'san': 'e4',
+            'eval': {'cp': 42},
+            'comments': [
+              {'text': 'Best move!'},
+            ],
+            'children': <Map<String, dynamic>>[],
+          },
+        ],
+      });
+
+      final analysisComments = e4Branch.lichessAnalysisComments!;
+      expect(identical(analysisComments, comments), isTrue);
+      expect(analysisComments, hasLength(2));
+      expect(analysisComments.first.text, 'User note');
+      expect(analysisComments.first.eval, isNull);
+      expect(analysisComments.last.text, 'Best move!');
+      expect(analysisComments.last.eval, isNotNull);
+    });
   });
 }
