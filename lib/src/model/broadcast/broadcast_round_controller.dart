@@ -64,9 +64,6 @@ class BroadcastRoundController(final BroadcastRoundId broadcastRoundId)
 
   late SocketClient _socketClient;
 
-  /// The first connection that [build] waits for, see [reopenSocketIfNeeded].
-  Future<void>? _awaitedConnection;
-
   final _syncRoundDebouncer = Debouncer(const Duration(milliseconds: 150));
   final _evalRequestDebouncer = Debouncer(const Duration(milliseconds: 200));
 
@@ -106,8 +103,6 @@ class BroadcastRoundController(final BroadcastRoundId broadcastRoundId)
       }
     });
 
-    await (_awaitedConnection = _socketClient.firstConnection);
-
     _appLifecycleListener = AppLifecycleListener(
       onResume: () {
         if (ref.mounted && state.value?.round.status == RoundStatus.live) {
@@ -118,7 +113,14 @@ class BroadcastRoundController(final BroadcastRoundId broadcastRoundId)
       },
     );
 
-    final round = await ref.read(broadcastRepositoryProvider).getRound(broadcastRoundId);
+    late BroadcastRoundResponse round;
+    Future<void> connection;
+    do {
+      connection = _socketClient.firstConnection;
+      await connection;
+      round = await ref.read(broadcastRepositoryProvider).getRound(broadcastRoundId);
+      // The socket was closed meanwhile: updates may have been missed, so load the round again.
+    } while (connection != _socketClient.firstConnection);
     return BroadcastRoundState(
       round: round.round,
       games: round.games,
@@ -129,10 +131,8 @@ class BroadcastRoundController(final BroadcastRoundId broadcastRoundId)
 
   /// Reopens the socket of the round if another screen took it.
   void reopenSocketIfNeeded() {
-    // Closing a socket replaces its [SocketClient.firstConnection] without completing the previous
-    // one. A [build] still waiting for that one would never end, so it has to start again.
-    if ((state.isLoading || !state.hasValue) &&
-        _awaitedConnection != _socketClient.firstConnection) {
+    // The load failed: neither the reconnection nor the socket events would load it again.
+    if (state.hasError && !state.hasValue && !state.isLoading) {
       ref.invalidateSelf();
       return;
     }

@@ -997,6 +997,49 @@ void main() {
       },
     );
 
+    test('closing before the first connection does not abandon those waiting for it', () async {
+      final socketClient = makeTestSocketClient(
+        fakeChannelFactory: FakeWebSocketChannelFactory(
+          (_) => FakeWebSocketChannel(defaultSocketUri),
+        ),
+      );
+
+      socketClient.connect();
+      var isConnected = false;
+      final firstConnection = socketClient.firstConnection.then((_) => isConnected = true);
+      socketClient.close();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(isConnected, isFalse);
+
+      socketClient.connect();
+      await firstConnection.timeout(const Duration(seconds: 1));
+      expect(socketClient.nbConnectionSuccess, 1);
+
+      socketClient.close();
+    });
+
+    test('closing after the first connection makes the next one a first connection', () async {
+      final socketClient = makeTestSocketClient(
+        fakeChannelFactory: FakeWebSocketChannelFactory(
+          (_) => FakeWebSocketChannel(defaultSocketUri),
+        ),
+      );
+
+      socketClient.connect();
+      await socketClient.firstConnection;
+      socketClient.close();
+
+      var isConnected = false;
+      final firstConnection = socketClient.firstConnection.then((_) => isConnected = true);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(isConnected, isFalse);
+
+      socketClient.connect();
+      await firstConnection.timeout(const Duration(seconds: 1));
+
+      socketClient.close();
+    });
+
     test('queues a message sent while the socket is connecting and sends it once open', () async {
       final fakeChannel = FakeWebSocketChannel(defaultSocketUri);
 
