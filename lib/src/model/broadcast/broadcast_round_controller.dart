@@ -64,6 +64,9 @@ class BroadcastRoundController(final BroadcastRoundId broadcastRoundId)
 
   late SocketClient _socketClient;
 
+  /// The first connection that [build] waits for, see [reopenSocketIfNeeded].
+  Future<void>? _awaitedConnection;
+
   final _syncRoundDebouncer = Debouncer(const Duration(milliseconds: 150));
   final _evalRequestDebouncer = Debouncer(const Duration(milliseconds: 200));
 
@@ -103,7 +106,7 @@ class BroadcastRoundController(final BroadcastRoundId broadcastRoundId)
       }
     });
 
-    await _socketClient.firstConnection;
+    await (_awaitedConnection = _socketClient.firstConnection);
 
     _appLifecycleListener = AppLifecycleListener(
       onResume: () {
@@ -122,6 +125,23 @@ class BroadcastRoundController(final BroadcastRoundId broadcastRoundId)
       isTeamTournament: round.tournament.teamTable == true,
       isSubscribed: round.isSubscribed,
     );
+  }
+
+  /// Reopens the socket of the round if another screen took it.
+  void reopenSocketIfNeeded() {
+    // Closing a socket replaces its [SocketClient.firstConnection] without completing the previous
+    // one. A [build] still waiting for that one would never end, so it has to start again.
+    if ((state.isLoading || !state.hasValue) &&
+        _awaitedConnection != _socketClient.firstConnection) {
+      ref.invalidateSelf();
+      return;
+    }
+
+    final pool = ref.read(socketPoolProvider);
+    if (pool.currentClient.route != _socketClient.route) {
+      // The client is the same as before, so the stream subscriptions are still valid.
+      pool.open(_socketClient.route);
+    }
   }
 
   Future<void> _syncRound() async {

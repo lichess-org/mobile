@@ -8,15 +8,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast_analysis_controller.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
+import 'package:lichess_mobile/src/model/common/node.dart';
+import 'package:lichess_mobile/src/model/common/uci.dart';
 import 'package:lichess_mobile/src/model/engine/evaluation_mixin.dart';
 import 'package:lichess_mobile/src/model/engine/position_evaluator.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:lichess_mobile/src/network/socket.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_game_screen.dart';
 import 'package:lichess_mobile/src/view/engine/engine_button.dart';
 import 'package:lichess_mobile/src/view/engine/engine_gauge.dart';
 import 'package:lichess_mobile/src/view/engine/engine_lines.dart';
 import 'package:lichess_mobile/src/widgets/variations_bar.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../model/broadcast/example_data.dart';
 import '../../network/fake_websocket_channel.dart';
@@ -666,6 +670,259 @@ void main() {
       expect(_hasMoveWithItalic(tester, 'e6'), isFalse);
     });
   });
+
+  group('Socket of the round', () {
+    // Non-regression tests for https://github.com/lichess-org/mobile/issues/4239: opening a game of
+    // another round closes the socket, which was not reopened when coming back.
+    const otherRoundId = BroadcastRoundId('OtherRnd');
+    final pgn = broadcastGamePgnResponses[_gameId]!;
+    // The mainline ends at 11... Qc8: this is the next move.
+    final pgnWithNextMove = pgn.replaceFirst(RegExp(r'\*\s*$'), '12. Be3 { [%clk 0:59:55] } *\n');
+
+    /// Goes from the game to one of another round, and back once the idle socket of the other round
+    /// is disposed.
+    Future<void> openOtherRoundAndComeBack(
+      WidgetTester tester, {
+      required SocketPool socketPool,
+      VoidCallback? whileAway,
+    }) async {
+      final navigator = Navigator.of(tester.element(find.byType(BroadcastGameScreen)));
+      navigator.push(
+        BroadcastGameScreen.buildRoute(
+          tournamentId: _tournamentId,
+          roundId: otherRoundId,
+          gameId: _gameIdWithEmptyFideId,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        socketPool.currentClient.route,
+        BroadcastAnalysisController.broadcastSocketUri(otherRoundId),
+      );
+
+      whileAway?.call();
+
+      navigator.pop();
+      await tester.pump();
+      // Longer than the time after which the pool goes back to the default socket.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
+    }
+
+    Future<SocketPool> pumpGameScreen(
+      WidgetTester tester, {
+      required String Function() getPgn,
+      WebSocketChannelFactory factory = defaultFakeWebSocketChannelFactory,
+    }) async {
+      final mockClient = MockClient((request) {
+        final path = request.url.path;
+        if (path == '/api/study/$_roundId/$_gameId.pgn') {
+          return mockResponse(
+            getPgn(),
+            200,
+            headers: {'content-type': 'application/x-chess-pgn; charset=utf-8'},
+          );
+        }
+        return client.get(request.url);
+      });
+
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const BroadcastGameScreen(
+          tournamentId: _tournamentId,
+          roundId: _roundId,
+          gameId: _gameId,
+        ),
+        overrides: {
+          lichessClientProvider: lichessClientProvider.overrideWith(
+            (ref) => LichessClient(mockClient, ref),
+          ),
+          webSocketChannelFactoryProvider: webSocketChannelFactoryProvider.overrideWith(
+            (_) => factory,
+          ),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final context = tester.element(find.byType(BroadcastGameScreen));
+      final socketPool = ProviderScope.containerOf(context).read(socketPoolProvider);
+      return socketPool;
+    }
+
+    testWidgets('is reopened when coming back from a game of another round', (tester) async {
+      final socketPool = await pumpGameScreen(tester, getPgn: () => pgn);
+      expect(boardHasPiece(tester, Square.c1, Piece.whiteBishop), isTrue);
+
+      await openOtherRoundAndComeBack(tester, socketPool: socketPool);
+
+      expect(
+        socketPool.currentClient.route,
+        BroadcastAnalysisController.broadcastSocketUri(_roundId),
+      );
+      expect(socketPool.currentClient.isConnected, isTrue);
+
+      final livePath = Root.fromPgnGame(PgnGame.parsePgn(pgn)).mainlinePath;
+      sendServerSocketMessages(Uri(path: '/study/$_roundId/socket/v6'), [
+        jsonEncode({
+          't': 'addNode',
+          'd': {
+            'n': {
+              'fen': 'rnq2rk1/pp2ppbp/5np1/2P1N3/2N5/4B1P1/PP2PPKP/R2Q1R2 b - - 2 12',
+              'uci': 'c1e3',
+              'san': 'Be3',
+              'clock': 359500,
+            },
+            'p': {'chapterId': _gameId.value, 'path': livePath.value},
+            'relayPath': '!',
+          },
+        }),
+      ]);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(boardHasPiece(tester, Square.e3, Piece.whiteBishop), isTrue);
+    });
+
+    testWidgets('is reopened when coming back with a predictive back gesture', (tester) async {
+      final socketPool = await pumpGameScreen(tester, getPgn: () => pgn);
+
+      Navigator.of(tester.element(find.byType(BroadcastGameScreen))).push(
+        BroadcastGameScreen.buildRoute(
+          tournamentId: _tournamentId,
+          roundId: otherRoundId,
+          gameId: _gameIdWithEmptyFideId,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        socketPool.currentClient.route,
+        BroadcastAnalysisController.broadcastSocketUri(otherRoundId),
+      );
+
+      await predictiveBack(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(find.byType(BroadcastGameScreen), findsOneWidget);
+      expect(
+        socketPool.currentClient.route,
+        BroadcastAnalysisController.broadcastSocketUri(_roundId),
+      );
+      expect(socketPool.currentClient.isConnected, isTrue);
+    });
+
+    testWidgets('loads and evaluates the moves missed while it was closed', (tester) async {
+      final factory = ListenableFakeWebSocketChannelFactory(createDefaultFakeWebSocketChannel);
+      addTearDown(factory.dispose);
+      final evalPaths = <String>[];
+      factory.outgoingMessages(Uri(path: '/study/$_roundId/socket/v6')).listen((message) {
+        if (jsonDecode(message as String) case {'t': 'evalGet', 'd': {'path': final String path}}) {
+          evalPaths.add(path);
+        }
+      });
+
+      var currentPgn = pgn;
+      final socketPool = await pumpGameScreen(tester, getPgn: () => currentPgn, factory: factory);
+
+      final container = ProviderScope.containerOf(tester.element(find.byType(BroadcastGameScreen)));
+      final ctrlProvider = broadcastAnalysisControllerProvider((
+        roundId: _roundId,
+        gameId: _gameId,
+      ));
+      container.read(ctrlProvider.notifier).toggleEngineThreatMode();
+      expect(container.read(ctrlProvider).requireValue.engineInThreatMode, isTrue);
+
+      await openOtherRoundAndComeBack(
+        tester,
+        socketPool: socketPool,
+        whileAway: () => currentPgn = pgnWithNextMove,
+      );
+
+      expect(boardHasPiece(tester, Square.e3, Piece.whiteBishop), isTrue);
+      expect(
+        evalPaths.last,
+        Root.fromPgnGame(PgnGame.parsePgn(pgnWithNextMove)).mainlinePath.value,
+      );
+      expect(container.read(ctrlProvider).requireValue.engineInThreatMode, isFalse);
+    });
+
+    testWidgets('evaluates a missed move only once the screen has the socket again', (
+      tester,
+    ) async {
+      var currentPgn = pgn;
+      await pumpGameScreen(tester, getPgn: () => currentPgn);
+      final container = ProviderScope.containerOf(tester.element(find.byType(BroadcastGameScreen)));
+      final ctrlProvider = broadcastAnalysisControllerProvider((
+        roundId: _roundId,
+        gameId: _gameId,
+      ));
+      final livePath = Root.fromPgnGame(PgnGame.parsePgn(pgnWithNextMove)).mainlinePath;
+      UciPath? evaluatedPath() => container
+          .read(
+            positionEvaluatorProvider(container.read(ctrlProvider).requireValue.evaluationContext),
+          )
+          .currentWork
+          ?.path;
+
+      final navigator = Navigator.of(tester.element(find.byType(BroadcastGameScreen)));
+      navigator.push(
+        BroadcastGameScreen.buildRoute(
+          tournamentId: _tournamentId,
+          roundId: otherRoundId,
+          gameId: _gameIdWithEmptyFideId,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      // The game under the other one is also reloaded when the app is resumed.
+      currentPgn = pgnWithNextMove;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
+      expect(container.read(ctrlProvider).requireValue.currentPath, livePath);
+      expect(evaluatedPath(), isNot(livePath));
+
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
+      expect(evaluatedPath(), livePath);
+    });
+
+    testWidgets('loads the game when the socket was closed in the background before connecting', (
+      tester,
+    ) async {
+      final factory = _OfflineWebSocketChannelFactory();
+      final socketPool = await pumpGameScreen(tester, getPgn: () => pgn, factory: factory);
+      expect(find.byType(Chessboard), findsNothing);
+
+      // The test pool doesn't observe the app lifecycle: it has to be told about it.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      socketPool.onAppHidden();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(kDisconnectOnBackgroundTimeout + const Duration(seconds: 1));
+      expect(socketPool.currentClient.isActive, isFalse);
+
+      factory.isOnline = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      socketPool.onAppShown();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byType(Chessboard), findsOneWidget);
+    });
+  });
 }
 
 /// Checks if the cloud eval label is displayed in the EngineButton widget
@@ -689,4 +946,19 @@ bool _spanHasItalicText(InlineSpan span, String text) {
     }
   }
   return false;
+}
+
+/// A [WebSocketChannelFactory] that cannot connect until [isOnline] is set.
+class _OfflineWebSocketChannelFactory() implements WebSocketChannelFactory {
+  bool isOnline = false;
+
+  @override
+  Future<WebSocketChannel> create(
+    String url, {
+    Map<String, String> headers = const {},
+    Duration timeout = const Duration(seconds: 1),
+  }) async {
+    if (!isOnline) throw Exception('No network');
+    return createDefaultFakeWebSocketChannel(Uri.parse(url));
+  }
 }

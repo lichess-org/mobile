@@ -7,6 +7,7 @@ import 'package:lichess_mobile/src/model/broadcast/broadcast.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast_analysis_controller.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast_preferences.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast_repository.dart';
+import 'package:lichess_mobile/src/model/broadcast/broadcast_round_controller.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/engine/evaluation_preferences.dart';
 import 'package:lichess_mobile/src/model/engine/position_evaluator.dart';
@@ -14,6 +15,7 @@ import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/service/game_share_service.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
 import 'package:lichess_mobile/src/utils/duration.dart';
+import 'package:lichess_mobile/src/utils/focus_detector.dart';
 import 'package:lichess_mobile/src/utils/immersive_mode.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
@@ -84,7 +86,7 @@ class const BroadcastGameScreen({
 
 class _BroadcastGameScreenState()
     extends ConsumerState<BroadcastGameScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, TopRouteStateMixin {
   late final List<AnalysisTab> tabs;
   late final TabController _tabController;
 
@@ -127,6 +129,34 @@ class _BroadcastGameScreenState()
   }
 
   @override
+  void onTopRouteRegained() => _reopenSocketIfNeeded();
+
+  /// Reopens the socket of the round if another screen took it, e.g. the game of another round
+  /// opened from the results of a player.
+  void _reopenSocketIfNeeded() {
+    // Visibility changes are reported up to 500ms late, and a route being covered by a push may
+    // still be reported visible: only the top route may take the socket.
+    if (!isTopRoute) return;
+
+    // This screen uses two controllers: the round one for the players, and the analysis one for the
+    // moves. They share the socket, but each has its own `build`, which may be stuck waiting for a
+    // connection that was closed: both have to be checked.
+    //
+    // The round controller may not exist yet: when the screen is given a title, it is first used
+    // once the game is loaded. Reading it would create it, only to check a socket it never opened.
+    final roundProvider = broadcastRoundControllerProvider(widget.roundId);
+    if (ref.read(roundProvider.exists)) {
+      ref.read(roundProvider.notifier).reopenSocketIfNeeded();
+    }
+    ref
+        .read(
+          broadcastAnalysisControllerProvider((roundId: widget.roundId, gameId: widget.gameId))
+              .notifier,
+        )
+        .reopenSocketIfNeeded();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final title = (widget.title != null)
         ? AppBarTitleText(widget.title!, maxLines: 2)
@@ -140,56 +170,59 @@ class _BroadcastGameScreenState()
           };
     final smallBoard = _smallBoard ?? isSmallBoardByDefault(context);
 
-    return PlatformScaffold(
-      extendBodyBehindAppBar: false,
-      appBar: PlatformAppBar(
-        compactButtons: true,
-        title: title,
-        actions: [
-          ContextMenuIconButton(
-            icon: const Icon(Icons.more_horiz),
-            semanticsLabel: context.l10n.menu,
-            actions: [
-              ContextMenuAction(
-                icon: Theme.of(context).platform == TargetPlatform.iOS
-                    ? Icons.ios_share_outlined
-                    : Icons.share_outlined,
-                label: context.l10n.mobileShareGameURL,
-                onPressed: () {
-                  launchShareDialog(
-                    context,
-                    ShareParams(
-                      uri: lichessUri(
-                        '/broadcast/${widget.tournamentSlug ?? '-'}/${widget.roundSlug ?? '-'}/${widget.roundId}/${widget.gameId}',
+    return FocusDetector(
+      onFocusGained: _reopenSocketIfNeeded,
+      child: PlatformScaffold(
+        extendBodyBehindAppBar: false,
+        appBar: PlatformAppBar(
+          compactButtons: true,
+          title: title,
+          actions: [
+            ContextMenuIconButton(
+              icon: const Icon(Icons.more_horiz),
+              semanticsLabel: context.l10n.menu,
+              actions: [
+                ContextMenuAction(
+                  icon: Theme.of(context).platform == TargetPlatform.iOS
+                      ? Icons.ios_share_outlined
+                      : Icons.share_outlined,
+                  label: context.l10n.mobileShareGameURL,
+                  onPressed: () {
+                    launchShareDialog(
+                      context,
+                      ShareParams(
+                        uri: lichessUri(
+                          '/broadcast/${widget.tournamentSlug ?? '-'}/${widget.roundSlug ?? '-'}/${widget.roundId}/${widget.gameId}',
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-              ContextMenuAction(
-                icon: Icons.description_outlined,
-                label: context.l10n.mobileShareGamePGN,
-                onPressed: _sharePgn,
-              ),
-              ContextMenuAction(
-                icon: Icons.gif_outlined,
-                label: context.l10n.gameAsGIF,
-                onPressed: _shareGif,
-              ),
-            ],
-          ),
-        ],
-      ),
-      body: _Body(
-        widget.tournamentId,
-        widget.roundId,
-        widget.gameId,
-        widget.tournamentSlug,
-        widget.roundSlug,
-        tabController: _tabController,
-        tabs: tabs,
-        smallBoard: smallBoard,
-        onToggleSmallBoard: () => setState(() => _smallBoard = !smallBoard),
+                    );
+                  },
+                ),
+                ContextMenuAction(
+                  icon: Icons.description_outlined,
+                  label: context.l10n.mobileShareGamePGN,
+                  onPressed: _sharePgn,
+                ),
+                ContextMenuAction(
+                  icon: Icons.gif_outlined,
+                  label: context.l10n.gameAsGIF,
+                  onPressed: _shareGif,
+                ),
+              ],
+            ),
+          ],
+        ),
+        body: _Body(
+          widget.tournamentId,
+          widget.roundId,
+          widget.gameId,
+          widget.tournamentSlug,
+          widget.roundSlug,
+          tabController: _tabController,
+          tabs: tabs,
+          smallBoard: smallBoard,
+          onToggleSmallBoard: () => setState(() => _smallBoard = !smallBoard),
+        ),
       ),
     );
   }
