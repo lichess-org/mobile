@@ -26,44 +26,31 @@ class LiveTvChannels() extends AsyncNotifier<LiveTvChannelsState> {
 
   late SocketClient _socketClient;
 
+  /// Identifies the [build] that is watching, if any: the notifier is the same for all of them.
+  Object? _watch;
+
+  /// Fetches the TV games and watches them, unless [stopWatching] is called meanwhile: the socket
+  /// is then left alone, as another screen may have it.
   @override
-  Future<LiveTvChannelsState> build() {
-    ref.onDispose(() {
-      _socketSubscription?.cancel();
-      _socketReadySubscription?.cancel();
-    });
+  Future<LiveTvChannelsState> build() async {
+    ref.onDispose(stopWatching);
+    final watch = _watch = Object();
 
-    return _doStartWatching();
-  }
-
-  /// Start watching the TV games
-  Future<void> startWatching() async {
-    final newState = await _doStartWatching();
-    state = AsyncValue.data(newState);
-  }
-
-  /// Stop watching the TV games.
-  void stopWatching() {
-    _socketSubscription?.cancel();
-    _socketReadySubscription?.cancel();
-  }
-
-  Future<IMap<TvChannel, TvGameSnapshot>> _doStartWatching() async {
     final repoGames = await ref.read(tvRepositoryProvider).channels();
 
-    _socketClient = ref.read(socketPoolProvider).open(Uri(path: kDefaultSocketRoute));
+    if (watch == _watch) {
+      _socketClient = ref.read(socketPoolProvider).open(Uri(path: kDefaultSocketRoute));
 
-    _socketReadySubscription?.cancel();
-    _socketReadySubscription = _socketClient.connectedStream.listen((_) async {
-      final repoGames = await ref.read(tvRepositoryProvider).channels();
-      _socketWatch(repoGames);
-    });
+      _socketReadySubscription = _socketClient.connectedStream.listen((_) async {
+        final repoGames = await ref.read(tvRepositoryProvider).channels();
+        if (watch == _watch) _socketWatch(repoGames);
+      });
 
-    _socketSubscription?.cancel();
-    _socketSubscription = _socketClient.stream.listen(_handleSocketEvent);
+      _socketSubscription = _socketClient.stream.listen(_handleSocketEvent);
 
-    await _socketClient.firstConnection;
-    _socketWatch(repoGames);
+      await _socketClient.firstConnection;
+      if (watch == _watch) _socketWatch(repoGames);
+    }
 
     return repoGames.map((channel, game) {
       return MapEntry(
@@ -81,6 +68,18 @@ class LiveTvChannels() extends AsyncNotifier<LiveTvChannelsState> {
         ),
       );
     });
+  }
+
+  /// Start watching the TV games again, after [stopWatching].
+  ///
+  /// The result of a [build] still running is ignored.
+  void startWatching() => ref.invalidateSelf();
+
+  /// Stop watching the TV games.
+  void stopWatching() {
+    _watch = null;
+    _socketSubscription?.cancel();
+    _socketReadySubscription?.cancel();
   }
 
   void _socketWatch(IMap<TvChannel, TvGame> games) {
