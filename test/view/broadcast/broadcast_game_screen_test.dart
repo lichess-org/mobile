@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast_analysis_controller.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/common/node.dart';
+import 'package:lichess_mobile/src/model/common/uci.dart';
 import 'package:lichess_mobile/src/model/engine/evaluation_mixin.dart';
 import 'package:lichess_mobile/src/model/engine/position_evaluator.dart';
 import 'package:lichess_mobile/src/network/http.dart';
@@ -848,6 +849,51 @@ void main() {
         Root.fromPgnGame(PgnGame.parsePgn(pgnWithNextMove)).mainlinePath.value,
       );
       expect(container.read(ctrlProvider).requireValue.engineInThreatMode, isFalse);
+    });
+
+    testWidgets('evaluates a missed move only once the screen has the socket again', (
+      tester,
+    ) async {
+      var currentPgn = pgn;
+      await pumpGameScreen(tester, getPgn: () => currentPgn);
+      final container = ProviderScope.containerOf(tester.element(find.byType(BroadcastGameScreen)));
+      final ctrlProvider = broadcastAnalysisControllerProvider((
+        roundId: _roundId,
+        gameId: _gameId,
+      ));
+      final livePath = Root.fromPgnGame(PgnGame.parsePgn(pgnWithNextMove)).mainlinePath;
+      UciPath? evaluatedPath() => container
+          .read(
+            positionEvaluatorProvider(container.read(ctrlProvider).requireValue.evaluationContext),
+          )
+          .currentWork
+          ?.path;
+
+      final navigator = Navigator.of(tester.element(find.byType(BroadcastGameScreen)));
+      navigator.push(
+        BroadcastGameScreen.buildRoute(
+          tournamentId: _tournamentId,
+          roundId: otherRoundId,
+          gameId: _gameIdWithEmptyFideId,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      // The game under the other one is also reloaded when the app is resumed.
+      currentPgn = pgnWithNextMove;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
+      expect(container.read(ctrlProvider).requireValue.currentPath, livePath);
+      expect(evaluatedPath(), isNot(livePath));
+
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
+      expect(evaluatedPath(), livePath);
     });
 
     testWidgets('loads the game when the socket was closed in the background before connecting', (

@@ -13,6 +13,7 @@ import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
+import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_boards_tab.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_game_screen.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_players_tab.dart';
@@ -852,7 +853,9 @@ void main() {
     Future<SocketPool> pumpRoundScreen(WidgetTester tester) async {
       final app = await makeTestProviderScopeApp(
         tester,
-        home: Navigator(onGenerateRoute: (_) => BroadcastRoundScreen.buildRoute(_liveBroadcast)),
+        home: NavigatorCoverage(
+          child: Navigator(onGenerateRoute: (_) => BroadcastRoundScreen.buildRoute(_liveBroadcast)),
+        ),
         overrides: {
           lichessClientProvider: lichessClientProvider.overrideWith(
             (ref) => LichessClient(_liveBroadcastClient(), ref),
@@ -923,6 +926,59 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
+      expect(socketPool.currentClient.route, BroadcastRoundController.broadcastSocketUri(roundId));
+    });
+
+    testWidgets('is not taken from a screen of the root navigator by a cancelled back gesture', (
+      tester,
+    ) async {
+      final socketPool = await pumpRoundScreen(tester);
+      final context = tester.element(find.byType(BroadcastRoundScreen));
+
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+      socketPool.open(BroadcastRoundController.broadcastSocketUri(otherRoundId));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      // Swiped all the way, the gesture fully reveals the screen below.
+      await predictiveBack(tester, progress: 1.0, hold: const Duration(seconds: 1), commit: false);
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        socketPool.currentClient.route,
+        BroadcastRoundController.broadcastSocketUri(otherRoundId),
+      );
+
+      await predictiveBack(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
+      expect(socketPool.currentClient.route, BroadcastRoundController.broadcastSocketUri(roundId));
+    });
+
+    testWidgets('is reopened when a dialog of the root navigator is closed after a resume', (
+      tester,
+    ) async {
+      final socketPool = await pumpRoundScreen(tester);
+      final context = tester.element(find.byType(BroadcastRoundScreen));
+
+      showDialog<void>(context: context, builder: (_) => const SizedBox());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      socketPool.open(BroadcastRoundController.broadcastSocketUri(otherRoundId));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 1));
+
+      Navigator.of(context, rootNavigator: true).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       expect(socketPool.currentClient.route, BroadcastRoundController.broadcastSocketUri(roundId));
     });
 

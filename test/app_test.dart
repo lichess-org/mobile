@@ -11,6 +11,7 @@ import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/tab_navigation.dart';
 import 'package:lichess_mobile/src/tab_scaffold.dart';
+import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/view/home/home_tab_screen.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,6 +40,26 @@ void main() {
 
     expect(Theme.of(tester.element(find.byType(MaterialApp))).brightness, Brightness.light);
   }, variant: kPlatformVariant);
+
+  testWidgets('Screens of a tab are told when a root route covers them', (tester) async {
+    final app = await makeTestProviderScope(tester, child: const Application());
+    await tester.pumpWidget(app);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final context = tester.element(find.byType(HomeTabScreen));
+    expect(NavigatorCoverage.isCoveredOf(context), isFalse);
+
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
+    rootNavigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(NavigatorCoverage.isCoveredOf(context), isTrue);
+
+    rootNavigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(NavigatorCoverage.isCoveredOf(context), isFalse);
+  });
 
   testWidgets('App will delete a stored authUser on startup if one request return 401', (
     tester,

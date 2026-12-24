@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/tab_navigation.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
+import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/view/home/home_tab_screen.dart';
 import 'package:lichess_mobile/src/view/learn/learn_tab_screen.dart';
 import 'package:lichess_mobile/src/view/more/more_tab_screen.dart';
@@ -440,7 +441,7 @@ class _MaterialTabViewState() extends ConsumerState<_MaterialTabView> {
         mediaQuery: MediaQuery.of(context),
         tabBarHeight: tabBarLayout.height,
         extendBody: tabBarLayout.extendBody,
-        child: shell,
+        child: NavigatorCoverage(child: shell),
       ),
     );
     return NavigatorPopHandler(

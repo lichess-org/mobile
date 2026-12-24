@@ -58,6 +58,10 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
 
   /// The first connection that [build] waits for, see [reopenSocketIfNeeded].
   Future<void>? _awaitedConnection;
+
+  /// Whether the board jumped to a new live move that is not evaluated yet, see [_reloadPgn].
+  bool _isEvalPending = false;
+
   late Root _root;
 
   final _syncDebouncer = Debouncer(const Duration(milliseconds: 150));
@@ -90,6 +94,7 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
 
     _socketOpenSubscription = _socketClient.connectedStream.listen((_) {
       if (!ref.mounted) return;
+      _requestPendingEval();
       if (state.value?.isNewOrOngoing == true) {
         _syncDebouncer(() {
           _reloadPgn();
@@ -224,6 +229,7 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
           pgnRootComments: rootComments,
           broadcastPath: broadcastPath,
           root: _root.view,
+          currentBranchOpening: currentBranchOpeningAt(newCurrentPath),
           lastMove: lastMove,
           clocks: _getClocks(newCurrentPath),
           analysisSummary: pgnWithAnalysisSummary.analysisSummary,
@@ -232,12 +238,26 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
       );
 
       // Moves were missed and the user was following the game: the board jumped to the new live
-      // move without going through [_setPath], so request the evaluation of the new position here.
+      // move without going through [_setPath], so look up the openings of the missed moves and
+      // request the evaluation of the new position here.
       if (newCurrentPath != curState.currentPath) {
         state = AsyncData(state.requireValue.copyWith(engineInThreatMode: false));
-        requestEval();
+        initMainlineOpenings();
+        _isEvalPending = true;
+        _requestPendingEval();
       }
     }
+  }
+
+  /// Requests the evaluation of the live move the board jumped to, if any.
+  ///
+  /// The game is also reloaded when the app is resumed, even under a screen of another round, which
+  /// has the socket and may be using the engine: the evaluation then waits for the socket.
+  void _requestPendingEval() {
+    if (!_isEvalPending || !state.hasValue) return;
+    if (ref.read(socketPoolProvider).currentClient.route != _socketClient.route) return;
+    _isEvalPending = false;
+    requestEval();
   }
 
   @override

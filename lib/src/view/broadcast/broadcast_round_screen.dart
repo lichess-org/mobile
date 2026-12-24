@@ -114,7 +114,7 @@ class const BroadcastRoundScreen({
 
 class _BroadcastRoundScreenState()
     extends ConsumerState<BroadcastRoundScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, TopRouteStateMixin {
   late final TabController _tabController;
   late BroadcastTournamentId _selectedTournamentId;
   BroadcastRoundId? _selectedRoundId;
@@ -124,9 +124,6 @@ class _BroadcastRoundScreenState()
   final _isTabBarPinned = ValueNotifier(false);
 
   _BroadcastGameFilter filter = _BroadcastGameFilter.all;
-
-  /// Whether the route of this screen is the top one of its navigator.
-  bool _isCurrentRoute = true;
 
   @override
   void initState() {
@@ -184,25 +181,14 @@ class _BroadcastRoundScreenState()
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // The visibility of the screen is not enough to know when to reopen the socket: with a back
-    // gesture, or when a sheet is closed, the screen is already visible when its route becomes
-    // current. Other dependencies may change while the screen is hidden: only react to the route.
-    final wasCurrentRoute = _isCurrentRoute;
-    _isCurrentRoute = ModalRoute.isCurrentOf(context) ?? true;
-    if (_isCurrentRoute && !wasCurrentRoute) {
-      // Not a time to invalidate a provider.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _reopenSocketIfNeeded());
-    }
-  }
+  void onTopRouteRegained() => _reopenSocketIfNeeded();
 
   /// Reopens the socket of the round if another screen took it, e.g. the game of another round
   /// opened from the results of a player.
   void _reopenSocketIfNeeded() {
     // Visibility changes are reported up to 500ms late, and a route being covered by a push may
     // still be reported visible: only the top route may take the socket.
-    if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+    if (!isTopRoute) return;
 
     final roundId =
         _selectedRoundId ??
@@ -214,12 +200,6 @@ class _BroadcastRoundScreenState()
     if (ref.read(roundProvider.exists)) {
       ref.read(roundProvider.notifier).reopenSocketIfNeeded();
     }
-  }
-
-  void _onForegroundGained() {
-    // When the app is resumed by a notification, the screen it opens may already be on the root
-    // navigator, while this one is still reported visible.
-    if (mounted && !isNavigatorCovered(context)) _reopenSocketIfNeeded();
   }
 
   Widget _buildContent(
@@ -550,14 +530,12 @@ class _BroadcastRoundScreenState()
         );
 
         return FocusDetector(
-          onVisibilityGained: _reopenSocketIfNeeded,
-          onForegroundGained: _onForegroundGained,
+          onFocusGained: _reopenSocketIfNeeded,
           child: _buildContent(context, asyncTour, roundState),
         );
       case _:
         return FocusDetector(
-          onVisibilityGained: _reopenSocketIfNeeded,
-          onForegroundGained: _onForegroundGained,
+          onFocusGained: _reopenSocketIfNeeded,
           child: _buildContent(context, asyncTour, null),
         );
     }

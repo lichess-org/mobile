@@ -48,12 +48,62 @@ class MaterialScreenRoute<T extends Object?>({
   }
 }
 
-/// Whether another route covers the whole navigator of [context].
+/// Tells the screens of a nested navigator (e.g. of a tab) when a route covers the whole navigator.
 ///
-/// A route in a tab navigator stays current when a route is pushed on the root navigator, e.g. from
-/// a notification: [ModalRoute.isCurrentOf] alone doesn't tell that it is covered.
-bool isNavigatorCovered(BuildContext context) =>
-    ModalRoute.isCurrentOf(Navigator.of(context).context) == false;
+/// A route in a nested navigator stays current when a route is pushed on the root navigator, e.g.
+/// from a notification: [ModalRoute.isCurrentOf] alone doesn't tell that it is covered.
+class const NavigatorCoverage({
+  /// The nested navigator, or an ancestor of it.
+  required final Widget child,
+  super.key,
+}) extends StatelessWidget {
+  /// Whether a route covers the navigator of [context]. The [context] is notified when it changes.
+  static bool isCoveredOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_NavigatorCoverageScope>()?.isCovered ?? false;
+
+  @override
+  Widget build(BuildContext context) =>
+      _NavigatorCoverageScope(isCovered: ModalRoute.isCurrentOf(context) == false, child: child);
+}
+
+class const _NavigatorCoverageScope({required final bool isCovered, required super.child})
+    extends InheritedWidget {
+  @override
+  bool updateShouldNotify(_NavigatorCoverageScope oldWidget) => isCovered != oldWidget.isCovered;
+}
+
+/// Tells the state of a screen when its route is the top one of the app again.
+///
+/// This completes a `FocusDetector`: with a back gesture, or when a sheet is closed, the screen is
+/// already visible when its route becomes the top one.
+mixin TopRouteStateMixin<T extends StatefulWidget> on State<T> {
+  bool _isUncovered = true;
+
+  /// Whether the screen is in the active tab, with no route above it in any navigator.
+  bool get isTopRoute =>
+      mounted &&
+      ModalRoute.isCurrentOf(context) == true &&
+      !NavigatorCoverage.isCoveredOf(context) &&
+      // Inactive tabs are wrapped in a disabled TickerMode. This lookup does not subscribe.
+      TickerMode.getValuesNotifier(context).value.enabled;
+
+  /// Called after the frame where the routes above the screen are gone.
+  void onTopRouteRegained();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Other dependencies may change while the screen is hidden: only react to the routes.
+    final wasUncovered = _isUncovered;
+    _isUncovered =
+        ModalRoute.isCurrentOf(context) != false && !NavigatorCoverage.isCoveredOf(context);
+    if (_isUncovered && !wasUncovered) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (isTopRoute) onTopRouteRegained();
+      });
+    }
+  }
+}
 
 /// Builds a new route for the [screen].
 ///

@@ -37,7 +37,9 @@ const _openGame = FullOpening(
   uciMoves: 'e2e4 e7e5',
 );
 
-MockClient _client(String pgn) => MockClient((request) {
+MockClient _client(String pgn) => _clientWith(() => pgn);
+
+MockClient _clientWith(String Function() getPgn) => MockClient((request) {
   if (request.url.path == '/api/broadcast/-/-/$_roundId') {
     return mockResponse(
       broadcastRoundMockResponses[(_tournamentId, _roundId)]!,
@@ -46,7 +48,7 @@ MockClient _client(String pgn) => MockClient((request) {
     );
   }
   if (request.url.path == '/api/study/$_roundId/$_gameId.pgn') {
-    return mockResponse(pgn, 200, headers: {'content-type': 'application/x-chess-pgn'});
+    return mockResponse(getPgn(), 200, headers: {'content-type': 'application/x-chess-pgn'});
   }
   return mockResponse('', 404);
 });
@@ -126,6 +128,39 @@ void main() {
 
       // At end of mainline (after Nf3): no direct opening, but the e5 ancestor
       // has 'Open Game'.
+      expect(readState(tester).currentBranchOpening?.name, 'Open Game');
+    });
+
+    testWidgets('opening is updated when the board jumps over missed moves', (tester) async {
+      var pgn = '1. e4 *';
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const BroadcastGameScreen(
+          tournamentId: _tournamentId,
+          roundId: _roundId,
+          gameId: _gameId,
+        ),
+        overrides: {
+          lichessClientProvider: lichessClientProvider.overrideWith(
+            (ref) => LichessClient(_clientWith(() => pgn), ref),
+          ),
+          openingServiceProvider: openingServiceProvider.overrideWithValue(
+            // The live move has no opening of its own: the one of a missed move has to be found.
+            FakeOpeningService(openings: {afterE4Epd: _kingsPawnGame, afterE5Epd: _openGame}),
+          ),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      expect(readState(tester).currentBranchOpening?.name, "King's Pawn Game");
+
+      pgn = '1. e4 e5 2. Nf3 *';
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(readState(tester).currentPath.size, 3);
       expect(readState(tester).currentBranchOpening?.name, 'Open Game');
     });
   });
