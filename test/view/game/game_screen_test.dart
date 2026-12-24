@@ -154,6 +154,55 @@ void main() {
       );
     }, variant: kPlatformVariant);
 
+    testWidgets('cancelling a seek before the lobby socket connects closes the screen', (
+      WidgetTester tester,
+    ) async {
+      final seekRequests = <String>[];
+      final slowClient = MockClient((request) async {
+        if (request.url.path != '/api/board/seek') return await client.get(request.url);
+        seekRequests.add(request.method);
+        await Future<void>.delayed(const Duration(seconds: 1));
+        return await mockResponse('', 200);
+      });
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const Scaffold(body: Text('Home')),
+        overrides: {
+          lichessClientProvider: lichessClientProvider.overrideWith(
+            (ref) => LichessClient(slowClient, ref),
+          ),
+          webSocketChannelFactoryProvider: webSocketChannelFactoryProvider.overrideWithValue(
+            const DelayedFakeWebSocketChannelFactory(
+              Duration(milliseconds: 800),
+              createDefaultFakeWebSocketChannel,
+            ),
+          ),
+        },
+      );
+      await tester.pumpWidget(app);
+      Navigator.of(tester.element(find.text('Home'))).push(
+        GameScreen.buildRoute(
+          source: const LobbySource(
+            GameSeek(clock: (Duration(minutes: 3), Duration(seconds: 2)), rated: true),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      await tester.tap(find.widgetWithText(BottomBarButton, 'Cancel'));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.byType(GameScreen), findsNothing);
+      expect(find.text('Home'), findsOneWidget);
+      expect(seekRequests, isEmpty);
+
+      // The lobby socket is disposed, and the default one takes over.
+      await tester.pump(const Duration(seconds: 2));
+    });
+
     testWidgets('a game from the pool with a seek', (WidgetTester tester) async {
       final app = await makeTestProviderScopeApp(
         tester,

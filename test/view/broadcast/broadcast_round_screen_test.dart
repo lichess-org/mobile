@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dartchess/dartchess.dart';
@@ -850,7 +851,10 @@ void main() {
     const otherRoundId = BroadcastRoundId('OtherRnd');
 
     /// Pumps the round screen in a navigator nested in the root one, like the one of a tab.
-    Future<SocketPool> pumpRoundScreen(WidgetTester tester) async {
+    Future<SocketPool> pumpRoundScreen(
+      WidgetTester tester, {
+      Future<http.Response> Function()? getRound,
+    }) async {
       final app = await makeTestProviderScopeApp(
         tester,
         home: NavigatorCoverage(
@@ -858,7 +862,7 @@ void main() {
         ),
         overrides: {
           lichessClientProvider: lichessClientProvider.overrideWith(
-            (ref) => LichessClient(_liveBroadcastClient(), ref),
+            (ref) => LichessClient(_liveBroadcastClient(getRound: getRound), ref),
           ),
         },
       );
@@ -911,6 +915,57 @@ void main() {
       expect(find.byType(BroadcastGameScreen), findsNothing);
       expect(socketPool.currentClient.route, BroadcastRoundController.broadcastSocketUri(roundId));
       expect(socketPool.currentClient.isConnected, isTrue);
+    });
+
+    Future<void> openOtherRoundAndComeBack(WidgetTester tester) async {
+      final navigator = Navigator.of(tester.element(find.byType(BroadcastRoundScreen)));
+      navigator.push(
+        BroadcastGameScreen.buildRoute(
+          roundId: otherRoundId,
+          gameId: const BroadcastGameId('OtherGam'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
+    }
+
+    testWidgets('loads the round that failed to load when coming back', (tester) async {
+      var requests = 0;
+      await pumpRoundScreen(
+        tester,
+        getRound: () => ++requests == 1 ? mockResponse('', 500) : _mockLiveRound(),
+      );
+      expect(requests, 1);
+      expect(find.byType(BoardThumbnail), findsNothing);
+
+      await openOtherRoundAndComeBack(tester);
+
+      expect(requests, greaterThan(1));
+      expect(find.byType(BoardThumbnail), findsWidgets);
+    });
+
+    testWidgets('loads the round again if the socket was closed while it was loading', (
+      tester,
+    ) async {
+      final firstRound = Completer<http.Response>();
+      var requests = 0;
+      await pumpRoundScreen(
+        tester,
+        getRound: () => ++requests == 1 ? firstRound.future : _mockLiveRound(),
+      );
+      expect(requests, 1);
+
+      await openOtherRoundAndComeBack(tester);
+      firstRound.complete(await _mockLiveRound());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(requests, 2);
+      expect(find.byType(BoardThumbnail), findsWidgets);
     });
 
     testWidgets('is reopened when a sheet over the screen is closed', (tester) async {
@@ -1071,30 +1126,33 @@ final _finishedBroadcastClient = MockClient((request) {
   return mockResponse('', 404);
 });
 
-MockClient _liveBroadcastClient() => MockClient((request) {
-  if (request.url.path == '/api/broadcast/AAAAAAAA') {
-    return mockResponse(
-      _liveTournamentResponse,
-      200,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
-  }
-  if (request.url.path == '/api/broadcast/-/-/00000000') {
-    return mockResponse(
-      _liveRoundResponse,
-      200,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
-  }
-  if (request.url.path == '/broadcast/AAAAAAAA/players') {
-    return mockResponse(
-      _livePlayersResponse,
-      200,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
-  }
-  return mockResponse('', 404);
-});
+Future<http.Response> _mockLiveRound() => mockResponse(
+  _liveRoundResponse,
+  200,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);
+
+MockClient _liveBroadcastClient({Future<http.Response> Function()? getRound}) =>
+    MockClient((request) {
+      if (request.url.path == '/api/broadcast/AAAAAAAA') {
+        return mockResponse(
+          _liveTournamentResponse,
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.url.path == '/api/broadcast/-/-/00000000') {
+        return getRound?.call() ?? _mockLiveRound();
+      }
+      if (request.url.path == '/broadcast/AAAAAAAA/players') {
+        return mockResponse(
+          _livePlayersResponse,
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return mockResponse('', 404);
+    });
 
 final _upcomingBroadcastClient = MockClient((request) {
   if (request.url.path == '/api/broadcast/KnP1dgul') {

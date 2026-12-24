@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:chessground/chessground.dart';
@@ -712,19 +713,20 @@ void main() {
 
     Future<SocketPool> pumpGameScreen(
       WidgetTester tester, {
-      required String Function() getPgn,
+      required FutureOr<String> Function() getPgn,
+      int Function()? getStatus,
       WebSocketChannelFactory factory = defaultFakeWebSocketChannelFactory,
     }) async {
-      final mockClient = MockClient((request) {
+      final mockClient = MockClient((request) async {
         final path = request.url.path;
         if (path == '/api/study/$_roundId/$_gameId.pgn') {
-          return mockResponse(
-            getPgn(),
-            200,
+          return await mockResponse(
+            await getPgn(),
+            getStatus?.call() ?? 200,
             headers: {'content-type': 'application/x-chess-pgn; charset=utf-8'},
           );
         }
-        return client.get(request.url);
+        return await client.get(request.url);
       });
 
       final app = await makeTestProviderScopeApp(
@@ -894,6 +896,38 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 3));
       expect(evaluatedPath(), livePath);
+    });
+
+    testWidgets('loads the game that failed to load when coming back', (tester) async {
+      var status = 500;
+      final socketPool = await pumpGameScreen(tester, getPgn: () => pgn, getStatus: () => status);
+      expect(find.byType(Chessboard), findsNothing);
+
+      status = 200;
+      await openOtherRoundAndComeBack(tester, socketPool: socketPool);
+
+      expect(boardHasPiece(tester, Square.c1, Piece.whiteBishop), isTrue);
+    });
+
+    testWidgets('loads the game again if the socket was closed while it was loading', (
+      tester,
+    ) async {
+      final firstPgn = Completer<String>();
+      var requests = 0;
+      final socketPool = await pumpGameScreen(
+        tester,
+        getPgn: () => ++requests == 1 ? firstPgn.future : pgnWithNextMove,
+      );
+      expect(requests, 1);
+
+      await openOtherRoundAndComeBack(tester, socketPool: socketPool);
+      // The response to the first request is older than the last move.
+      firstPgn.complete(pgn);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(requests, 2);
+      expect(boardHasPiece(tester, Square.e3, Piece.whiteBishop), isTrue);
     });
 
     testWidgets('loads the game when the socket was closed in the background before connecting', (

@@ -35,6 +35,9 @@ class CreateGameService(final Logger _log, {required final Ref ref, required fin
   /// The current lobby connection if we are creating a game from the lobby.
   (StreamSubscription<SocketEvent>, Completer<GameSeekResponse>)? _lobbyConnection;
 
+  /// Whether the request to create the seek of [_lobbyConnection] has been sent.
+  bool _isSeekSent = false;
+
   /// The current challenge connection if we are creating a game from a challenge.
   (
     ChallengeId,
@@ -64,6 +67,8 @@ class CreateGameService(final Logger _log, {required final Ref ref, required fin
     final socketPool = ref.read(socketPoolProvider);
     final socketClient = socketPool.open(Uri(path: '/lobby/socket/v5'));
 
+    _isSeekSent = false;
+
     // ensure the pending game connection is closed in any case
     final completer = Completer<GameSeekResponse>()..future.whenComplete(dispose);
 
@@ -79,8 +84,13 @@ class CreateGameService(final Logger _log, {required final Ref ref, required fin
 
     _log.info('Creating new online game');
 
-    // wait for the socket to be ready
-    await socketClient.firstConnection;
+    // Wait for the socket to be ready, or for the seek to be cancelled: the socket may then never
+    // connect.
+    await Future.any([socketClient.firstConnection, completer.future]);
+
+    // Once cancelled or disposed, the seek must not be created.
+    bool isCancelled() => completer.isCompleted || _lobbyConnection?.$2 != completer;
+    if (isCancelled()) return await completer.future;
 
     GameSeek actualSeek = seek;
 
@@ -91,9 +101,11 @@ class CreateGameService(final Logger _log, {required final Ref ref, required fin
       if (account != null) {
         actualSeek = actualSeek.withRatingRangeOf(account);
       }
+      if (isCancelled()) return await completer.future;
     }
 
     try {
+      _isSeekSent = true;
       await LobbyRepository(lichessClient).createSeek(actualSeek, sri: sri);
     } catch (e, st) {
       _log.warning('Failed to create seek', e, st);
@@ -274,12 +286,18 @@ class CreateGameService(final Logger _log, {required final Ref ref, required fin
 
   /// Cancel the current game creation. No-op if no active lobby seek.
   Future<void> cancelSeek() async {
-    if (_lobbyConnection == null) return;
+    final completer = _lobbyConnection?.$2;
+    if (completer == null || completer.isCompleted) return;
     _log.info('Cancelling game creation');
+    if (!_isSeekSent) {
+      // The server doesn't know this seek, and [newLobbyGame] won't send it once cancelled.
+      completer.complete(const GameSeekCancelled());
+      return;
+    }
     try {
       await LobbyRepository(lichessClient).cancelSeek(sri: sri);
-      if (_lobbyConnection != null && _lobbyConnection!.$2.isCompleted == false) {
-        _lobbyConnection!.$2.complete(const GameSeekCancelled());
+      if (!completer.isCompleted) {
+        completer.complete(const GameSeekCancelled());
       }
     } catch (e, st) {
       _log.warning('Failed to cancel seek: $e', e, st);

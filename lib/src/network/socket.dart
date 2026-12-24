@@ -263,6 +263,9 @@ class SocketClient(
   bool isDisposed = false;
 
   /// A [Future] that completes when the first connection is established.
+  ///
+  /// If the client is closed before that, it completes with the first connection after it is opened
+  /// again. Whoever waits for it may no longer need it by then, and has to check.
   Future<void> get firstConnection => _firstConnection.future;
 
   /// Connect or reconnect the WebSocket.
@@ -510,13 +513,16 @@ class SocketClient(
   /// Closes the WebSocket connection when temporarily not needed (by default
   /// this is when we open another one).
   ///
-  /// The connection can be reopend later by calling [connect]. This will reset
-  /// the [firstConnection] future and the [nbConnectionAttempts] and [nbConnectionSuccess] counters.
+  /// The connection can be reopened later by calling [connect]. This will reset the
+  /// [nbConnectionAttempts] and [nbConnectionSuccess] counters, and the [firstConnection] future if
+  /// it has completed.
   Future<void> close() {
     nbConnectionAttempts = 0;
     nbConnectionSuccess = 0;
     _stopFailing();
-    _firstConnection = Completer<void>();
+    if (_firstConnection.isCompleted) {
+      _firstConnection = Completer<void>();
+    }
     return _disconnect();
   }
 

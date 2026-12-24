@@ -56,9 +56,6 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
 
   late SocketClient _socketClient;
 
-  /// The first connection that [build] waits for, see [reopenSocketIfNeeded].
-  Future<void>? _awaitedConnection;
-
   /// Whether the board jumped to a new live move that is not evaluated yet, see [_reloadPgn].
   bool _isEvalPending = false;
 
@@ -102,8 +99,6 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
       }
     });
 
-    await (_awaitedConnection = _socketClient.firstConnection);
-
     _appLifecycleListener = AppLifecycleListener(
       onResume: () {
         if (!ref.mounted) return;
@@ -115,9 +110,16 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
       },
     );
 
-    final pgnWithAnalysisSummary = await ref
-        .read(broadcastRepositoryProvider)
-        .getGamePgn(params.roundId, params.gameId);
+    late BroadcastGamePgnWithAnalysisSummary pgnWithAnalysisSummary;
+    Future<void> connection;
+    do {
+      connection = _socketClient.firstConnection;
+      await connection;
+      pgnWithAnalysisSummary = await ref
+          .read(broadcastRepositoryProvider)
+          .getGamePgn(params.roundId, params.gameId);
+      // The socket was closed meanwhile: moves may have been missed, so load the game again.
+    } while (connection != _socketClient.firstConnection);
 
     final game = PgnGame.parsePgn(pgnWithAnalysisSummary.pgn);
     final pgnHeaders = IMap(game.headers);
@@ -174,10 +176,8 @@ class BroadcastAnalysisController(final BroadcastAnalysisControllerParams params
   /// The screen must only call this while it is the top route: it would otherwise take the socket
   /// from the screen on top of it.
   void reopenSocketIfNeeded() {
-    // Closing a socket replaces its [SocketClient.firstConnection] without completing the previous
-    // one. A [build] still waiting for that one would never end, so it has to start again.
-    if ((state.isLoading || !state.hasValue) &&
-        _awaitedConnection != _socketClient.firstConnection) {
+    // The load failed: neither the reconnection nor the socket events would load it again.
+    if (state.hasError && !state.hasValue && !state.isLoading) {
       ref.invalidateSelf();
       return;
     }
