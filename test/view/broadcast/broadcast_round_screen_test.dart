@@ -844,6 +844,120 @@ void main() {
         contains('8/8/6k1/3K2p1/r5Rp/7P/6P1/8 w - - 2 49'),
       );
     });
+
+    const roundId = BroadcastRoundId('00000000');
+    const otherRoundId = BroadcastRoundId('OtherRnd');
+
+    /// Pumps the round screen in a navigator nested in the root one, like the one of a tab.
+    Future<SocketPool> pumpRoundScreen(WidgetTester tester) async {
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: Navigator(onGenerateRoute: (_) => BroadcastRoundScreen.buildRoute(_liveBroadcast)),
+        overrides: {
+          lichessClientProvider: lichessClientProvider.overrideWith(
+            (ref) => LichessClient(_liveBroadcastClient(), ref),
+          ),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final context = tester.element(find.byType(BroadcastRoundScreen));
+      final socketPool = ProviderScope.containerOf(context).read(socketPoolProvider);
+      expect(socketPool.currentClient.route, BroadcastRoundController.broadcastSocketUri(roundId));
+      return socketPool;
+    }
+
+    testWidgets('is reopened when coming back with a predictive back gesture', (tester) async {
+      // The back gesture is handled by the root navigator in this test.
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: BroadcastRoundScreen(broadcast: _liveBroadcast),
+        overrides: {
+          lichessClientProvider: lichessClientProvider.overrideWith(
+            (ref) => LichessClient(_liveBroadcastClient(), ref),
+          ),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final context = tester.element(find.byType(BroadcastRoundScreen));
+      final socketPool = ProviderScope.containerOf(context).read(socketPoolProvider);
+      Navigator.of(context).push(
+        BroadcastGameScreen.buildRoute(
+          roundId: otherRoundId,
+          gameId: const BroadcastGameId('OtherGam'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        socketPool.currentClient.route,
+        BroadcastRoundController.broadcastSocketUri(otherRoundId),
+      );
+
+      await predictiveBack(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(find.byType(BroadcastGameScreen), findsNothing);
+      expect(socketPool.currentClient.route, BroadcastRoundController.broadcastSocketUri(roundId));
+      expect(socketPool.currentClient.isConnected, isTrue);
+    });
+
+    testWidgets('is reopened when a sheet over the screen is closed', (tester) async {
+      final socketPool = await pumpRoundScreen(tester);
+
+      final context = tester.element(find.byType(BroadcastRoundScreen));
+      showModalBottomSheet<void>(context: context, builder: (_) => const SizedBox(height: 100));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      socketPool.open(BroadcastRoundController.broadcastSocketUri(otherRoundId));
+
+      Navigator.of(context).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(socketPool.currentClient.route, BroadcastRoundController.broadcastSocketUri(roundId));
+    });
+
+    testWidgets('is not taken from a screen opened on the root navigator before the app resumes', (
+      tester,
+    ) async {
+      final socketPool = await pumpRoundScreen(tester);
+      final context = tester.element(find.byType(BroadcastRoundScreen));
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+      socketPool.open(BroadcastRoundController.broadcastSocketUri(otherRoundId));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(
+        socketPool.currentClient.route,
+        BroadcastRoundController.broadcastSocketUri(otherRoundId),
+      );
+
+      Navigator.of(context, rootNavigator: true).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(socketPool.currentClient.route, BroadcastRoundController.broadcastSocketUri(roundId));
+    });
   });
 }
 

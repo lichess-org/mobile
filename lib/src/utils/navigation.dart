@@ -48,6 +48,13 @@ class MaterialScreenRoute<T extends Object?>({
   }
 }
 
+/// Whether another route covers the whole navigator of [context].
+///
+/// A route in a tab navigator stays current when a route is pushed on the root navigator, e.g. from
+/// a notification: [ModalRoute.isCurrentOf] alone doesn't tell that it is covered.
+bool isNavigatorCovered(BuildContext context) =>
+    ModalRoute.isCurrentOf(Navigator.of(context).context) == false;
+
 /// Builds a new route for the [screen].
 ///
 /// This route wraps the [screen] with a [FullScreenBackground] to ensure that the background

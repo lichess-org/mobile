@@ -65,16 +65,18 @@ class _FocusDetectorState() extends State<FocusDetector> with WidgetsBindingObse
 
   /// Notifies app's transitions to/from the foreground.
   void _notifyPlaneTransition(AppLifecycleState state) {
-    if (!_isWidgetVisible) {
-      return;
-    }
-
     final isAppResumed = state == AppLifecycleState.resumed;
     final wasResumed = _isAppInForeground;
     if (isAppResumed && !wasResumed) {
       _isAppInForeground = true;
+      // The widget may have been covered in the background.
+      if (!_isWidgetVisible) return;
       _notifyFocusGain();
       _notifyForegroundGain();
+      return;
+    }
+
+    if (!_isWidgetVisible) {
       return;
     }
 
@@ -97,16 +99,16 @@ class _FocusDetectorState() extends State<FocusDetector> with WidgetsBindingObse
   );
 
   /// Notifies changes in the widget's visibility.
+  ///
+  /// They are also tracked in the background, where the widget can be covered by a screen opened
+  /// from a notification. The focus is left out there: it is lost when the app is paused, and
+  /// gained when it is resumed.
   void _notifyVisibilityStatusChange(double newVisibleFraction) {
-    if (!_isAppInForeground) {
-      return;
-    }
-
     final wasFullyVisible = _isWidgetVisible;
     final isFullyVisible = newVisibleFraction == 1;
     if (!wasFullyVisible && isFullyVisible) {
       _isWidgetVisible = true;
-      _notifyFocusGain();
+      if (_isAppInForeground) _notifyFocusGain();
       _notifyVisibilityGain();
       _visibilityCounter++;
     }
@@ -114,7 +116,7 @@ class _FocusDetectorState() extends State<FocusDetector> with WidgetsBindingObse
     final isFullyInvisible = newVisibleFraction == 0;
     if (wasFullyVisible && isFullyInvisible) {
       _isWidgetVisible = false;
-      _notifyFocusLoss();
+      if (_isAppInForeground) _notifyFocusLoss();
       _notifyVisibilityLoss();
     }
   }

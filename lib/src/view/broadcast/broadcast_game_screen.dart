@@ -93,6 +93,9 @@ class _BroadcastGameScreenState()
   /// Whether the board is small, once switched with the bottom bar button; not persisted.
   bool? _smallBoard;
 
+  /// Whether the route of this screen is the top one of its navigator.
+  bool _isCurrentRoute = true;
+
   @override
   void initState() {
     super.initState();
@@ -128,6 +131,20 @@ class _BroadcastGameScreenState()
     super.dispose();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The visibility of the screen is not enough to know when to reopen the socket: with a back
+    // gesture, or when a sheet is closed, the screen is already visible when its route becomes
+    // current. Other dependencies may change while the screen is hidden: only react to the route.
+    final wasCurrentRoute = _isCurrentRoute;
+    _isCurrentRoute = ModalRoute.isCurrentOf(context) ?? true;
+    if (_isCurrentRoute && !wasCurrentRoute) {
+      // Not a time to invalidate a provider.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reopenSocketIfNeeded());
+    }
+  }
+
   /// Reopens the socket of the round if another screen took it, e.g. the game of another round
   /// opened from the results of a player.
   void _reopenSocketIfNeeded() {
@@ -153,6 +170,12 @@ class _BroadcastGameScreenState()
         .reopenSocketIfNeeded();
   }
 
+  void _onForegroundGained() {
+    // When the app is resumed by a notification, the screen it opens may already be on the root
+    // navigator, while this one is still reported visible.
+    if (mounted && !isNavigatorCovered(context)) _reopenSocketIfNeeded();
+  }
+
   @override
   Widget build(BuildContext context) {
     final title = (widget.title != null)
@@ -168,7 +191,8 @@ class _BroadcastGameScreenState()
     final smallBoard = _smallBoard ?? isSmallBoardByDefault(context);
 
     return FocusDetector(
-      onFocusGained: _reopenSocketIfNeeded,
+      onVisibilityGained: _reopenSocketIfNeeded,
+      onForegroundGained: _onForegroundGained,
       child: PlatformScaffold(
         extendBodyBehindAppBar: false,
         appBar: PlatformAppBar(

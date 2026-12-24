@@ -225,3 +225,35 @@ Finder findByTooltip(String message, {bool skipOffstage = true}) => find.byWidge
   description: 'tooltip "$message"',
   skipOffstage: skipOffstage,
 );
+
+/// Goes back with an Android predictive back gesture, held for [hold] before it is committed.
+Future<void> predictiveBack(
+  WidgetTester tester, {
+  Duration hold = const Duration(milliseconds: 300),
+}) async {
+  Future<void> send(String method, [double? progress]) =>
+      tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'flutter/backgesture',
+        const StandardMethodCodec().encodeMethodCall(
+          MethodCall(
+            method,
+            progress == null
+                ? null
+                : {
+                    'touchOffset': <double>[5.0, 300.0],
+                    'progress': progress,
+                    'swipeEdge': 0,
+                  },
+          ),
+        ),
+        (_) {},
+      );
+
+  await send('startBackGesture', 0.0);
+  await tester.pump();
+  await send('updateBackGestureProgress', 0.5);
+  await tester.pump();
+  await tester.pump(hold);
+  await send('commitBackGesture');
+  await tester.pump();
+}

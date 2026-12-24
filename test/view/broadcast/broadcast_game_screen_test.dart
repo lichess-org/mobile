@@ -786,6 +786,35 @@ void main() {
       expect(boardHasPiece(tester, Square.e3, Piece.whiteBishop), isTrue);
     });
 
+    testWidgets('is reopened when coming back with a predictive back gesture', (tester) async {
+      final socketPool = await pumpGameScreen(tester, getPgn: () => pgn);
+
+      Navigator.of(tester.element(find.byType(BroadcastGameScreen))).push(
+        BroadcastGameScreen.buildRoute(
+          tournamentId: _tournamentId,
+          roundId: otherRoundId,
+          gameId: _gameIdWithEmptyFideId,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        socketPool.currentClient.route,
+        BroadcastAnalysisController.broadcastSocketUri(otherRoundId),
+      );
+
+      await predictiveBack(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 3));
+
+      expect(find.byType(BroadcastGameScreen), findsOneWidget);
+      expect(
+        socketPool.currentClient.route,
+        BroadcastAnalysisController.broadcastSocketUri(_roundId),
+      );
+      expect(socketPool.currentClient.isConnected, isTrue);
+    });
+
     testWidgets('loads and evaluates the moves missed while it was closed', (tester) async {
       final factory = ListenableFakeWebSocketChannelFactory(createDefaultFakeWebSocketChannel);
       addTearDown(factory.dispose);
