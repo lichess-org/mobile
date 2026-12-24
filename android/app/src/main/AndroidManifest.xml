@@ -125,6 +125,13 @@
                 <data android:pathPattern="/editor" />
                 <data android:pathPattern="/editor/.*" />
 
+                <!--
+                  Analysis board: /analysis/<variant>, /analysis/<fen> (FEN ranks contain '/'),
+                  /analysis/<variant>/<fen> and /analysis/pgn/<pgn>. Bare /analysis is matched by
+                  the legacy 8-char game link pattern below.
+                -->
+                <data android:pathPattern="/analysis/.*" />
+
                 <!-- Game or challenge link: /game/<id>, optionally with a color POV. -->
                 <data android:pathPattern="/game/........" />
                 <data android:pathPattern="/game/......../black" />

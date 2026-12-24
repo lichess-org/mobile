@@ -398,6 +398,128 @@ void main() {
       expect(find.byType(AnalysisScreen), findsNothing);
     });
 
+    testWidgets('resolves /analysis/{fen} to the position, oriented to the side to move', (
+      WidgetTester tester,
+    ) async {
+      // Ranks are split by '/' and the spaces of the FEN are written as '_'.
+      final uri = Uri.parse(
+        'https://lichess.org/analysis/rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR_b_KQkq_-_0_1',
+      );
+      await triggerAppLink(tester, uri);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget(find.byType(AnalysisScreen)),
+        isA<AnalysisScreen>().having(
+          (s) => s.options,
+          'options',
+          isA<Pgn>()
+              .having((o) => o.variant, 'variant', Variant.standard)
+              .having((o) => o.orientation, 'orientation', Side.black)
+              .having(
+                (o) => o.pgn,
+                'pgn',
+                contains('[FEN "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"]'),
+              ),
+        ),
+      );
+    });
+
+    testWidgets('resolves /analysis?fen={fen}&color=white', (WidgetTester tester) async {
+      final uri = Uri.parse(
+        'https://lichess.org/analysis?fen=rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR_b_KQkq_-_0_1&color=white',
+      );
+      await triggerAppLink(tester, uri);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget(find.byType(AnalysisScreen)),
+        isA<AnalysisScreen>().having(
+          (s) => s.options,
+          'options',
+          isA<Pgn>()
+              .having((o) => o.orientation, 'orientation', Side.white)
+              .having((o) => o.pgn, 'pgn', contains('4P3')),
+        ),
+      );
+    });
+
+    testWidgets('resolves /analysis/{variant} to the initial position of the variant', (
+      WidgetTester tester,
+    ) async {
+      final uri = Uri.parse('https://lichess.org/analysis/crazyhouse?color=black');
+      await triggerAppLink(tester, uri);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget(find.byType(AnalysisScreen)),
+        isA<AnalysisScreen>().having(
+          (s) => s.options,
+          'options',
+          isA<Pgn>()
+              .having((o) => o.variant, 'variant', Variant.crazyhouse)
+              .having((o) => o.orientation, 'orientation', Side.black)
+              .having((o) => o.pgn, 'pgn', isNot(contains('[FEN '))),
+        ),
+      );
+    });
+
+    testWidgets('resolves /analysis/{variant}/{fen}', (WidgetTester tester) async {
+      final uri = Uri.parse(
+        'https://lichess.org/analysis/atomic/rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR_b_KQkq_-_0_1',
+      );
+      await triggerAppLink(tester, uri);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget(find.byType(AnalysisScreen)),
+        isA<AnalysisScreen>().having(
+          (s) => s.options,
+          'options',
+          isA<Pgn>()
+              .having((o) => o.variant, 'variant', Variant.atomic)
+              .having((o) => o.pgn, 'pgn', contains('4P3')),
+        ),
+      );
+    });
+
+    testWidgets('resolves /analysis/standard to the analysis board', (WidgetTester tester) async {
+      final uri = Uri.parse('https://lichess.org/analysis/standard?color=black');
+      await triggerAppLink(tester, uri);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget(find.byType(AnalysisScreen)),
+        isA<AnalysisScreen>().having(
+          (s) => s.options,
+          'options',
+          const AnalysisOptions.standalone(variant: Variant.standard, orientation: Side.black),
+        ),
+      );
+    });
+
+    testWidgets('resolves /analysis/pgn/{pgn} to the game', (WidgetTester tester) async {
+      // The spaces of the PGN are written as '_' or '+'.
+      final uri = Uri.parse('https://lichess.org/analysis/pgn/1.+e4_e5_2.+Nf3_Nc6?color=black');
+      await triggerAppLink(tester, uri);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget(find.byType(AnalysisScreen)),
+        isA<AnalysisScreen>().having(
+          (s) => s.options,
+          'options',
+          isA<Pgn>()
+              .having((o) => o.pgn, 'pgn', '1. e4 e5 2. Nf3 Nc6')
+              .having((o) => o.variant, 'variant', Variant.standard)
+              .having((o) => o.orientation, 'orientation', Side.black),
+        ),
+      );
+    });
+
+    testWidgets('does not resolve /analysis/{fen} with an invalid FEN', (
+      WidgetTester tester,
+    ) async {
+      final uri = Uri.parse('https://lichess.org/analysis/not/a/valid/fen');
+      await triggerAppLink(tester, uri);
+      await tester.pumpAndSettle();
+      expect(find.byType(AnalysisScreen), findsNothing);
+    });
+
     testWidgets('resolves bare /editor to BoardEditorScreen with default position', (
       WidgetTester tester,
     ) async {
