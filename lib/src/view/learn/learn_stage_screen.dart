@@ -20,6 +20,7 @@ import 'package:lichess_mobile/src/utils/screen.dart';
 import 'package:lichess_mobile/src/view/learn/learn_screen.dart';
 import 'package:lichess_mobile/src/view/settings/sound_toggle_button.dart';
 import 'package:lichess_mobile/src/widgets/board.dart';
+import 'package:lichess_mobile/src/widgets/buttons.dart';
 import 'package:lichess_mobile/src/widgets/glass_modal.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -40,7 +41,20 @@ class const LearnStageScreen({required final LearnStage stage, super.key}) exten
         appBar: PlatformAppBar(
           compactButtons: true,
           title: Text('${context.l10n.learnStageX('$stageNumber')}: ${stage.title(context.l10n)}'),
-          actionsBuilder: (context, ref) => [soundToggleButton(ref)],
+          actionsBuilder: (context, ref) {
+            final isSoundMuted = ref.watch(
+              learnStageControllerProvider(stage).select((state) => state.isSoundMuted),
+            );
+            return [
+              SemanticIconButton(
+                // TODO: i18n
+                semanticsLabel: 'Toggle sound',
+                onPressed: () =>
+                    ref.read(learnStageControllerProvider(stage).notifier).toggleSoundMuted(),
+                icon: Icon(isSoundMuted ? Icons.volume_off : Icons.volume_up),
+              ),
+            ];
+          },
         ),
         // The controller reads the saved progress to pick the level to start with.
         body: switch (ref.watch(learnProgressProvider)) {
