@@ -104,8 +104,8 @@ mixin EngineEvaluationMixin<T extends EvaluationMixinState<T>> on AnyNotifier<As
 
   EngineEvaluationPrefState get evaluationPrefs => ref.read(engineEvaluationPreferencesProvider);
 
-  /// No cloud evals while an external engine is in use: the user chose that engine's analysis.
-  bool get _usesExternalEngine => _evaluator.usesExternalEngine;
+  /// No cloud evals while an external or OEX engine is in use: the user chose that engine's analysis.
+  bool get _usesExternalEngine => _evaluator.usesExternalEngine || _evaluator.usesOexEngine;
 
   EngineBudget get budget => ref.read(engineBudgetProvider);
 

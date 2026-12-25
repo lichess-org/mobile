@@ -7,6 +7,7 @@ import 'package:lichess_mobile/src/model/engine/engine_spec.dart';
 import 'package:lichess_mobile/src/model/engine/engine_utils.dart';
 import 'package:lichess_mobile/src/model/engine/evaluation_preferences.dart';
 import 'package:lichess_mobile/src/model/engine/external_engine_repository.dart';
+import 'package:lichess_mobile/src/model/engine/oex_engine_repository.dart';
 import 'package:lichess_mobile/src/model/engine/position_evaluator.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/widgets/bottom_bar.dart';
@@ -30,6 +31,7 @@ class const EngineButton({
       engineEvaluationProvider(filters),
     );
     final chosenExternalEngine = ref.watch(chosenExternalEngineProvider(filters.context));
+    final chosenOexEngine = ref.watch(chosenOexEngineProvider(filters.context));
     final eval = pickBestClientEval(localEval: localEval, savedEval: savedEval);
 
     final colorScheme = ColorScheme.of(context);
@@ -53,6 +55,8 @@ class const EngineButton({
         ? null
         : engineSpec is ExternalEngineSpec
         ? 'EXT'
+        : engineSpec is OexEngineSpec
+        ? 'OEX'
         : eval is CloudEval
         ? 'CLOUD'
         : null;
@@ -114,6 +118,7 @@ class const EngineButton({
     final engineLabel =
         engineShortLabel(engine?.value, spec: engineSpec) ??
         chosenExternalEngine?.shortName ??
+        chosenOexEngine?.shortName ??
         prefs.enginePref.shortLabel;
     final engineLabelStyle = TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: textColor);
 
@@ -370,11 +375,19 @@ class const _EnginePopup({
       null => ref.watch(chosenExternalEngineProvider(filters.context)),
       _ => null,
     };
-    final displayName = externalEngine?.name ?? engineDisplayName(engine?.value, spec: engineSpec);
+    final oexEngine = switch (engineSpec) {
+      OexEngineSpec(:final engine) => engine,
+      null => ref.watch(chosenOexEngineProvider(filters.context)),
+      _ => null,
+    };
+    final displayName =
+        externalEngine?.name ??
+        (engineSpec == null ? oexEngine?.name : null) ??
+        engineDisplayName(engine?.value, spec: engineSpec);
 
     return ListTile(
       contentPadding: const EdgeInsets.only(left: 16.0),
-      leading: externalEngine != null
+      leading: externalEngine != null || oexEngine != null
           ? const Icon(Icons.computer, size: 44)
           : Image.asset('assets/images/stockfish/icon.webp', width: 44, height: 44),
       title: Text(displayName),

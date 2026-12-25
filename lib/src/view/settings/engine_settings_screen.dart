@@ -6,6 +6,8 @@ import 'package:lichess_mobile/src/model/engine/engine_utils.dart';
 import 'package:lichess_mobile/src/model/engine/evaluation_preferences.dart';
 import 'package:lichess_mobile/src/model/engine/external_engine.dart';
 import 'package:lichess_mobile/src/model/engine/external_engine_repository.dart';
+import 'package:lichess_mobile/src/model/engine/oex_engine.dart';
+import 'package:lichess_mobile/src/model/engine/oex_engine_repository.dart';
 import 'package:lichess_mobile/src/service/weights_service.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
@@ -84,6 +86,9 @@ class _EngineSettingsScreenState() extends ConsumerState<EngineSettingsScreen> {
     final externalEngine = engines.firstWhereOrNull(
       (engine) => engine.id == prefs.externalEngineId,
     );
+    final oexEngines = ref.watch(oexEnginesProvider).value ?? const IListConst<OexEngine>([]);
+    final oexEngine = oexEngines.firstWhereOrNull((engine) => engine.id == prefs.oexEngineId);
+    final hasCustomEngine = externalEngine != null || oexEngine != null;
 
     return PlatformScaffold(
       appBar: PlatformAppBar(title: Text(context.l10n.mobileChessEngine)),
@@ -100,25 +105,39 @@ class _EngineSettingsScreenState() extends ConsumerState<EngineSettingsScreen> {
                   settingsLabel: Text(context.l10n.mobileChessEngine),
                   // The check tells apart the net that is on disk from the one still to download:
                   // it only means something for the latest engine, the light one ships with the app.
-                  settingsValue: switch (externalEngine) {
-                    final engine? => engine.name,
-                    null when prefs.enginePref == .sfLatest && _hasVerifiedNNUEFile == true =>
+                  settingsValue: switch ((externalEngine, oexEngine)) {
+                    (final engine?, _) => engine.name,
+                    (_, final engine?) => engine.name,
+                    (null, null)
+                        when prefs.enginePref == .sfLatest && _hasVerifiedNNUEFile == true =>
                       '${prefs.enginePref.label} \u2713',
-                    null => prefs.enginePref.label,
+                    (null, null) => prefs.enginePref.label,
                   },
                   onTap: () {
-                    showChoicePicker<({ChessEnginePref local, ExternalEngine? external})>(
+                    showChoicePicker<
+                      ({ChessEnginePref local, ExternalEngine? external, OexEngine? oex})
+                    >(
                       context,
                       choices: [
-                        for (final local in ChessEnginePref.values) (local: local, external: null),
-                        for (final engine in engines) (local: prefs.enginePref, external: engine),
+                        for (final local in ChessEnginePref.values)
+                          (local: local, external: null, oex: null),
+                        for (final engine in oexEngines)
+                          (local: prefs.enginePref, external: null, oex: engine),
+                        for (final engine in engines)
+                          (local: prefs.enginePref, external: engine, oex: null),
                       ],
-                      selectedItem: (local: prefs.enginePref, external: externalEngine),
-                      labelBuilder: (choice) => Text(choice.external?.name ?? choice.local.label),
+                      selectedItem: (
+                        local: prefs.enginePref,
+                        external: externalEngine,
+                        oex: oexEngine,
+                      ),
+                      labelBuilder: (choice) =>
+                          Text(choice.external?.name ?? choice.oex?.name ?? choice.local.label),
                       onSelectedItemChanged: (choice) async {
                         final notifier = ref.read(engineEvaluationPreferencesProvider.notifier);
                         await notifier.setExternalEngine(choice.external?.id);
-                        if (choice.external != null) return;
+                        await notifier.setOexEngine(choice.oex?.id);
+                        if (choice.external != null || choice.oex != null) return;
                         await notifier.setEvaluationFunction(choice.local);
                         if (choice.local == .sfLatest && _hasVerifiedNNUEFile == false) {
                           _startDownload();
@@ -127,7 +146,7 @@ class _EngineSettingsScreenState() extends ConsumerState<EngineSettingsScreen> {
                     );
                   },
                 ),
-                if (externalEngine == null &&
+                if (!hasCustomEngine &&
                     prefs.enginePref == ChessEnginePref.sfLatest &&
                     _hasVerifiedNNUEFile == false)
                   LoadingButtonBuilder(
@@ -163,9 +182,7 @@ class _EngineSettingsScreenState() extends ConsumerState<EngineSettingsScreen> {
                       );
                     },
                   ),
-                if (externalEngine == null &&
-                    _hasVerifiedNNUEFile == false &&
-                    _hasUnusableNNUEFiles)
+                if (!hasCustomEngine && _hasVerifiedNNUEFile == false && _hasUnusableNNUEFiles)
                   ListTile(
                     trailing: const Icon(Icons.delete),
                     title: const Text('Delete unusable NNUE files'),
