@@ -179,11 +179,13 @@
   <string name="drawByMutualAgreement">Tablas de mutuo acuerdo</string>
   <string name="fiftyMovesWithoutProgress">Cincuenta movimientos sin ningún progreso</string>
   <string name="currentGames">Partidas en juego</string>
+  <string name="joined">Se unió</string>
   <string name="joinedX">Se unió %s</string>
   <plurals name="nbGames">
     <item quantity="one">%s Partida</item>
     <item quantity="other">%s Partidas</item>
   </plurals>
+  <string name="xGamesXRated">%1$s (%2$s por puntos)</string>
   <plurals name="ratingXOverYGames">
     <item quantity="one">Puntuación de %1$s en %2$s partida</item>
     <item quantity="other">Puntuación de %1$s en %2$s partidas</item>
@@ -281,6 +283,7 @@
     <item quantity="other">%s ejercicios</item>
   </plurals>
   <string name="gamesPlayed">Partidas jugadas</string>
+  <string name="timeSpentPlaying">Tiempo dedicado a jugar</string>
   <plurals name="nbGamesWithYou">
     <item quantity="one">%s partida contigo</item>
     <item quantity="other">%s partidas contigo</item>
@@ -493,7 +496,6 @@ Amigos jugando: %2$s</string>
   <string name="duration">Duración</string>
   <string name="winner">Ganador</string>
   <string name="standings">Clasificaciones</string>
-  <string name="createANewTournament">Crear un nuevo torneo</string>
   <string name="tournamentCalendar">Calendario de torneos</string>
   <string name="conditionOfEntry">Requisito de entrada:</string>
   <string name="advancedSettings">Configuración avanzada</string>
@@ -685,8 +687,6 @@ Amigos jugando: %2$s</string>
   <string name="onlyFriends">Sólo amigos</string>
   <string name="menu">Menú</string>
   <string name="castling">Enroque</string>
-  <string name="whiteCastlingKingside">Blancas O-O</string>
-  <string name="blackCastlingKingside">Negras O-O</string>
   <plurals name="nbForumPosts">
     <item quantity="one">%s aporte en el foro</item>
     <item quantity="other">%s aportes en el foro</item>
@@ -715,7 +715,7 @@ Amigos jugando: %2$s</string>
   <string name="hostColorX">Color del anfitrión: %s</string>
   <string name="yourPendingSimuls">Tus simultáneas pendientes</string>
   <string name="createdSimuls">Simultáneas nuevas</string>
-  <string name="hostANewSimul">Crear una nueva simultánea</string>
+  <string name="newSimul">Nueva simultánea</string>
   <string name="signUpToHostOrJoinASimul">Regístrate para crear una simultánea o unirte a ella</string>
   <string name="noSimulFound">Simultánea no encontrada</string>
   <string name="noSimulExplanation">Esta exhibición simultánea no existe.</string>
@@ -831,6 +831,7 @@ Amigos jugando: %2$s</string>
   <string name="quickPairing">Emparejamiento rápido</string>
   <string name="lobby">Sala de espera</string>
   <string name="anonymous">Anónimo</string>
+  <string name="yourScoreLabel">Tu puntuación</string>
   <string name="yourScore">Tu puntuación: %s</string>
   <string name="language">Idioma</string>
   <string name="allLanguages">Cualquier idioma</string>

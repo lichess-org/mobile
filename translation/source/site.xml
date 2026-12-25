@@ -179,11 +179,13 @@
   <string name="drawByMutualAgreement">Draw by agreement</string>
   <string name="fiftyMovesWithoutProgress">Fifty moves without progress</string>
   <string name="currentGames">Current games</string>
+  <string name="joined">Joined</string>
   <string name="joinedX">Joined %s</string>
   <plurals name="nbGames">
     <item quantity="one">%s game</item>
     <item quantity="other">%s games</item>
   </plurals>
+  <string name="xGamesXRated">%1$s (%2$s rated)</string>
   <plurals name="ratingXOverYGames">
     <item quantity="one">%1$s rating over %2$s game</item>
     <item quantity="other">%1$s rating over %2$s games</item>
@@ -281,6 +283,7 @@
     <item quantity="other">%s puzzles</item>
   </plurals>
   <string name="gamesPlayed">Games played</string>
+  <string name="timeSpentPlaying">Time spent playing</string>
   <plurals name="nbGamesWithYou">
     <item quantity="one">%s game with you</item>
     <item quantity="other">%s games with you</item>
@@ -493,7 +496,6 @@ Friends playing: %2$s</string>
   <string name="duration">Duration</string>
   <string name="winner">Winner</string>
   <string name="standings">Standings</string>
-  <string name="createANewTournament">Create a new tournament</string>
   <string name="tournamentCalendar">Tournament calendar</string>
   <string name="conditionOfEntry">Entry requirements:</string>
   <string name="advancedSettings">Advanced settings</string>
@@ -685,8 +687,6 @@ Friends playing: %2$s</string>
   <string name="onlyFriends">Only friends</string>
   <string name="menu">Menu</string>
   <string name="castling">Castling rights</string>
-  <string name="whiteCastlingKingside">White O-O</string>
-  <string name="blackCastlingKingside">Black O-O</string>
   <plurals name="nbForumPosts">
     <item quantity="one">%s forum post</item>
     <item quantity="other">%s forum posts</item>
@@ -715,7 +715,7 @@ Friends playing: %2$s</string>
   <string name="hostColorX">Host colour: %s</string>
   <string name="yourPendingSimuls">Your pending simuls</string>
   <string name="createdSimuls">Newly created simuls</string>
-  <string name="hostANewSimul">Host a new simul</string>
+  <string name="newSimul">New simul</string>
   <string name="signUpToHostOrJoinASimul">Register to join or host a simul</string>
   <string name="noSimulFound">Simul not found</string>
   <string name="noSimulExplanation">This simultaneous exhibition does not exist.</string>
@@ -831,6 +831,7 @@ Friends playing: %2$s</string>
   <string name="quickPairing">Quick pairing</string>
   <string name="lobby">Lobby</string>
   <string name="anonymous">Anonymous</string>
+  <string name="yourScoreLabel">Your score</string>
   <string name="yourScore">Your score: %s</string>
   <string name="language">Language</string>
   <string name="allLanguages">All languages</string>
