@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:chessground/chessground.dart';
 // ignore: deprecated_member_use
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoUiCompatibilityBridge;
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -136,13 +138,37 @@ class _AppState() extends ConsumerState<Application> {
         if (prev == null ||
             prev.boardTheme != state.boardTheme ||
             prev.pieceSet != state.pieceSet) {
+          final scheme = state.boardTheme.colors;
+          final background = scheme.background;
           try {
             await Future.wait([
               HomeWidget.saveWidgetData<String>('boardTheme', state.boardTheme.name),
               HomeWidget.saveWidgetData<String>('pieceSet', state.pieceSet.name),
+              // Resolved theme values for the Android widget
+              if (Platform.isAndroid) ...[
+                HomeWidget.saveWidgetData<int>('lightSquare', scheme.lightSquare.toARGB32()),
+                HomeWidget.saveWidgetData<int>('darkSquare', scheme.darkSquare.toARGB32()),
+                HomeWidget.saveWidgetData<int>('lastMove', scheme.lastMove.solidColor?.toARGB32()),
+                HomeWidget.saveWidgetData<String>(
+                  'boardImage',
+                  background is ImageChessboardBackground ? background.image.keyName : null,
+                ),
+                HomeWidget.saveWidgetData<String>(
+                  'pieceAssets',
+                  jsonEncode({
+                    for (final entry in state.pieceSet.assets.entries)
+                      entry.key.name: entry.value.keyName,
+                  }),
+                ),
+              ],
             ]);
             if (Platform.isIOS) {
               await HomeWidget.updateWidget(iOSName: 'DailyPuzzleLargeWidget');
+            }
+            if (Platform.isAndroid) {
+              await HomeWidget.updateWidget(
+                qualifiedAndroidName: 'org.lichess.mobileV2.widgets.DailyPuzzleWidgetProvider',
+              );
             }
           } catch (e, st) {
             _logger.warning('Could not update home widgets after a board change', e, st);
