@@ -121,7 +121,7 @@ class LearnStageController(final LearnStage _stage) extends Notifier<LearnStageS
       levelIndex: index,
       level: LearnLevelState.initial(_stage.levels[index]),
       starting: false,
-      stageCompleted:false
+      stageCompleted: false,
     );
     _startLevel();
   }
