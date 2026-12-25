@@ -35,6 +35,7 @@ String _engineNameFor(EngineSpec spec) => switch (spec) {
   StockfishSpec(flavor: StockfishFlavor.variant) => 'Fairy-Stockfish',
   Lc0Spec() => 'Lc0 v0.32.1',
   ExternalEngineSpec(:final engine) => engine.name,
+  OexEngineSpec(:final engine) => engine.name,
 };
 
 /// Minimum depth for an eval to be accepted by the evaluation service.

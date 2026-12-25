@@ -65,10 +65,7 @@ void main() {
       channel,
       (call) async {
         expect(call.method, 'resolveExecutable');
-        expect(call.arguments, {
-          'packageName': 'com.example.sf',
-          'fileName': 'libstockfish.so',
-        });
+        expect(call.arguments, {'packageName': 'com.example.sf', 'fileName': 'libstockfish.so'});
         return {
           'executablePath': '/data/app/com.example.sf/lib/arm64/libstockfish.so',
           'workingDirectory': '/data/user/0/org.lichess.mobileV2/files/oex/work/sf',

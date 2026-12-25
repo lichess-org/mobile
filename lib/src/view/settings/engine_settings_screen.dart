@@ -131,9 +131,8 @@ class _EngineSettingsScreenState() extends ConsumerState<EngineSettingsScreen> {
                         external: externalEngine,
                         oex: oexEngine,
                       ),
-                      labelBuilder: (choice) => Text(
-                        choice.external?.name ?? choice.oex?.name ?? choice.local.label,
-                      ),
+                      labelBuilder: (choice) =>
+                          Text(choice.external?.name ?? choice.oex?.name ?? choice.local.label),
                       onSelectedItemChanged: (choice) async {
                         final notifier = ref.read(engineEvaluationPreferencesProvider.notifier);
                         await notifier.setExternalEngine(choice.external?.id);
@@ -183,9 +182,7 @@ class _EngineSettingsScreenState() extends ConsumerState<EngineSettingsScreen> {
                       );
                     },
                   ),
-                if (!hasCustomEngine &&
-                    _hasVerifiedNNUEFile == false &&
-                    _hasUnusableNNUEFiles)
+                if (!hasCustomEngine && _hasVerifiedNNUEFile == false && _hasUnusableNNUEFiles)
                   ListTile(
                     trailing: const Icon(Icons.delete),
                     title: const Text('Delete unusable NNUE files'),

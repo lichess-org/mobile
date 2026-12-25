@@ -837,11 +837,7 @@ class PositionEvaluator(
 /// make every later latestNoNNUE request look like a change of engine. The same goes for an
 /// external engine that fell back to this device. The variant is not part of this: it is a
 /// per-search option now, so two variants share one Fairy-Stockfish engine.
-typedef _EngineChoice = ({
-  StockfishFlavor flavor,
-  String? externalEngineId,
-  String? oexEngineId,
-});
+typedef _EngineChoice = ({StockfishFlavor flavor, String? externalEngineId, String? oexEngineId});
 
 /// A record type holding the current engine evaluation state.
 typedef EngineEvaluationState = ({

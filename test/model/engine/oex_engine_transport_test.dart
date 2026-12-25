@@ -10,10 +10,7 @@ import 'package:lichess_mobile/src/model/engine/oex_engine.dart';
 import 'package:lichess_mobile/src/model/engine/oex_engine_repository.dart';
 import 'package:lichess_mobile/src/model/engine/oex_engine_transport.dart';
 
-class _FakeIOSink implements IOSink {
-  _FakeIOSink(this.onCommand);
-
-  final void Function(String line) onCommand;
+class _FakeIOSink(final void Function(String line) onCommand) implements IOSink {
   final List<String> commands = [];
   final _done = Completer<void>();
 
@@ -42,8 +39,8 @@ class _FakeIOSink implements IOSink {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakeProcess implements Process {
-  _FakeProcess() {
+class _FakeProcess() implements Process {
+  this {
     _stdin = _FakeIOSink(_handleCommand);
   }
 

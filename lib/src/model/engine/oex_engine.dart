@@ -22,16 +22,6 @@ class const OexEngine({
   /// Provider app version code.
   final int versionCode = 0,
 }) {
-  factory OexEngine.fromMap(Map<Object?, Object?> map) {
-    return OexEngine(
-      id: map['id']! as String,
-      name: map['name']! as String,
-      packageName: map['packageName']! as String,
-      fileName: map['fileName']! as String,
-      versionCode: (map['versionCode'] as num?)?.toInt() ?? 0,
-    );
-  }
-
   String get shortName {
     if (name.characters.length <= _maxShortNameLength) return name;
     final start = name.characters.take(_maxShortNameLength - 1).toString().trimRight();
@@ -55,19 +45,23 @@ class const OexEngine({
   String toString() => 'OexEngine($id, name: $name)';
 }
 
+/// Builds an [OexEngine] from a platform channel map.
+OexEngine oexEngineFromMap(Map<Object?, Object?> map) {
+  return OexEngine(
+    id: map['id']! as String,
+    name: map['name']! as String,
+    packageName: map['packageName']! as String,
+    fileName: map['fileName']! as String,
+    versionCode: (map['versionCode'] as num?)?.toInt() ?? 0,
+  );
+}
+
 /// Filesystem paths resolved by Android native code for launching an [OexEngine].
 @immutable
 class const ResolvedOexExecutable({
   required final String executablePath,
   required final String workingDirectory,
 }) {
-  factory ResolvedOexExecutable.fromMap(Map<Object?, Object?> map) {
-    return ResolvedOexExecutable(
-      executablePath: map['executablePath']! as String,
-      workingDirectory: map['workingDirectory']! as String,
-    );
-  }
-
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -77,4 +71,12 @@ class const ResolvedOexExecutable({
 
   @override
   int get hashCode => Object.hash(executablePath, workingDirectory);
+}
+
+/// Builds a [ResolvedOexExecutable] from a platform channel map.
+ResolvedOexExecutable resolvedOexExecutableFromMap(Map<Object?, Object?> map) {
+  return ResolvedOexExecutable(
+    executablePath: map['executablePath']! as String,
+    workingDirectory: map['workingDirectory']! as String,
+  );
 }

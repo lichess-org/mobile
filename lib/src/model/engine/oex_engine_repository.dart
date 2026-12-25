@@ -51,15 +51,12 @@ final chosenOexEngineProvider = Provider.autoDispose.family<OexEngine?, Evaluati
 OexEngine? findOexEngine(Iterable<OexEngine> engines, String id) =>
     engines.firstWhereOrNull((engine) => engine.id == id);
 
-class OexEngineRepository {
-  OexEngineRepository({
-    MethodChannel channel = const MethodChannel(kOexEnginesChannelName),
-    bool? isSupported,
-  }) : _channel = channel,
-       _isSupported = isSupported ?? (!kIsWeb && Platform.isAndroid);
-
-  final MethodChannel _channel;
-  final bool _isSupported;
+class OexEngineRepository({
+  MethodChannel channel = const MethodChannel(kOexEnginesChannelName),
+  bool? isSupported,
+}) {
+  final MethodChannel _channel = channel;
+  final bool _isSupported = isSupported ?? (!kIsWeb && Platform.isAndroid);
 
   Future<IList<OexEngine>> getOexEngines() async {
     if (!_isSupported) return const IListConst([]);
@@ -70,7 +67,7 @@ class OexEngineRepository {
       for (final item in rawList) {
         if (item is Map<Object?, Object?>) {
           try {
-            engines.add(OexEngine.fromMap(item));
+            engines.add(oexEngineFromMap(item));
           } catch (e, st) {
             _logger.warning('Skipping malformed OEX engine entry: $item', e, st);
           }
@@ -93,7 +90,7 @@ class OexEngineRepository {
         'fileName': engine.fileName,
       });
       if (raw == null) return null;
-      return ResolvedOexExecutable.fromMap(raw);
+      return resolvedOexExecutableFromMap(raw);
     } on MissingPluginException {
       return null;
     } on PlatformException catch (e, st) {

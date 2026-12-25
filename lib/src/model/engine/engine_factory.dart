@@ -208,10 +208,7 @@ Future<EngineTransport> _connectTransport(EngineSpec spec, Ref ref) => switch (s
     external,
     ref.read(defaultClientProvider),
   ),
-  final OexEngineSpec oex => OexEngineTransport.connect(
-    oex,
-    ref.read(oexEngineRepositoryProvider),
-  ),
+  final OexEngineSpec oex => OexEngineTransport.connect(oex, ref.read(oexEngineRepositoryProvider)),
 };
 
 /// The app's [EngineFactory].

@@ -19,12 +19,11 @@ const _kQuitTimeout = Duration(seconds: 3);
 const _kKillTimeout = Duration(seconds: 1);
 
 /// Seam for spawning OS processes, replaceable in unit tests.
-typedef ProcessStarter =
-    Future<Process> Function(
-      String executable,
-      List<String> arguments, {
-      String? workingDirectory,
-    });
+typedef ProcessStarter = Future<Process> Function(
+  String executable,
+  List<String> arguments, {
+  String? workingDirectory,
+});
 
 /// An [EngineTransport] over a standalone Android OEX engine binary spawned via `dart:io`.
 class OexEngineTransport._(
@@ -157,10 +156,9 @@ class OexEngineTransport._(
       rethrow;
     }
 
-    transport = OexEngineTransport._(spec, process, buffered)
+    return transport = OexEngineTransport._(spec, process, buffered)
       .._stdoutSubscription = stdoutSub
       .._stderrSubscription = stderrSub;
-    return transport;
   }
 
   final _controller = StreamController<String>.broadcast();
@@ -230,7 +228,9 @@ class OexEngineTransport._(
       try {
         await _process.exitCode.timeout(_kQuitTimeout);
       } on TimeoutException {
-        _logger.warning('OEX engine "${spec.engine.name}" did not exit after quit; sending SIGTERM');
+        _logger.warning(
+          'OEX engine "${spec.engine.name}" did not exit after quit; sending SIGTERM',
+        );
         _process.kill(ProcessSignal.sigterm);
         try {
           await _process.exitCode.timeout(_kKillTimeout);
