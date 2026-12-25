@@ -31,7 +31,13 @@ final offlineComputerGameStorageProvider = Provider<OfflineComputerGameStorage>(
   return OfflineComputerGameStorage(ref);
 }, name: 'OfflineComputerGameStorageProvider');
 
-const kOfflineComputerGameFileName = 'offline_computer_game.json';
+const kOfflineComputerGameFileName = 'offline_computer_games.json';
+const kLegacyOfflineComputerGameFileName = 'offline_computer_game.json';
+const int maxSavedGames = 10;
+
+final offlineComputerRecentGamesProvider = FutureProvider<List<SavedOfflineComputerGame>>((ref) {
+  return ref.watch(offlineComputerGameStorageProvider).fetchGames();
+});
 
 class const OfflineComputerGameStorage(final Ref ref) {
   Future<File> _getFile() async {
@@ -39,36 +45,108 @@ class const OfflineComputerGameStorage(final Ref ref) {
     return File('${dir.path}/$kOfflineComputerGameFileName');
   }
 
-  /// Loads an offline computer game from storage. Returns null if there's no saved game or if an error occurs.
-  Future<SavedOfflineComputerGame?> fetchGame() async {
+  /// Loads the offline computer games from storage.
+  /// Returns an empty list if there are no saved games or if an error occurs.
+  Future<List<SavedOfflineComputerGame>> fetchGames() async {
     try {
       final file = await _getFile();
+
       if (!await file.exists()) {
-        return null;
+        return await _migrateLegacyFile();
       }
 
       final contents = await file.readAsString();
       final json = jsonDecode(contents);
 
-      if (json is! Map<String, dynamic>) {
-        throw const FormatException('Cannot fetch game: expected an object');
+      if (json is! List) {
+        throw const FormatException('Cannot fetch games: expected a list');
       }
 
-      return SavedOfflineComputerGame.fromJson(json);
+      return json.map((e) => SavedOfflineComputerGame.fromJson(e as Map<String, dynamic>)).toList();
     } catch (e, st) {
-      _logger.warning('Failed to fetch game:', e, st);
-      return null;
+      _logger.warning('Failed to fetch games:', e, st);
+      return [];
     }
   }
 
-  /// Persist the offline computer game to storage. Use [fetchGame] to retrieve it later.
+  /// Persist the offline computer game to storage. Use [fetchGames] to retrieve it later.
   Future<void> save(SavedOfflineComputerGame savedGame) async {
     try {
       final file = await _getFile();
       _logger.info('Saving game to ${file.path}');
-      await file.writeAsString(jsonEncode(savedGame.toJson()));
+
+      final List<SavedOfflineComputerGame> games;
+
+      if (await file.exists()) {
+        final contents = await file.readAsString();
+        final json = jsonDecode(contents);
+
+        if (json is! List) {
+          throw const FormatException('Cannot save games: expected a list');
+        }
+
+        games = json
+            .map((e) => SavedOfflineComputerGame.fromJson(e as Map<String, dynamic>))
+            .toList();
+      } else {
+        games = [];
+      }
+
+      final existingIndex = games.indexWhere((game) => game.game.id == savedGame.game.id);
+
+      if (existingIndex != -1) {
+        games[existingIndex] = savedGame;
+      } else {
+        games.add(savedGame);
+      }
+
+      if (games.length > maxSavedGames) {
+        games.removeRange(0, games.length - maxSavedGames);
+      }
+
+      await file.writeAsString(jsonEncode(games.map((e) => e.toJson()).toList()));
     } catch (e, st) {
       _logger.warning('Failed to save game:', e, st);
+    }
+  }
+
+  /// Migrates the legacy single-game JSON file to the new list format.
+  Future<List<SavedOfflineComputerGame>> _migrateLegacyFile() async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final legacyFile = File('${dir.path}/$kLegacyOfflineComputerGameFileName');
+
+      if (!await legacyFile.exists()) {
+        return [];
+      }
+
+      final contents = await legacyFile.readAsString();
+      final json = jsonDecode(contents);
+
+      if (json is! Map<String, dynamic>) {
+        throw const FormatException('Cannot migrate game: expected an object');
+      }
+
+      final savedGame = SavedOfflineComputerGame.fromJson(json);
+      final games = [savedGame];
+
+      // Persist using the new format.
+      final newFile = await _getFile();
+      await newFile.writeAsString(jsonEncode(games.map((e) => e.toJson()).toList()));
+
+      // Remove the legacy file after successful migration.
+      try {
+        await legacyFile.delete();
+      } catch (e, st) {
+        _logger.warning('Failed to delete legacy offline computer game file:', e, st);
+      }
+
+      _logger.info('Successfully migrated legacy offline computer game.');
+
+      return games;
+    } catch (e, st) {
+      _logger.warning('Failed to migrate legacy offline computer game:', e, st);
+      return [];
     }
   }
 }

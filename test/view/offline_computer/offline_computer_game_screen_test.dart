@@ -81,7 +81,7 @@ void main() {
 
     testWidgets('New game dialog is shown on startup with all options', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       final app = await makeTestProviderScopeApp(
         tester,
@@ -580,7 +580,7 @@ void main() {
 
     testWidgets('Can start game with a different Stockfish level', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       final app = await makeTestProviderScopeApp(
         tester,
@@ -617,7 +617,7 @@ void main() {
       tester,
     ) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
       final weights = FakeMaiaWeightsService();
 
       final app = await makeTestProviderScopeApp(
@@ -655,7 +655,7 @@ void main() {
 
     testWidgets('Casual switch is shown in new game dialog', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       final app = await makeTestProviderScopeApp(
         tester,
@@ -679,7 +679,7 @@ void main() {
 
     testWidgets('Takeback and hint buttons are disabled in non-casual mode', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       final app = await makeTestProviderScopeApp(
         tester,
@@ -736,42 +736,44 @@ void main() {
       final gameStorage = MockOfflineComputerGameStorage();
 
       // Return a saved game with moves already played (e4, e5)
-      when(() => gameStorage.fetchGame()).thenAnswer(
-        (_) async => SavedOfflineComputerGame(
-          game: OfflineComputerGame(
-            id: const StringId('test-game-id'),
-            steps: [
-              const GameStep(position: Chess.initial),
-              GameStep(
-                position: Position.setupPosition(
-                  Rule.chess,
-                  Setup.parseFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'),
+      when(() => gameStorage.fetchGames()).thenAnswer(
+        (_) async => [
+          SavedOfflineComputerGame(
+            game: OfflineComputerGame(
+              id: const StringId('test-game-id'),
+              steps: [
+                const GameStep(position: Chess.initial),
+                GameStep(
+                  position: Position.setupPosition(
+                    Rule.chess,
+                    Setup.parseFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'),
+                  ),
+                  sanMove: SanMove('e4', Move.parse('e2e4')!),
                 ),
-                sanMove: SanMove('e4', Move.parse('e2e4')!),
-              ),
-              GameStep(
-                position: Position.setupPosition(
-                  Rule.chess,
-                  Setup.parseFen('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'),
+                GameStep(
+                  position: Position.setupPosition(
+                    Rule.chess,
+                    Setup.parseFen('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'),
+                  ),
+                  sanMove: SanMove('e5', Move.parse('e7e5')!),
                 ),
-                sanMove: SanMove('e5', Move.parse('e7e5')!),
+              ].lock,
+              meta: GameMeta(
+                createdAt: DateTime.now(),
+                rated: false,
+                variant: Variant.standard,
+                speed: Speed.classical,
+                perf: Perf.classical,
               ),
-            ].lock,
-            meta: GameMeta(
-              createdAt: DateTime.now(),
-              rated: false,
-              variant: Variant.standard,
-              speed: Speed.classical,
-              perf: Perf.classical,
+              initialFen: kInitialFEN,
+              status: GameStatus.started,
+              playerSide: Side.white,
+              opponentSpec: const StockfishOpponentSpec(StockfishLevel.level1),
+              humanPlayer: const Player(onGame: true),
+              enginePlayer: enginePlayerFor(const StockfishOpponentSpec(StockfishLevel.level1)),
             ),
-            initialFen: kInitialFEN,
-            status: GameStatus.started,
-            playerSide: Side.white,
-            opponentSpec: const StockfishOpponentSpec(StockfishLevel.level1),
-            humanPlayer: const Player(onGame: true),
-            enginePlayer: enginePlayerFor(const StockfishOpponentSpec(StockfishLevel.level1)),
           ),
-        ),
+        ],
       );
       when(() => gameStorage.save(any())).thenAnswer((_) async {});
 
@@ -801,7 +803,7 @@ void main() {
       // Wait for saved game to be loaded
       await tester.pumpAndSettle();
 
-      verify(() => gameStorage.fetchGame()).called(1);
+      verify(() => gameStorage.fetchGames()).called(1);
 
       // Should not show new game dialog if we loaded a saved game
       expect(find.text('Game setup'), findsNothing);
@@ -840,42 +842,44 @@ void main() {
 
       // Saved game after 1.e4 e5 — it's white's turn (the player's), so the
       // engine does not move and the last move stays e7e5.
-      when(() => gameStorage.fetchGame()).thenAnswer(
-        (_) async => SavedOfflineComputerGame(
-          game: OfflineComputerGame(
-            id: const StringId('test-game-id'),
-            steps: [
-              const GameStep(position: Chess.initial),
-              GameStep(
-                position: Position.setupPosition(
-                  Rule.chess,
-                  Setup.parseFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'),
+      when(() => gameStorage.fetchGames()).thenAnswer(
+        (_) async => [
+          SavedOfflineComputerGame(
+            game: OfflineComputerGame(
+              id: const StringId('test-game-id'),
+              steps: [
+                const GameStep(position: Chess.initial),
+                GameStep(
+                  position: Position.setupPosition(
+                    Rule.chess,
+                    Setup.parseFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'),
+                  ),
+                  sanMove: SanMove('e4', Move.parse('e2e4')!),
                 ),
-                sanMove: SanMove('e4', Move.parse('e2e4')!),
-              ),
-              GameStep(
-                position: Position.setupPosition(
-                  Rule.chess,
-                  Setup.parseFen('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'),
+                GameStep(
+                  position: Position.setupPosition(
+                    Rule.chess,
+                    Setup.parseFen('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'),
+                  ),
+                  sanMove: SanMove('e5', Move.parse('e7e5')!),
                 ),
-                sanMove: SanMove('e5', Move.parse('e7e5')!),
+              ].lock,
+              meta: GameMeta(
+                createdAt: DateTime.now(),
+                rated: false,
+                variant: Variant.standard,
+                speed: Speed.classical,
+                perf: Perf.classical,
               ),
-            ].lock,
-            meta: GameMeta(
-              createdAt: DateTime.now(),
-              rated: false,
-              variant: Variant.standard,
-              speed: Speed.classical,
-              perf: Perf.classical,
+              initialFen: kInitialFEN,
+              status: GameStatus.started,
+              playerSide: Side.white,
+              opponentSpec: const StockfishOpponentSpec(StockfishLevel.level1),
+              humanPlayer: const Player(onGame: true),
+              enginePlayer: enginePlayerFor(const StockfishOpponentSpec(StockfishLevel.level1)),
             ),
-            initialFen: kInitialFEN,
-            status: GameStatus.started,
-            playerSide: Side.white,
-            opponentSpec: const StockfishOpponentSpec(StockfishLevel.level1),
-            humanPlayer: const Player(onGame: true),
-            enginePlayer: enginePlayerFor(const StockfishOpponentSpec(StockfishLevel.level1)),
           ),
-        ),
+        ],
       );
       when(() => gameStorage.save(any())).thenAnswer((_) async {});
 
@@ -898,7 +902,7 @@ void main() {
     testWidgets('Game is saved when exiting', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
 
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
       when(() => gameStorage.save(any())).thenAnswer((_) async {});
 
       final app = await makeTestProviderScopeApp(
@@ -1028,7 +1032,7 @@ void main() {
 
     testWidgets('Hint button is disabled while hints are loading', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       late WidgetRef ref;
       final app = await makeTestProviderScopeApp(
@@ -1074,7 +1078,7 @@ void main() {
 
     testWidgets('Hint button shows circle on board when pressed', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       late WidgetRef ref;
       final app = await makeTestProviderScopeApp(
@@ -1123,7 +1127,7 @@ void main() {
 
     testWidgets('Hint button cycles through hints on subsequent presses', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       late WidgetRef ref;
       final app = await makeTestProviderScopeApp(
@@ -1187,7 +1191,7 @@ void main() {
       fakeEngine = engine;
 
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
       when(() => gameStorage.save(any())).thenAnswer((_) async {});
 
       late WidgetRef ref;
@@ -1239,7 +1243,7 @@ void main() {
 
     testWidgets('Hints are cleared when a move is made', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       late WidgetRef ref;
       final app = await makeTestProviderScopeApp(
@@ -1290,7 +1294,7 @@ void main() {
 
     testWidgets('Hint button is highlighted when hint is showing', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       late WidgetRef ref;
       final app = await makeTestProviderScopeApp(
@@ -1423,7 +1427,7 @@ void main() {
 
     testWidgets('practice mode is played without a clock', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
       when(() => gameStorage.save(any())).thenAnswer((_) async {});
 
       final app = await makeTestProviderScopeApp(
@@ -1469,7 +1473,7 @@ void main() {
 
     testWidgets('New game dialog shows mini board when initialFen is provided', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       // A position after 1.e4 e5
       const customFen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
@@ -1494,7 +1498,7 @@ void main() {
 
     testWidgets('New game dialog does not show mini board without initialFen', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       final app = await makeTestProviderScopeApp(
         tester,
@@ -1517,7 +1521,7 @@ void main() {
 
     testWidgets('Can start game from custom position as white', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       // A position after 1.e4 e5 - it's white's turn
       const customFen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
@@ -1555,7 +1559,7 @@ void main() {
       tester,
     ) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       late WidgetRef ref;
       // A position where it's white's turn, but player chooses black
@@ -1599,7 +1603,7 @@ void main() {
 
     testWidgets('Player plays first when custom position turn matches player side', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       late WidgetRef ref;
       // A position where it's black's turn, and player chooses black
@@ -1638,7 +1642,7 @@ void main() {
 
     testWidgets('Game uses Variant.fromPosition when started with custom FEN', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       late WidgetRef ref;
       const customFen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
@@ -1671,7 +1675,7 @@ void main() {
 
     testWidgets('Game uses Variant.standard when started without custom FEN', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       late WidgetRef ref;
 
@@ -1703,7 +1707,7 @@ void main() {
 
     testWidgets('A given initial variant is selected by default', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       late WidgetRef ref;
 
@@ -1735,7 +1739,7 @@ void main() {
 
     testWidgets('Side defaults to "Next to play" when initialFen is provided', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       const customFen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
 
@@ -1757,7 +1761,7 @@ void main() {
 
     testWidgets('"Next to play" resolves to white when FEN has white to move', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       late WidgetRef ref;
       // White to move
@@ -1792,7 +1796,7 @@ void main() {
 
     testWidgets('"Next to play" resolves to black when FEN has black to move', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       late WidgetRef ref;
       // Black to move
@@ -1826,7 +1830,7 @@ void main() {
 
     testWidgets('"Next to play" is not shown in side picker without initialFen', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       final app = await makeTestProviderScopeApp(
         tester,
@@ -1860,7 +1864,7 @@ void main() {
 
     Future<void> pumpWithComment(WidgetTester tester, PracticeComment comment) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       final app = await makeTestProviderScopeApp(
         tester,
@@ -2109,7 +2113,7 @@ void main() {
   group('Practice mode', () {
     testWidgets('switch is shown in new game dialog', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       final app = await makeTestProviderScopeApp(
         tester,
@@ -2141,7 +2145,7 @@ void main() {
 
       late WidgetRef ref;
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
       final app = await makeTestProviderScopeApp(
         tester,
@@ -2188,7 +2192,7 @@ void main() {
 
       late WidgetRef ref;
       final gameStorage = MockOfflineComputerGameStorage();
-      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+      when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
       when(() => gameStorage.save(any())).thenAnswer((_) async {});
 
       final app = await makeTestProviderScopeApp(
@@ -2263,7 +2267,7 @@ Future<void> _pumpWithState(
   OfflineComputerGamePrefs? prefs,
 }) async {
   final gameStorage = MockOfflineComputerGameStorage();
-  when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+  when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
   final app = await makeTestProviderScopeApp(
     tester,
@@ -2438,7 +2442,7 @@ OfflineComputerGameState _stateEvaluatingMove() {
 /// Helper to initialize a practice mode game.
 Future<Rect> initPracticeModeGame(WidgetTester tester, {Side side = Side.white}) async {
   final gameStorage = MockOfflineComputerGameStorage();
-  when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+  when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
 
   final app = await makeTestProviderScopeApp(
     tester,
@@ -2491,7 +2495,7 @@ Future<void> selectTimeControl(WidgetTester tester, String choice) async {
 /// Initializes an offline computer game played with [timeIncrement], with the player as white.
 Future<Rect> initTimedOfflineComputerGame(WidgetTester tester, TimeIncrement timeIncrement) async {
   final gameStorage = MockOfflineComputerGameStorage();
-  when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+  when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
   when(() => gameStorage.save(any())).thenAnswer((_) async {});
 
   final app = await makeTestProviderScopeApp(
@@ -2570,7 +2574,7 @@ Future<Rect> initOfflineComputerGame(
   Side side = Side.white,
 }) async {
   final gameStorage = MockOfflineComputerGameStorage();
-  when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+  when(() => gameStorage.fetchGames()).thenAnswer((_) async => []);
   // Sending the app to the background saves the game as well as stopping the analysis.
   when(() => gameStorage.save(any())).thenAnswer((_) async {});
 
