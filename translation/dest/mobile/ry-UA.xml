@@ -17,7 +17,7 @@
   <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">Стерти ходы</string>
   <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">Код</string>
   <string name="copied" comment="Snackbar shown after copying a challenge URL to the clipboard.">Скопіровано.</string>
-  <string name="customizeHomeTipDismiss" comment="Hides the widget to customize the home screen.">Удхылити</string>
+  <string name="customizeHomeTipDismiss" comment="Hides the widget to customize the home screen.">Удверичи</string>
   <string name="displayModeCompact" comment="Label of the game history display mode menu entry that switches to the compact game list.">Компакт</string>
   <string name="displayModeDetailed" comment="Label of the game history display mode menu entry that switches to the detailed game list.">Деталні</string>
   <string name="feedbackButton" comment="Shown in the settings, pressing this button will redirect to the lichess contact site.">Удозва</string>
