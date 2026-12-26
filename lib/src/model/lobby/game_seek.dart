@@ -160,7 +160,7 @@ final recentGameSeekProvider = NotifierProvider<RecentGameSeek, RecentGameSeekPr
 
 class RecentGameSeek()
     extends Notifier<RecentGameSeekPrefs>
-    with PreferencesStorage<RecentGameSeekPrefs> {
+    with SessionPreferencesStorage<RecentGameSeekPrefs> {
   @override
   @protected
   final prefCategory = PrefCategory.gameSeeks;
@@ -172,7 +172,7 @@ class RecentGameSeek()
 
   @override
   @protected
-  RecentGameSeekPrefs get defaults => RecentGameSeekPrefs.empty;
+  RecentGameSeekPrefs defaults({LightUser? user}) => RecentGameSeekPrefs.empty;
 
   @override
   RecentGameSeekPrefs build() {
@@ -185,7 +185,9 @@ class RecentGameSeek()
   }
 
   Future<void> clearRequests() async {
-    await LichessBinding.instance.sharedPreferences.remove(prefCategory.storageKey);
+    await LichessBinding.instance.sharedPreferences.remove(
+      SessionPreferencesStorage.key(prefCategory.storageKey, ref.read(authControllerProvider)),
+    );
     if (!ref.mounted) return;
     state = RecentGameSeekPrefs.empty;
   }

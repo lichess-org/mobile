@@ -34,14 +34,15 @@ class QuickActionService(final Ref ref) {
   final QuickActions quickActions = const QuickActions();
 
   void start() {
-    final recentSeeks = ref.read(recentGameSeekProvider).seeks;
     quickActions.initialize((String shortcutType) {
       final context = ref.read(currentNavigatorKeyProvider).currentContext;
       if (context == null || !context.mounted) return;
 
       if (shortcutType.startsWith('recent_seek_')) {
         final index = int.tryParse(shortcutType.split('_').last);
-        if (index != null) {
+        // Read now: the seeks change with each game and when the user switches accounts.
+        final recentSeeks = ref.read(recentGameSeekProvider).seeks;
+        if (index != null && index < recentSeeks.length) {
           Navigator.of(
             context,
             rootNavigator: true,
@@ -56,7 +57,7 @@ class QuickActionService(final Ref ref) {
         Navigator.of(context, rootNavigator: true).push(OfflineComputerGameScreen.buildRoute());
       }
     });
-    setQuickActions(recentSeeks);
+    setQuickActions(ref.read(recentGameSeekProvider).seeks);
   }
 
   void setQuickActions(IList<GameSeek> recentSeeks) {

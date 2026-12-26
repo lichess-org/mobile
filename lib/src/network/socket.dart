@@ -15,7 +15,7 @@ import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/auth/bearer.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/common/socket.dart';
-import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/network/cupertino_web_socket.dart';
 import 'package:lichess_mobile/src/network/http.dart';
@@ -1187,7 +1187,7 @@ final socketPoolProvider = Provider<SocketPool>((Ref ref) {
   final subscription = authEventsStream.listen((_) => pool.onAuthChanged());
 
   ref.listen(
-    generalPreferencesProvider.select((prefs) => prefs.socketRouting),
+    devicePreferencesProvider.select((prefs) => prefs.socketRouting),
     (_, _) => pool.onRoutingChanged(),
   );
 

@@ -8,6 +8,7 @@ import 'package:lichess_mobile/src/model/account/account_repository.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/message/message_repository.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 import 'package:lichess_mobile/src/model/team/team_providers.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
@@ -28,6 +29,7 @@ import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
+import 'package:lichess_mobile/src/widgets/settings.dart';
 import 'package:lichess_mobile/src/widgets/user.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -124,6 +126,19 @@ class _AccountMenuScreenState()
     final account = ref.watch(accountProvider);
     final authUser = ref.watch(authControllerProvider);
     final otherAccounts = ref.watch(otherAccountsProvider).value ?? const IListConst([]);
+    final hasSeparateSettings = ref.watch(
+      devicePreferencesProvider.select((prefs) => prefs.separateAccountSettings),
+    );
+    // Only useful with several accounts, but it must stay possible to turn it off. Hidden unless the
+    // account is known not to be in kid mode: it also changes the settings of the other accounts.
+    // While an account loads, the value is still the one of the previous account.
+    final showSeparateSettings =
+        (otherAccounts.isNotEmpty || hasSeparateSettings) &&
+        (authUser == null ||
+            switch (account) {
+              AsyncData(:final value?) => value.kid != true,
+              _ => false,
+            });
     final kidMode = account.value?.kid ?? false;
     final LightUser? user = account.value?.lightUser ?? authUser?.user;
     final unreadMessages = ref.watch(unreadMessagesProvider).value?.unread ?? 0;
@@ -218,6 +233,10 @@ class _AccountMenuScreenState()
                           onTap: () => _switchTo(context, other),
                         ),
                     ],
+                    if (showSeparateSettings) ...const [
+                      ListSectionSeparator(),
+                      _SeparateSettingsTile(),
+                    ],
                   ],
                   if (kidMode)
                     ListTile(
@@ -250,10 +269,10 @@ class _AccountMenuScreenState()
             ),
             // Signed out while still signed in to other accounts, after closing or deleting the
             // active account.
-            if (otherAccounts.isNotEmpty)
+            if (showSeparateSettings)
               ListSection(
                 hasLeading: true,
-                header: const Text('Switch account'),
+                header: otherAccounts.isNotEmpty ? const Text('Switch account') : null,
                 children: [
                   for (final other in otherAccounts)
                     _SwitchAccountTile(
@@ -261,6 +280,7 @@ class _AccountMenuScreenState()
                       enabled: isOnline && switchAccountState is! MutationPending,
                       onTap: () => _switchTo(context, other),
                     ),
+                  const _SeparateSettingsTile(),
                 ],
               ),
           ],
@@ -646,6 +666,21 @@ class const AboutScreen({super.key}) extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The switch of the account menu that gives each account its own settings.
+class const _SeparateSettingsTile() extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SwitchSettingTile(
+      leading: const Icon(Icons.tune),
+      title: const Text('Separate settings for each account'),
+      value: ref.watch(devicePreferencesProvider.select((prefs) => prefs.separateAccountSettings)),
+      onChanged: (value) {
+        ref.read(devicePreferencesProvider.notifier).setSeparateAccountSettings(value);
+      },
     );
   }
 }

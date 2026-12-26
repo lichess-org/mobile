@@ -3,6 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/src/model/analysis/common_analysis_prefs.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
 import 'package:lichess_mobile/src/model/study/study_filter.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 
 part 'study_preferences.freezed.dart';
 part 'study_preferences.g.dart';
@@ -12,14 +13,16 @@ final studyPreferencesProvider = NotifierProvider<StudyPreferencesNotifier, Stud
   name: 'StudyPreferencesProvider',
 );
 
-class StudyPreferencesNotifier() extends Notifier<StudyPrefs> with PreferencesStorage<StudyPrefs> {
+class StudyPreferencesNotifier()
+    extends Notifier<StudyPrefs>
+    with SessionPreferencesStorage<StudyPrefs> {
   @override
   @protected
   final prefCategory = PrefCategory.study;
 
   @override
   @protected
-  StudyPrefs get defaults => StudyPrefs.defaults;
+  StudyPrefs defaults({LightUser? user}) => StudyPrefs.defaults;
 
   @override
   StudyPrefs fromJson(Map<String, dynamic> json) => StudyPrefs.fromJson(json);
