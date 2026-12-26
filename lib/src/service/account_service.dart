@@ -107,10 +107,14 @@ class AccountService(final Ref _ref) {
           _ref.invalidate(accountProvider);
         });
       }
-    } else if (notifiedDate != null) {
+    } else {
       _refreshTimer?.cancel();
-      _cancelPlaybanNotification(notifiedDate);
-      prefs.remove(key);
+      for (final storageKey in [key, _legacyPlaybanStorageKey]) {
+        if (prefs.getString(storageKey) case final date?) {
+          _cancelPlaybanNotification(DateTime.parse(date));
+          prefs.remove(storageKey);
+        }
+      }
     }
   }
 
