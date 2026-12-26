@@ -106,9 +106,12 @@ class AccountService(final Ref _ref) {
       if (isNew || hasChanged || _refreshTimer?.isActive != true) {
         final timeLeft = playban.date.add(playban.duration).difference(clock.now());
         _refreshTimer?.cancel();
-        // The ban can be over for the device but not for the server, whose clock may differ: retry
-        // later then.
-        _refreshTimer = Timer(timeLeft > Duration.zero ? timeLeft : _kPlaybanRetryDelay, () {
+        final delay = switch (timeLeft) {
+          _ when timeLeft <= Duration.zero => _kPlaybanRetryDelay,
+          _ when timeLeft > playban.duration => playban.duration,
+          _ => timeLeft,
+        };
+        _refreshTimer = Timer(delay, () {
           _ref.invalidate(accountProvider);
         });
       }
