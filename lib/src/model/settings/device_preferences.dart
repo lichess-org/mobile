@@ -4,6 +4,7 @@ import 'dart:ui' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/src/binding/binding.dart';
+import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
 import 'package:lichess_mobile/src/utils/json.dart';
 import 'package:logging/logging.dart';
@@ -45,6 +46,21 @@ class DevicePreferencesNotifier()
   Future<void> setSocketRouting(SocketRouting socketRouting) {
     return save(state.copyWith(socketRouting: socketRouting));
   }
+
+  /// Gives each account its own settings, or makes them all share the ones of the active account.
+  ///
+  /// The settings of the active account stay the same either way. The other accounts get back the
+  /// ones they had if they were separate before.
+  Future<void> setSeparateAccountSettings(bool separate) async {
+    final authUser = ref.read(authControllerProvider);
+    if (separate) {
+      await SessionPreferencesStorage.copySharedToAccount(authUser);
+    } else {
+      await SessionPreferencesStorage.copyAccountToShared(authUser);
+    }
+    if (!ref.mounted) return;
+    await save(state.copyWith(separateAccountSettings: separate));
+  }
 }
 
 @Freezed(fromJson: true, toJson: true)
@@ -56,9 +72,14 @@ sealed class const DevicePrefs._() with _$DevicePrefs implements Serializable {
     /// How the app reaches the lichess websocket servers.
     @JsonKey(unknownEnumValue: SocketRouting.direct, defaultValue: SocketRouting.direct)
     required SocketRouting socketRouting,
+
+    /// Whether each account has its own settings, for the people who share a device.
+    ///
+    /// See [PrefCategory.sharedByDefault] for the ones it applies to.
+    @JsonKey(defaultValue: false) required bool separateAccountSettings,
   }) = _DevicePrefs;
 
-  static const defaults = DevicePrefs(socketRouting: .direct);
+  static const defaults = DevicePrefs(socketRouting: .direct, separateAccountSettings: false);
 
   factory fromJson(Map<String, dynamic> json) {
     return _$DevicePrefsFromJson(json);
@@ -66,14 +87,10 @@ sealed class const DevicePrefs._() with _$DevicePrefs implements Serializable {
 
   /// Reads the stored preferences, which needs neither a provider nor the session, so it can be
   /// used before the app runs.
-  ///
-  /// Falls back to the shared value of [PrefCategory.general], where older app versions stored these
-  /// preferences.
   factory readStored() {
-    final prefs = LichessBinding.instance.sharedPreferences;
-    final stored =
-        prefs.getString(PrefCategory.device.storageKey) ??
-        prefs.getString(PrefCategory.general.storageKey);
+    final stored = LichessBinding.instance.sharedPreferences.getString(
+      PrefCategory.device.storageKey,
+    );
     if (stored == null) return defaults;
     try {
       return DevicePrefs.fromJson(jsonDecode(stored) as Map<String, dynamic>);

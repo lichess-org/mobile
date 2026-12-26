@@ -9,6 +9,7 @@ import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/db/secure_storage.dart';
 import 'package:lichess_mobile/src/model/notifications/notifications.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
 import 'package:lichess_mobile/src/service/notification_service.dart';
 import 'package:lichess_mobile/src/utils/color_palette.dart';
@@ -27,9 +28,6 @@ final _kBoardDimmingVersion = Version(0, 31, 2);
 /// Write the preferences that depend on the first app launch, and return whether this is the first
 /// launch.
 ///
-/// They are written under the storage key shared by all accounts, which is the value of the accounts
-/// that have not stored their own.
-///
 /// This must complete before the app reads any preferences: the preference providers read the
 /// stored values once when they are built, so a later write would not be picked up.
 ///
@@ -38,6 +36,8 @@ final _kBoardDimmingVersion = Version(0, 31, 2);
 Future<bool> initializePreferences() async {
   final prefs = LichessBinding.instance.sharedPreferences;
   final isFirstRun = prefs.getBool('first_run') ?? true;
+
+  await _migrateDevicePreferences();
 
   try {
     if (isFirstRun) {
@@ -63,6 +63,23 @@ Future<bool> initializePreferences() async {
   }
 
   return isFirstRun;
+}
+
+/// Copies the device preferences from the general ones, which older app versions stored them with.
+///
+/// This must complete before the general preferences are saved again, since they are then stored
+/// without them.
+Future<void> _migrateDevicePreferences() async {
+  final prefs = LichessBinding.instance.sharedPreferences;
+  if (prefs.getString(PrefCategory.device.storageKey) != null) return;
+  final general = prefs.getString(PrefCategory.general.storageKey);
+  if (general == null) return;
+  try {
+    final devicePrefs = DevicePrefs.fromJson(jsonDecode(general) as Map<String, dynamic>);
+    await prefs.setString(PrefCategory.device.storageKey, jsonEncode(devicePrefs.toJson()));
+  } catch (e, st) {
+    _logger.warning('Could not migrate the device preferences:', e, st);
+  }
 }
 
 /// Whether [installedVersion], the version that ran last, is older than the board dimming.

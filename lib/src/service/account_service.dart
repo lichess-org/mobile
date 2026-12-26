@@ -43,6 +43,9 @@ class AccountService(final Ref _ref) {
   /// The key of the date of the last playban the user was notified of.
   static String _playbanStorageKey(UserId userId) => 'account.playban_notification_date.$userId';
 
+  /// The key older app versions stored that date under, whatever the account.
+  static const _legacyPlaybanStorageKey = 'account.playban_notification_date';
+
   void start() {
     // The profile of the account the user switches away from is stored with its session, for the
     // account switcher.
@@ -89,8 +92,11 @@ class AccountService(final Ref _ref) {
     if (user.playban case final playban?) {
       final isNew = notifiedDate != playban.date;
       if (isNew) {
-        prefs.setString(key, playban.date.toIso8601String());
-        _ref.read(notificationServiceProvider).show(PlaybanNotification(playban));
+        final date = playban.date.toIso8601String();
+        prefs.setString(key, date);
+        if (prefs.getString(_legacyPlaybanStorageKey) != date) {
+          _ref.read(notificationServiceProvider).show(PlaybanNotification(playban));
+        }
       }
       if (isNew || hasChanged || _refreshTimer?.isActive != true) {
         final timeLeft = playban.date.add(playban.duration).difference(clock.now());

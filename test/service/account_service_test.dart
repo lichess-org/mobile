@@ -9,6 +9,7 @@ import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/service/account_service.dart';
 import 'package:lichess_mobile/src/service/notification_service.dart';
 
+import '../binding.dart';
 import '../mock_server_responses.dart';
 import '../model/auth/fake_auth_storage.dart';
 import '../model/notifications/fake_notification_display.dart';
@@ -134,6 +135,39 @@ void main() {
     container.invalidate(accountProvider);
     await loadAccount('testuser');
     expect(display.nbShown, 2);
+  });
+
+  test('does not notify again of a playban notified by an older app version', () async {
+    final date = DateTime.fromMillisecondsSinceEpoch(1760000000000);
+    final mockClient = MockClient((request) {
+      if (request.url.path != '/api/account') return mockResponse('', 404);
+      return mockResponse(
+        mockApiAccountResponse('testUser').replaceFirst(
+          '"perfs": {',
+          '"playban": {"date": ${date.millisecondsSinceEpoch}, "mins": 10}, "perfs": {',
+        ),
+        200,
+      );
+    });
+    final display = _CountingNotificationDisplay();
+    final container = await makeContainer(
+      authUser: fakeAuthUser,
+      overrides: {
+        httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+          (ref) => FakeHttpClientFactory(() => mockClient),
+        ),
+        notificationDisplayProvider: notificationDisplayProvider.overrideWithValue(display),
+      },
+    );
+    await testBinding.setInitialSharedPreferencesValues({
+      'account.playban_notification_date': date.toIso8601String(),
+    });
+    container.read(accountServiceProvider).start();
+
+    expect((await container.read(accountProvider.future))?.playban?.date, date);
+    await pumpEventQueue();
+
+    expect(display.nbShown, 0);
   });
 
   test('refreshes the account at the end of the playban after switching back to it', () async {

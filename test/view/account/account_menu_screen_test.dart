@@ -9,6 +9,7 @@ import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/auth/auth_storage.dart';
 import 'package:lichess_mobile/src/model/auth/parental_pin.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/network/http.dart';
@@ -119,6 +120,56 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sign out'), findsNothing);
+  });
+
+  group('the switch for separate settings', () {
+    const label = 'Separate settings for each account';
+
+    testWidgets('is shown with several accounts, and off at first', (tester) async {
+      await tester.pumpWidget(await _makeApp(tester));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('testUser'));
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(tester.element(find.byType(AccountMenuScreen)));
+      expect(container.read(devicePreferencesProvider).separateAccountSettings, isFalse);
+
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+
+      expect(container.read(devicePreferencesProvider).separateAccountSettings, isTrue);
+    });
+
+    testWidgets('is hidden in kid mode, even if it is on', (tester) async {
+      await tester.pumpWidget(await _makeApp(tester, kidTokens: {fakeAuthUser.token}));
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(tester.element(find.byType(AccountMenuScreen)));
+      await container.read(devicePreferencesProvider.notifier).setSeparateAccountSettings(true);
+      await tester.tap(find.text('testUser'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bobby'), findsOneWidget);
+      expect(find.text(label), findsNothing);
+
+      // Bobby is not a kid.
+      await tester.tap(find.text('Bobby'));
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+    });
+
+    testWidgets('is hidden with a single account, unless it is on', (tester) async {
+      final app = await _makeApp(tester);
+      await const AuthStorage().writeOthers(const IListConst([]));
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('testUser'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add account'), findsOneWidget);
+      expect(find.text(label), findsNothing);
+
+      final container = ProviderScope.containerOf(tester.element(find.byType(AccountMenuScreen)));
+      await container.read(devicePreferencesProvider.notifier).setSeparateAccountSettings(true);
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+    });
   });
 
   testWidgets('tapping another account switches to it', (tester) async {

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/binding/binding.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:logging/logging.dart';
 
@@ -16,46 +17,42 @@ abstract class Serializable() {
 enum PrefCategory(
   final String storageKey, {
 
-  /// Whether an account that has not stored this category yet starts from settings that are not its
-  /// own, rather than from the defaults. In order:
+  /// Whether all accounts share this [SessionPreferencesStorage] category, as long as the user has
+  /// not turned on [DevicePrefs.separateAccountSettings].
   ///
-  /// 1. the ones set while signed out, which are copied to the account when the user signs in from
-  ///    there (see [SessionPreferencesStorage.adoptAnonymousPreferences]);
-  /// 2. the ones stored under the bare [storageKey], which app versions before the per account
-  ///    storage shared between all accounts. They are only read, never written anymore.
-  ///
-  /// Only for the [SessionPreferencesStorage] categories. [gameSeeks] does not inherit, so that an
-  /// account never gets the recent seeks of another one.
-  final bool inheritsWhenUnset = false,
+  /// The shared value is stored under the bare [storageKey]. With separate settings, it is the one
+  /// of the accounts that have not stored their own yet.
+  final bool sharedByDefault = false,
 }) {
   device('preferences.device'),
-  general('preferences.general', inheritsWhenUnset: true),
+  general('preferences.general', sharedByDefault: true),
   home('preferences.home'),
-  board('preferences.board', inheritsWhenUnset: true),
-  analysis('preferences.analysis', inheritsWhenUnset: true),
-  study('preferences.study', inheritsWhenUnset: true),
-  overTheBoard('preferences.overTheBoard', inheritsWhenUnset: true),
+  board('preferences.board', sharedByDefault: true),
+  analysis('preferences.analysis', sharedByDefault: true),
+  study('preferences.study', sharedByDefault: true),
+  overTheBoard('preferences.overTheBoard', sharedByDefault: true),
   challenge('preferences.challenge'),
   gameSetup('preferences.gameSetup'),
-  gameSeeks('preferences.gameSeeks'),
-  game('preferences.game', inheritsWhenUnset: true),
-  coordinateTraining('preferences.coordinateTraining', inheritsWhenUnset: true),
+  gameSeeks('preferences.gameSeeks', sharedByDefault: true),
+  game('preferences.game', sharedByDefault: true),
+  coordinateTraining('preferences.coordinateTraining', sharedByDefault: true),
   openingExplorer('preferences.opening_explorer'),
-  gameHistory('preferences.gameHistory', inheritsWhenUnset: true),
+  gameHistory('preferences.gameHistory', sharedByDefault: true),
   puzzle('preferences.puzzle'),
-  broadcast('preferences.broadcast', inheritsWhenUnset: true),
-  engineEvaluation('preferences.engineEvaluation', inheritsWhenUnset: true),
-  offlineComputerGame('preferences.offlineComputerGame', inheritsWhenUnset: true),
+  broadcast('preferences.broadcast', sharedByDefault: true),
+  engineEvaluation('preferences.engineEvaluation', sharedByDefault: true),
+  offlineComputerGame('preferences.offlineComputerGame', sharedByDefault: true),
   account('preferences.account'),
   log('preferences.log'),
   clockTool('preferences.clockTool'),
-  relation('preferences.relation', inheritsWhenUnset: true),
+  relation('preferences.relation', sharedByDefault: true),
 }
 
-/// A [Notifier] mixin to provide a way to store and retrieve preferences shared by all accounts.
+/// A [Notifier] mixin to provide a way to store and retrieve preferences always shared by all
+/// accounts.
 ///
-/// Only for what depends on the device or the network rather than on the user: anything else
-/// belongs to an account, and must use [SessionPreferencesStorage].
+/// Only for what depends on the device or the network rather than on the user: anything else must
+/// use [SessionPreferencesStorage].
 mixin PreferencesStorage<T extends Serializable> on Notifier<T> {
   T fromJson(Map<String, dynamic> json);
   T get defaults;
@@ -88,6 +85,9 @@ mixin PreferencesStorage<T extends Serializable> on Notifier<T> {
 }
 
 /// A [Notifier] mixin to provide a way to store and retrieve preferences per authUser.
+///
+/// The [PrefCategory.sharedByDefault] categories are only stored per authUser when the user turned
+/// on [DevicePrefs.separateAccountSettings].
 mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
   T fromJson(Map<String, dynamic> json);
   T defaults({LightUser? user});
@@ -95,9 +95,13 @@ mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
   PrefCategory get prefCategory;
 
   Future<void> save(T value) async {
-    final authUser = ref.read(authControllerProvider);
+    final isShared =
+        prefCategory.sharedByDefault &&
+        !ref.read(devicePreferencesProvider).separateAccountSettings;
     await LichessBinding.instance.sharedPreferences.setString(
-      key(prefCategory.storageKey, authUser),
+      isShared
+          ? prefCategory.storageKey
+          : key(prefCategory.storageKey, ref.read(authControllerProvider)),
       jsonEncode(value.toJson()),
     );
 
@@ -107,11 +111,15 @@ mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
   }
 
   T fetch() {
-    final authUser = ref.watch(authControllerProvider);
+    final isShared =
+        prefCategory.sharedByDefault &&
+        !ref.watch(devicePreferencesProvider.select((prefs) => prefs.separateAccountSettings));
+    // Shared preferences do not depend on the account, so they must not be read again with it.
+    final authUser = isShared ? null : ref.watch(authControllerProvider);
     final prefs = LichessBinding.instance.sharedPreferences;
     final stored =
-        prefs.getString(key(prefCategory.storageKey, authUser)) ??
-        (prefCategory.inheritsWhenUnset ? prefs.getString(prefCategory.storageKey) : null);
+        (isShared ? null : prefs.getString(key(prefCategory.storageKey, authUser))) ??
+        (prefCategory.sharedByDefault ? prefs.getString(prefCategory.storageKey) : null);
     if (stored == null) {
       return defaults(user: authUser?.user);
     }
@@ -123,21 +131,30 @@ mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
     }
   }
 
-  /// Copies the preferences set while signed out to [authUser], who signs in from there, so that
-  /// the app does not go back to the defaults.
-  ///
-  /// Only the [PrefCategory.inheritsWhenUnset] categories that [authUser] has not stored yet are
-  /// copied.
-  static Future<void> adoptAnonymousPreferences(AuthUser authUser) async {
+  /// Copies the shared preferences to the ones of [authUser], replacing them.
+  static Future<void> copySharedToAccount(AuthUser? authUser) async {
     final prefs = LichessBinding.instance.sharedPreferences;
-    for (final category in PrefCategory.values.where((category) => category.inheritsWhenUnset)) {
-      final accountKey = key(category.storageKey, authUser);
-      final anonymous = prefs.getString(key(category.storageKey, null));
-      if (anonymous != null && prefs.getString(accountKey) == null) {
-        await prefs.setString(accountKey, anonymous);
+    for (final PrefCategory(:storageKey) in _sharedByDefault) {
+      if (prefs.getString(storageKey) case final shared?) {
+        await prefs.setString(key(storageKey, authUser), shared);
+      } else {
+        await prefs.remove(key(storageKey, authUser));
       }
     }
   }
+
+  /// Copies the preferences that [authUser] has stored to the shared ones, replacing them.
+  static Future<void> copyAccountToShared(AuthUser? authUser) async {
+    final prefs = LichessBinding.instance.sharedPreferences;
+    for (final PrefCategory(:storageKey) in _sharedByDefault) {
+      if (prefs.getString(key(storageKey, authUser)) case final stored?) {
+        await prefs.setString(storageKey, stored);
+      }
+    }
+  }
+
+  static Iterable<PrefCategory> get _sharedByDefault =>
+      PrefCategory.values.where((category) => category.sharedByDefault);
 
   static String key(String key, AuthUser? authUser) => '$key.${authUser?.user.id ?? '**anon**'}';
 }

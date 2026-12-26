@@ -8,7 +8,6 @@ import 'package:lichess_mobile/src/model/auth/auth_repository.dart';
 import 'package:lichess_mobile/src/model/auth/auth_storage.dart';
 import 'package:lichess_mobile/src/model/auth/auth_user.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
-import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:logging/logging.dart';
 
@@ -119,8 +118,6 @@ class AuthController() extends Notifier<AuthUser?> {
             : others,
       );
       await storage.write(authUser);
-      // Before the state changes, which makes the preferences of the account be read.
-      if (previous == null) await _adoptAnonymousPreferences(authUser);
 
       if (ref.mounted) {
         state = authUser;
@@ -189,15 +186,6 @@ class AuthController() extends Notifier<AuthUser?> {
       user: profile.profile.lightUser,
       realName: profile.profile.profile?.realName,
     );
-  }
-
-  Future<void> _adoptAnonymousPreferences(AuthUser authUser) async {
-    try {
-      await SessionPreferencesStorage.adoptAnonymousPreferences(authUser);
-    } catch (e, st) {
-      // The session is stored already: this must not make the sign in fail.
-      _logger.warning('Could not keep the preferences set while signed out:', e, st);
-    }
   }
 
   /// Signs out the user from the active account.

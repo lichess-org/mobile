@@ -18,7 +18,7 @@ String newBackgroundImageFileName(String extension) =>
     '$_kFilePrefix-${clock.now().microsecondsSinceEpoch}$extension';
 
 /// Deletes the background images of [directory] that no stored preferences refer to, whether they
-/// belong to an account, to the signed out user or are the ones older app versions shared.
+/// are shared or belong to an account or to the signed out user.
 Future<void> deleteUnusedBackgroundImages(Directory directory) async {
   final prefs = LichessBinding.instance.sharedPreferences;
   final storedPrefs = [
