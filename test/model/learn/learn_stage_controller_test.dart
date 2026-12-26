@@ -8,7 +8,7 @@ import 'package:lichess_mobile/src/model/learn/learn_stage_controller.dart';
 import 'package:lichess_mobile/src/model/learn/learn_stages.dart';
 import 'package:lichess_mobile/src/service/sound_service.dart';
 
-final class _FakeSoundService implements SoundService {
+final class _FakeSoundService() implements SoundService {
   final List<(Sound sound, double volume)> played = [];
 
   @override
@@ -26,7 +26,7 @@ final class _FakeSoundService implements SoundService {
   Future<void> release() async {}
 }
 
-class _FakeLearnProgressNotifier extends LearnProgressNotifier {
+class _FakeLearnProgressNotifier() extends LearnProgressNotifier {
   @override
   Future<LearnProgress> build() async => LearnProgress.empty;
 
