@@ -16,7 +16,6 @@ final class _FakeSoundService implements SoundService {
     played.add((sound, volume));
   }
 
-
   @override
   Future<void> playCaptureSound(Variant variant, {double volume = 1.0}) async {}
 
