@@ -87,10 +87,15 @@ sealed class const DevicePrefs._() with _$DevicePrefs implements Serializable {
 
   /// Reads the stored preferences, which needs neither a provider nor the session, so it can be
   /// used before the app runs.
+  ///
+  /// Falls back to the general preferences, which older app versions stored these ones with: after
+  /// an update, a push notification can be handled in the background before the first launch, which
+  /// copies them.
   factory readStored() {
-    final stored = LichessBinding.instance.sharedPreferences.getString(
-      PrefCategory.device.storageKey,
-    );
+    final prefs = LichessBinding.instance.sharedPreferences;
+    final stored =
+        prefs.getString(PrefCategory.device.storageKey) ??
+        prefs.getString(PrefCategory.general.storageKey);
     if (stored == null) return defaults;
     try {
       return DevicePrefs.fromJson(jsonDecode(stored) as Map<String, dynamic>);

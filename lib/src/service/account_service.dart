@@ -41,7 +41,8 @@ class AccountService(final Ref _ref) {
   Stream<(GameId, bool)> get bookmarkChanges => _bookmarkChangesController.stream;
 
   /// The key of the date of the last playban the user was notified of.
-  static String _playbanStorageKey(UserId userId) => 'account.playban_notification_date.$userId';
+  static String _playbanStorageKey(UserId userId) => '$_playbanStorageKeyPrefix$userId';
+  static const _playbanStorageKeyPrefix = 'account.playban_notification_date.';
 
   /// The key older app versions stored that date under, whatever the account.
   static const _legacyPlaybanStorageKey = 'account.playban_notification_date';
@@ -75,16 +76,20 @@ class AccountService(final Ref _ref) {
   }
 
   void _onAccountLoaded(User? previous, User? user) {
+    final prefs = LichessBinding.instance.sharedPreferences;
     final hasChanged = previous?.id != user?.id;
     if (hasChanged) {
       _refreshTimer?.cancel();
-      // The notification is about the account the user left. Its date stays stored, so that it is
-      // not shown again when the user switches back.
-      if (previous?.playban case final playban?) _cancelPlaybanNotification(playban.date);
+      // Remove the notifications about the other accounts. Their dates stay stored, so that they
+      // are not shown again when the user switches back.
+      final currentKey = user != null ? _playbanStorageKey(user.id) : null;
+      for (final key in prefs.keys) {
+        if (!key.startsWith(_playbanStorageKeyPrefix) || key == currentKey) continue;
+        if (prefs.getString(key) case final date?) _cancelPlaybanNotification(DateTime.parse(date));
+      }
     }
     if (user == null) return;
 
-    final prefs = LichessBinding.instance.sharedPreferences;
     final key = _playbanStorageKey(user.id);
     final storedDate = prefs.getString(key);
     final notifiedDate = storedDate != null ? DateTime.parse(storedDate) : null;

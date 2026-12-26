@@ -170,6 +170,35 @@ void main() {
     expect(display.nbShown, 0);
   });
 
+  test('removes the playban notification of an account that was not loaded', () async {
+    const otherKey = 'account.playban_notification_date.otheruser';
+    final date = DateTime.fromMillisecondsSinceEpoch(1760000000000).toIso8601String();
+    final mockClient = MockClient((request) {
+      if (request.url.path != '/api/account') return mockResponse('', 404);
+      return mockResponse(mockApiAccountResponse('testUser'), 200);
+    });
+    final display = _CountingNotificationDisplay();
+    final container = await makeContainer(
+      authUser: fakeAuthUser,
+      overrides: {
+        httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+          (ref) => FakeHttpClientFactory(() => mockClient),
+        ),
+        notificationDisplayProvider: notificationDisplayProvider.overrideWithValue(display),
+      },
+    );
+    await testBinding.setInitialSharedPreferencesValues({otherKey: date});
+    await display.show(id: date.hashCode);
+    container.read(accountServiceProvider).start();
+
+    await container.read(accountProvider.future);
+    await pumpEventQueue();
+
+    expect(await display.getActiveNotifications(), isEmpty);
+    // Still stored, so that the other account is not notified again.
+    expect(testBinding.sharedPreferences.getString(otherKey), date);
+  });
+
   test('refreshes the account at the end of the playban after switching back to it', () async {
     const otherAuthUser = AuthUser(
       token: 'otherToken',

@@ -139,6 +139,16 @@ void main() {
     });
   });
 
+  test('the device preferences are read from the general ones before the first launch', () async {
+    // As when a push notification is handled in the background after an update.
+    final container = await lichessClientContainer(_client, authUser: fakeAuthUser);
+    await testBinding.setInitialSharedPreferencesValues({
+      PrefCategory.general.storageKey: jsonEncode(_sharedGeneralPrefs),
+    });
+
+    expect(container.read(devicePreferencesProvider).locale, const Locale('fr'));
+  });
+
   test('the device preferences are migrated, and survive a change of the general ones', () async {
     final container = await lichessClientContainer(_client, authUser: fakeAuthUser);
     await testBinding.setInitialSharedPreferencesValues({
