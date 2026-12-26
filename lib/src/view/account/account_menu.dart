@@ -233,7 +233,10 @@ class _AccountMenuScreenState()
                           onTap: () => _switchTo(context, other),
                         ),
                     ],
-                    if (showSeparateSettings) const _SeparateSettingsTile(),
+                    if (showSeparateSettings) ...const [
+                      ListSectionSeparator(),
+                      _SeparateSettingsTile(),
+                    ],
                   ],
                   if (kidMode)
                     ListTile(
