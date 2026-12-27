@@ -179,17 +179,6 @@ class _ReportUserScreenState() extends ConsumerState<ReportUserScreen> {
             child: Column(
               crossAxisAlignment: .stretch,
               children: [
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    style: TextButton.styleFrom(padding: const EdgeInsetsDirectional.only(end: 12)),
-                    onPressed: _submitting
-                        ? null
-                        : () => launchUrl(Uri.https('lichess.org', '/page/report-faq')),
-                    icon: const Icon(Icons.info_outline),
-                    label: const Text('Read more about Lichess reports'),
-                  ),
-                ),
                 Text(l10n.user, style: TextTheme.of(context).titleSmall),
                 UserFullNameWidget(user: widget.user),
                 const SizedBox(height: 20),
@@ -248,6 +237,17 @@ class _ReportUserScreenState() extends ConsumerState<ReportUserScreen> {
                   '$guidance ${l10n.processReportFasterInEnglish} '
                   'Maximum $_maxReportLength characters.',
                   style: TextTheme.of(context).bodySmall,
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(padding: const EdgeInsetsDirectional.only(end: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),),
+                    onPressed: _submitting
+                        ? null
+                        : () => launchUrl(Uri.https('lichess.org', '/page/report-faq')),
+                    icon: const Icon(Icons.info_outline),
+                    label: const Text('Read more about Lichess reports'),
+                  ),
                 ),
                 if (!sameReporter || _error != null)
                   Padding(
