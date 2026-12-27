@@ -39,7 +39,8 @@ so you can start developing without setting up a local server.
 In case you need a local lila instance,
 follow the setup instructions on the [lila wiki](https://github.com/lichess-org/lila/wiki).
 
-If you work with a local lila, you will also need to set up [lila-ws](https://github.com/lichess-org/lila-ws) (WebSocket server).
+If you work with a local lila, you will also need to run [lila-ws](https://github.com/lichess-org/lila-ws) (WebSocket server)
+alongside your server. Most lila development setups offer this as a configuration option.
 
 ## Setting up a device
 
