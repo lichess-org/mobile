@@ -203,6 +203,7 @@
   <string name="drawByMutualAgreement">التعادل بالاتفاق المتبادل</string>
   <string name="fiftyMovesWithoutProgress">خمسون حركة دون</string>
   <string name="currentGames">المباريات الحالية</string>
+  <string name="joined">انضمّ</string>
   <string name="joinedX">منضم من %s</string>
   <plurals name="nbGames">
     <item quantity="zero">%s مباراة</item>
@@ -212,6 +213,7 @@
     <item quantity="many">%s مباراة</item>
     <item quantity="other">%s مباراة</item>
   </plurals>
+  <string name="xGamesXRated">%1$s (تصنيفه %2$s)</string>
   <plurals name="ratingXOverYGames">
     <item quantity="zero">تصنيف %1$s خلال %2$s مباراة</item>
     <item quantity="one">تصنيف %1$s خلال %2$s مباراة</item>
@@ -254,13 +256,21 @@
   <string name="correspondence">مراسلة</string>
   <string name="daysPerTurn">يوم لكل نقلة</string>
   <string name="oneDay">يوم واحد</string>
-  <plurals name="nbDays">
-    <item quantity="zero">%s يوم</item>
-    <item quantity="one">%s يوم</item>
-    <item quantity="two">%s يوم</item>
-    <item quantity="few">%s يوم</item>
-    <item quantity="many">%s يوم</item>
-    <item quantity="other">%s يوم</item>
+  <plurals name="nbSeconds">
+    <item quantity="zero">%s ثانية</item>
+    <item quantity="one">%s ثانية</item>
+    <item quantity="two">%s ثوانِ</item>
+    <item quantity="few">%s ثوانِ</item>
+    <item quantity="many">%s ثوانِ</item>
+    <item quantity="other">%s ثوانِ</item>
+  </plurals>
+  <plurals name="nbMinutes">
+    <item quantity="zero">%s دقائق</item>
+    <item quantity="one">%s دقائق</item>
+    <item quantity="two">%s دقيقة</item>
+    <item quantity="few">%s دقيقة</item>
+    <item quantity="many">%s دقيقة</item>
+    <item quantity="other">%s دقيقة</item>
   </plurals>
   <plurals name="nbHours">
     <item quantity="zero">%s ساعة</item>
@@ -270,13 +280,13 @@
     <item quantity="many">%s ساعة</item>
     <item quantity="other">%s ساعة</item>
   </plurals>
-  <plurals name="nbMinutes">
-    <item quantity="zero">%s دقائق</item>
-    <item quantity="one">%s دقائق</item>
-    <item quantity="two">%s دقيقة</item>
-    <item quantity="few">%s دقيقة</item>
-    <item quantity="many">%s دقيقة</item>
-    <item quantity="other">%s دقيقة</item>
+  <plurals name="nbDays">
+    <item quantity="zero">%s يوم</item>
+    <item quantity="one">%s يوم</item>
+    <item quantity="two">%s يوم</item>
+    <item quantity="few">%s يوم</item>
+    <item quantity="many">%s يوم</item>
+    <item quantity="other">%s يوم</item>
   </plurals>
   <string name="time">الوقت</string>
   <string name="rating">التصنيف</string>
@@ -339,6 +349,7 @@
     <item quantity="other">%s لغز</item>
   </plurals>
   <string name="gamesPlayed">المباريات الملعوبة</string>
+  <string name="timeSpentPlaying">الوقت المستغرق في اللعب</string>
   <plurals name="nbGamesWithYou">
     <item quantity="zero">%s مباراة معك</item>
     <item quantity="one">%s مباراة معك</item>
@@ -401,6 +412,14 @@
     <item quantity="few">%s مُصنَّفة</item>
     <item quantity="many">%s مُصنَّفة</item>
     <item quantity="other">%s مُصنَّفة</item>
+  </plurals>
+  <plurals name="nbRatedGames">
+    <item quantity="zero">مباراة مصنّفة %s</item>
+    <item quantity="one">مباراة مصنّفة %s</item>
+    <item quantity="two">مباراة مصنّفة %s</item>
+    <item quantity="few">مباريات مصنّفة %s</item>
+    <item quantity="many">مباريات مصنّفة %s</item>
+    <item quantity="other">مباريات مصنّفة %s</item>
   </plurals>
   <plurals name="nbWins">
     <item quantity="zero">%s فوز</item>
@@ -622,7 +641,6 @@
   <string name="duration">المدة الزمنية</string>
   <string name="winner">الفائز</string>
   <string name="standings">الترتيب</string>
-  <string name="createANewTournament">ابدأ مسابقة جديدة</string>
   <string name="tournamentCalendar">جدول البطولات</string>
   <string name="conditionOfEntry">شروط المشاركة:</string>
   <string name="advancedSettings">الإعدادات المتقدمة</string>
@@ -829,8 +847,6 @@ https://lichess. org/report.</string>
   <string name="onlyFriends">الأصدقاء فقط</string>
   <string name="menu">القائمة</string>
   <string name="castling">تبييت</string>
-  <string name="whiteCastlingKingside">تبييت قصير O-O للأبيض</string>
-  <string name="blackCastlingKingside">تبييت قصير O-O للأسود</string>
   <plurals name="nbForumPosts">
     <item quantity="zero">منشورات المنتدى %s</item>
     <item quantity="one">منشورات المنتدى %s</item>
@@ -863,7 +879,7 @@ https://lichess. org/report.</string>
   <string name="hostColorX">لون المضيف: %s</string>
   <string name="yourPendingSimuls">مبارياتك المعلقة</string>
   <string name="createdSimuls">تزامنيات مُنشأة حديثاً</string>
-  <string name="hostANewSimul">استضف تزامنية جديدة</string>
+  <string name="newSimul">مواجهة متزامنة جديدة</string>
   <string name="signUpToHostOrJoinASimul">سجل لاستضافة أو الانضمام إلى محاكاة</string>
   <string name="noSimulFound">التزامنية غير موجودة</string>
   <string name="noSimulExplanation">معرض هذه التزامنية غير موجود.</string>
@@ -987,6 +1003,7 @@ https://lichess. org/report.</string>
   <string name="quickPairing">مزاوجة سريعة</string>
   <string name="lobby">الصالة</string>
   <string name="anonymous">مجهول</string>
+  <string name="yourScoreLabel">نتيجتك</string>
   <string name="yourScore">نقاطك: %s</string>
   <string name="language">اللغة</string>
   <string name="allLanguages">كل اللغات</string>
@@ -1069,14 +1086,6 @@ https://lichess. org/report.</string>
   <string name="reviewWhiteMistakes">مراجعة أخطاء الأبيض</string>
   <string name="reviewBlackMistakes">مراجعة أخطاء الأسود</string>
   <string name="advantage">الأفضلية</string>
-  <plurals name="nbSeconds">
-    <item quantity="zero">%s ثانية</item>
-    <item quantity="one">%s ثانية</item>
-    <item quantity="two">%s ثوانِ</item>
-    <item quantity="few">%s ثوانِ</item>
-    <item quantity="many">%s ثوانِ</item>
-    <item quantity="other">%s ثوانِ</item>
-  </plurals>
   <string name="opening">افتتاحية</string>
   <string name="middlegame">جزء منتصف اللعبة</string>
   <string name="endgame">جزء نهاية اللعبة</string>
