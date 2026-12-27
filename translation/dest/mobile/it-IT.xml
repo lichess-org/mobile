@@ -6,7 +6,7 @@
   <string name="accountPreferencesHelp" comment="Help displayed on the account preferences screen.">Queste preferenze sono applicate al tuo account Lichess e saranno utilizzate su tutti i dispositivi.</string>
   <string name="addToStudy" comment="Menu action in the analysis screen to add the current position or game to a study.">Aggiungi allo studio</string>
   <string name="allGames" comment="This is shown instead of 'Number of Games' if the number could not be loaded">Tutte le partite</string>
-  <string name="allowTakebacksAndHints" comment="Subtitle of the casual mode switch when playing against the offline computer."> Annullamento mosse e suggerimenti consentiti</string>
+  <string name="allowTakebacksAndHints" comment="Subtitle of the casual mode switch when playing against the offline computer.">Annullamento mosse e suggerimenti consentiti</string>
   <string name="appLogs" comment="Settings entry and screen title showing the app logs stored on the device.">Log dell\'app</string>
   <string name="amoledBlack" comment="Name of the pure black theme mode for AMOLED screens, shown in the app theme picker.">Nero Amoled</string>
   <string name="areYouSure" comment="This is shown in confirmation dialogs.">Sei sicuro?</string>

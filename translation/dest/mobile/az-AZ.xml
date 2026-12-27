@@ -1,19 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="acceptDraw" comment="Over the board dialog asking whether to accept a draw after threefold repetition.">Heç-Heçə Qəbul Edilsin?</string>
+  <string name="account" comment="The account screen title.">Hesab</string>
+  <string name="accountPreferences" comment="Displayed on settings screen. This is for preferences synced with website on the server.">Hesab tənzimləmələri</string>
+  <string name="addToStudy" comment="Menu action in the analysis screen to add the current position or game to a study.">Məşğələyə əlavə et</string>
   <string name="allGames" comment="This is shown instead of 'Number of Games' if the number could not be loaded">Bütün oyunlar</string>
-  <string name="areYouSure" comment="This is shown in confirmation dialogs.">Əminsinizmi?</string>
+  <string name="appLogs" comment="Settings entry and screen title showing the app logs stored on the device.">Tətbiq qeydləri</string>
+  <string name="areYouSure" comment="This is shown in confirmation dialogs.">Əminsiniz?</string>
+  <string name="boardSettings" comment="This is shown in the app main settings screen, which opens a screen dedicated to chess board settings.">Lövhə tənzimləmələri</string>
   <string name="cancelTakebackOffer" comment="Menu action that cancels a previous takeback offer">Geri alma təklifini ləğv et</string>
+  <string name="chooseCustomBackground" comment="Theme settings entry that opens the custom background picker.">Fərdi fon seçin</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">Təmizlə</string>
+  <string name="clearMoves" comment="Menu action that removes all moves and variations from the standalone analysis board.">Həmlələri təmizlə</string>
+  <string name="codeFieldLabel" comment="Label of the text field where the user enters their email login code.">Kod</string>
+  <string name="copied" comment="Snackbar shown after copying a challenge URL to the clipboard.">Köçürüldü.</string>
   <string name="correspondenceClearSavedMove" comment="This is shown in the correspondence game screen. Will clear the saved move.">Saxlanılmış gedişi təmizlə</string>
+  <string name="deleteYourAccount" comment="iOS-only settings entry that opens the account deletion page.">Hesabınızı silin</string>
+  <string name="displayModeCompact" comment="Label of the game history display mode menu entry that switches to the compact game list.">Yığcam</string>
   <string name="displayModeDetailed" comment="Label of the game history display mode menu entry that switches to the detailed game list.">Ətraflı</string>
   <string name="feedbackButton" comment="Shown in the settings, pressing this button will redirect to the lichess contact site.">Rəy bildirin</string>
+  <string name="filters" comment="Label of the board editor bottom bar button that opens position filters.">Filterlər</string>
+  <string name="goodDay" comment="A greeting that is shown on the app's home page, e.g. 'Good day, GM Magnus' (%s is substituted with the user's name). This is associated with a 'sun' icon and is displayed only between 06:00 and 18:00 local time. If the language you're translating into does not have this time based concept, just use a generic formula (like 'Hello' in english).">Gününüz xeyir, %s</string>
+  <string name="goodDayWithoutName" comment="A greeting that is shown on the app's home page, when the user is not logged in. This is associated with a 'sun' icon and is displayed only between 06:00 and 18:00 local time. If the language you're translating into does not have this time based concept, just use a generic formula (like 'Hello' in english).">Gününüz xeyir</string>
+  <string name="goodEvening" comment="A greeting that is shown on the app's home page, e.g. 'Good evening, GM Magnus' (%s is substituted with the user's name). This is associated with a 'moon' icon and is displayed only between 18:00 and 06:00 local time. If the language you're translating into does not have this time based concept, just use a generic formula (like 'Hello' in english).">Axşamınız xeyir, %s</string>
+  <string name="goodEveningWithoutName" comment="A greeting that is shown on the app's home page, when the user is not logged in. This is associated with a 'moon' icon and is displayed only between 18:00 and 06:00 local time. If the language you're translating into does not have this time based concept, just use a generic formula (like 'Hello' in english).">Axşamınız xeyir</string>
+  <string name="hello" comment="Label of the home screen 'Hello' widget in the home customization editor.">Salam</string>
   <string name="homeTab" comment="The tab in bottom navigation bar. Must be very short (10 characters max) to avoid ugly text shifting issues." maxLength="10">Ana səhifə</string>
+  <string name="httpLogs" comment="Settings entry and screen title showing the network request logs stored on the device.">Şəbəkə qeydləri</string>
   <string name="mustBeLoggedIn" comment="This is shown when the user tries to access a feature that requires login.">Bu səhifəni görmək üçün daxil olmalısınız.</string>
+  <string name="nbOfflinePuzzles" comment="Label for the puzzle setting that controls how many puzzles are downloaded and kept available for offline play.">Oflayn tapmacalar</string>
+  <string name="newGame" comment="New game button in OTB and play against offline computer features">Yeni oyun</string>
+  <string name="nextMistake" comment="Bottom bar button in the retro (mistake finder) analysis mode.">Növbəti səhv</string>
   <string name="noSearchResults" comment="This is shown when the search did not return any results.">Nəticə yoxdur</string>
+  <string name="notFollowingAnyUser" comment="This is shown in the list that contains user followed by the user. Displayed if the user does not follow any users.">Heç bir istifadəçini izləmirsiniz</string>
   <string name="okButton" comment="This is used in varius confirmations dialogs. Translation should be short." maxLength="10">Təsdiqlə</string>
+  <string name="openingExplorerNotAvailableOffline" comment="Shown in the opening explorer when the device is offline.">Debüt bələdçisi oflayn rejimdə mövcud deyil</string>
   <string name="overTheBoard" comment="Used in the main play menu to launch the Over the board game mode.">Taxta üzərində</string>
   <string name="perfShortAntichess" comment="Short label for the Antichess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Antichess</string>
+  <string name="perfShortAtomic" comment="Short label for the Atomic performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Atom</string>
+  <string name="perfShortBlitz" comment="Short label for the Blitz chess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Blits</string>
+  <string name="perfShortBullet" comment="Short label for the Bullet chess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Bullet</string>
   <string name="perfShortChess960" comment="Short label for the Chess960 performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">960</string>
+  <string name="perfShortClassical" comment="Short label for the Classical chess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Klassik</string>
+  <string name="perfShortCorrespondence" comment="Short label for the Correspondence chess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Yazışma.</string>
+  <string name="perfShortCrazyhouse" comment="Short label for the Crazyhouse performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Kreyzihaus</string>
+  <string name="perfShortFromPosition" comment="Short label for the From Position chess performance. Used in compact UI such as perf cards and game filters, where visual width is limited. Use a short abbreviation rather than the full name. The max length is only a rough cross-language limit; for CJK languages, prefer 2-4 characters if possible." maxLength="10">Mövqedən.</string>
+  <string name="pgnCopied" comment="Snackbar shown after copying a PGN line to the clipboard.">PGN köçürüldü.</string>
   <string name="playersMatchingSearchTerm" comment="This is shown when searching for a player. %s is the string that user entered in the search bar">\"%s\" ilə oyunçular</string>
   <string name="positionLeft" comment="Appears in the board settings screen to indicate clock position.">Sol</string>
   <string name="positionRight" comment="Appears in the board settings screen to indicate clock position.">Sağ</string>
@@ -26,13 +58,19 @@
   <string name="puzzlesTab" comment="The tab in bottom navigation bar. Must be very short (10 characters max) to avoid ugly text shifting issues." maxLength="10">Tapmacalar</string>
   <string name="recentSearches" comment="Title of the recent searches section in the search screen.">Son axtarışlar</string>
   <string name="settingsClockPosition" comment="Clock position entry in main settings screen.">Saat mövqeyi</string>
+  <string name="settingsHomeWidgets" comment="Settings entry. Allow to enable which widgets are displayed on the home screen.">Ana səhifə vidcetləri</string>
   <string name="settingsImmersiveMode" comment="Entry in the settings. When enabled, the app will hide the navigation bar and status bar.">İmmersiv rejim</string>
+  <string name="settingsPickAnImageHideBoard" comment="Displayed in theme background choice screen, to hide the board when viewing chosen image.">Lövhəni gizlə</string>
+  <string name="settingsShowBorder" comment="Settings found in theme screen. If enabled a border will be shown around the board.">Lövhəni göstər</string>
+  <string name="share" comment="Generic label of a button or menu action that shares something (a game, a position, a link...).">Paylaş</string>
   <string name="shareGamePGN" comment="Menu action that shares the PGN of a game">PGN-i paylaş</string>
   <string name="shareGameURL" comment="Menu action that shares the URL of the current game">Oyunun URL-ni paylaş</string>
   <string name="sharePositionAsFEN" comment="Menu action that shares the current position as a FEN string">Pozisiyanı FEN olaraq paylaş</string>
   <string name="sharePuzzle" comment="This is shown in the puzzle screen. When pressed, the user can share the puzzle.">Bu tapmacanı paylaş</string>
   <string name="showComments" comment="Shown in the analysis screen.">Şərhləri göstər</string>
   <string name="showResult" comment="This is the label of a button in the bottom bar shown when viewing a game from your history. Pressing the button will open a dialog showing the game's result (e.g 'White resigned') and displaying button such as 'new opponent'">Nəticəni göstər</string>
+  <string name="signInWithEmail" comment="Sign in option and screen title for the email login code flow.">E-poçt ilə giriş et</string>
+  <string name="smallBoard" comment="Analysis/broadcast/study settings switch that uses a smaller board.">Kiçik lövhə</string>
   <string name="somethingWentWrong" comment="This is a generic text to be shown when something unexpected happens, e.g. failing to load data from the server.">Xəta baş verdi.</string>
   <string name="systemColors" comment="The title of the system colors setting. When enabling this, tha app's colors will match those of the operating system.">Sistem rəngləri</string>
   <string name="theme" comment="Graphic theme section in the global app settings.">Mövzu</string>

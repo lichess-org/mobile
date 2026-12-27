@@ -6,6 +6,7 @@
   <string name="allGames" comment="This is shown instead of 'Number of Games' if the number could not be loaded">සියළුම තරග</string>
   <string name="areYouSure" comment="This is shown in confirmation dialogs.">ඔබට විශ්වාස ද?</string>
   <string name="boardSettings" comment="This is shown in the app main settings screen, which opens a screen dedicated to chess board settings.">බෝඩ් පසුතලය</string>
+  <string name="bronsteinDelay" comment="Name of the Bronstein delay chess clock time control type.">බ්‍රොන්ස්ටයින් ප්‍රමාදය</string>
   <string name="cancelTakebackOffer" comment="Menu action that cancels a previous takeback offer">නැවත තරග කිරීමේ යෝජනාව අවලංගු කරන්න</string>
   <string name="challengeCreated" comment="Shown as a bottom banner when another player has been challenged.">අභියෝගය නිර්මාණය කරන ලදී: ක්‍රීඩාව ආරම්භ වූ විට ඔබට දැනුම් දෙනු ලැබේ.\nඔබට මුල් පිටුවෙන් ප්‍රවේශ විය හැක.</string>
   <string name="clearButton" comment="Buttons that clear things, e.g. recent searches. Should be short." maxLength="10">මකන්න</string>
