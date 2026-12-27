@@ -241,7 +241,10 @@ class _ReportUserScreenState() extends ConsumerState<ReportUserScreen> {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton.icon(
-                    style: TextButton.styleFrom(padding: const EdgeInsetsDirectional.only(end: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsetsDirectional.only(end: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
                     onPressed: _submitting
                         ? null
                         : () => launchUrl(Uri.https('lichess.org', '/page/report-faq')),
