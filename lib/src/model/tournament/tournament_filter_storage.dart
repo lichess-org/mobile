@@ -46,10 +46,7 @@ abstract final class TournamentFilterStorage {
         ratingLimits: ISet<int?>([
           if (limits is List<Object?>)
             for (final Object? limit in limits)
-              if (limit == null)
-                null
-              else if (limit is int && limit > 0)
-                limit,
+              if (limit == null) null else if (limit is int && limit > 0) limit,
         ]),
         variants: ISet(
           playSupportedVariants.where(
