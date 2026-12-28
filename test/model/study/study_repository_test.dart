@@ -9,9 +9,11 @@ import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/game/player.dart';
 import 'package:lichess_mobile/src/model/study/study.dart';
+import 'package:lichess_mobile/src/model/study/study_filter.dart';
 import 'package:lichess_mobile/src/model/study/study_repository.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:lichess_mobile/src/view/study/add_pgn_to_study_screen.dart';
 
 import '../../test_container.dart';
 import '../../test_helpers.dart';
@@ -511,6 +513,193 @@ void main() {
           ].lock,
         ),
       );
+    });
+  });
+
+  group('StudyRepository.createStudyCopyingExisting', () {
+    const newStudyPayload = CreateStudyPayload(
+      name: 'Copied Study',
+      chat: StudyFeatureAccess.member,
+      cloneable: StudyFeatureAccess.everyone,
+      computer: StudyFeatureAccess.everyone,
+      explorer: StudyFeatureAccess.everyone,
+      shareable: StudyFeatureAccess.everyone,
+      visibility: StudyVisibility.unlisted,
+      sticky: true,
+    );
+    const newChapterPayload = CreateStudyChapterPayload(
+      pgn: '1. e4 c5 2. Nf3 d6',
+      name: 'B50 Sicilian Defense',
+      orientation: Side.black,
+    );
+
+    test('copies existing chapters first and then appends the new chapter', () async {
+      final calls = <String>[];
+      final bodies = <Map<String, String>>[];
+      final mockClient = MockClient((request) {
+        calls.add('${request.method} ${request.url.path}');
+        if (request.method == 'GET' && request.url.path == '/api/study/src12345.pgn') {
+          return mockResponse('[Event "Original: Ch 1"]\n\n1. d4 d5 2. c4', 200);
+        }
+        if (request.method == 'POST' && request.url.path == '/api/study') {
+          return mockResponse(jsonEncode({'id': 'new67890'}), 200);
+        }
+        if (request.method == 'POST' && request.url.path == '/api/study/new67890/import-pgn') {
+          bodies.add(request.bodyFields);
+          final isInitial = request.bodyFields['initial'] == 'true';
+          return mockResponse(
+            jsonEncode({
+              'chapters': [
+                {'id': isInitial ? 'chCopy01' : 'chNew002'},
+              ],
+            }),
+            200,
+          );
+        }
+        return mockResponse('', 404);
+      });
+
+      final container = await makeTestContainer(mockClient);
+      final repo = container.read(studyRepositoryProvider);
+
+      final (studyId, appended) = await repo.createStudyCopyingExisting(
+        sourceStudyId: const StudyId('src12345'),
+        study: newStudyPayload,
+        newChapter: newChapterPayload,
+      );
+
+      expect(studyId, const StudyId('new67890'));
+      expect(appended, const IListConst([StudyChapterId('chNew002')]));
+      expect(calls, [
+        'GET /api/study/src12345.pgn',
+        'POST /api/study',
+        'POST /api/study/new67890/import-pgn',
+        'POST /api/study/new67890/import-pgn',
+      ]);
+      expect(bodies[0]['initial'], 'true');
+      expect(bodies[0]['pgn'], contains('1. d4 d5 2. c4'));
+      expect(bodies[1]['initial'], 'false');
+      expect(bodies[1]['name'], 'B50 Sicilian Defense');
+      expect(bodies[1]['orientation'], 'black');
+      expect(bodies[1]['pgn'], '1. e4 c5 2. Nf3 d6');
+    });
+
+    test('fails without creating a new study when source PGN cannot be fetched', () async {
+      final calls = <String>[];
+      final mockClient = MockClient((request) {
+        calls.add('${request.method} ${request.url.path}');
+        if (request.url.path == '/api/study/priv1234.pgn') {
+          return mockResponse('Forbidden', 403);
+        }
+        return mockResponse('', 404);
+      });
+
+      final container = await makeTestContainer(mockClient);
+      final repo = container.read(studyRepositoryProvider);
+
+      await expectLater(
+        repo.createStudyCopyingExisting(
+          sourceStudyId: const StudyId('priv1234'),
+          study: newStudyPayload,
+          newChapter: newChapterPayload,
+        ),
+        throwsA(isA<Object>()),
+      );
+      expect(calls, ['GET /api/study/priv1234.pgn']);
+    });
+
+    test('fails without creating a new study when source PGN is empty', () async {
+      final calls = <String>[];
+      final mockClient = MockClient((request) {
+        calls.add('${request.method} ${request.url.path}');
+        if (request.url.path == '/api/study/empty123.pgn') {
+          return mockResponse('   \n  ', 200);
+        }
+        return mockResponse('', 404);
+      });
+
+      final container = await makeTestContainer(mockClient);
+      final repo = container.read(studyRepositoryProvider);
+
+      await expectLater(
+        repo.createStudyCopyingExisting(
+          sourceStudyId: const StudyId('empty123'),
+          study: newStudyPayload,
+          newChapter: newChapterPayload,
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect(calls, ['GET /api/study/empty123.pgn']);
+    });
+  });
+
+  group('canEditStudy', () {
+    StudyPageItem makeItem({UserId? ownerId, List<StudyMember> members = const []}) =>
+        StudyPageItem(
+          id: const StudyId('st123456'),
+          name: 'Test',
+          liked: false,
+          likes: 0,
+          updatedAt: DateTime.utc(2026, 1, 1),
+          owner: ownerId != null ? LightUser(id: ownerId, name: ownerId.value) : null,
+          topics: const IListConst([]),
+          members: members.lock,
+          chapters: const IListConst(['Ch 1']),
+          flair: null,
+          visibility: StudyVisibility.private,
+        );
+
+    test('matches owner and contributor IDs case-insensitively', () {
+      final owned = makeItem(ownerId: const UserId('Alice'));
+      expect(canEditStudy(owned, const UserId('alice')), isTrue);
+      expect(canEditStudy(owned, const UserId('bob')), isFalse);
+
+      final contributed = makeItem(
+        ownerId: const UserId('other'),
+        members: const [
+          StudyMember(
+            user: LightUser(id: UserId('Bob'), name: 'Bob'),
+            role: 'w',
+          ),
+          StudyMember(
+            user: LightUser(id: UserId('Reader'), name: 'Reader'),
+            role: 'r',
+          ),
+        ],
+      );
+      expect(canEditStudy(contributed, const UserId('bob')), isTrue);
+      expect(canEditStudy(contributed, const UserId('reader')), isFalse);
+    });
+  });
+
+  group('StudyRepository.getUserStudies', () {
+    test('parses NDJSON, sorts by updatedAt, and filters by search query', () async {
+      final mockClient = MockClient((request) {
+        if (request.url.path == '/api/study/by/alice') {
+          return mockResponse(
+            '{"id":"st1","name":"Sicilian Repertoire","createdAt":1000,"updatedAt":2000}\n'
+            '{"id":"st2","name":"Endgame Drills","createdAt":1500,"updatedAt":5000}\n'
+            '\n',
+            200,
+          );
+        }
+        return mockResponse('', 404);
+      });
+
+      final container = await makeTestContainer(mockClient);
+      final repo = container.read(studyRepositoryProvider);
+      const owner = LightUser(id: UserId('alice'), name: 'Alice');
+
+      final all = await repo.getUserStudies(owner: owner);
+      expect(all.nextPage, isNull);
+      expect(all.studies.map((s) => s.id.value).toList(), ['st2', 'st1']);
+      expect(all.studies.every((s) => canEditStudy(s, owner.id)), isTrue);
+
+      final filtered = await repo.getUserStudies(owner: owner, search: 'sicilian');
+      expect(filtered.studies.map((s) => s.id.value).toList(), ['st1']);
+
+      final oldest = await repo.getUserStudies(owner: owner, order: StudyListOrder.oldest);
+      expect(oldest.studies.map((s) => s.id.value).toList(), ['st1', 'st2']);
     });
   });
 }

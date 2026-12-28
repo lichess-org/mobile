@@ -75,5 +75,19 @@ void main() {
       final budget = EngineBudget(maxMemoryInMb: engineMaxMemoryFor(12288), maxCores: 8);
       expect(budget.engineHash, kMaxHashPerEngineInMb);
     });
+
+    test('user-selectable hash sizes allow up to 512MB when RAM permits', () {
+      const large = EngineBudget(maxMemoryInMb: 1200, maxCores: 8);
+      expect(large.maxUserHash, kMaxUserHashPerEngineInMb);
+      expect(large.availableHashSizes, [16, 32, 64, 128, 256, 512]);
+      expect(large.hashSizeFor(null), large.engineHash);
+      expect(large.hashSizeFor(512), 512);
+      expect(large.hashSizeFor(1024), 512);
+      expect(large.hashSizeFor(8), 16);
+
+      const small = EngineBudget(maxMemoryInMb: 128, maxCores: 4);
+      expect(small.availableHashSizes, [16, 32, 64]);
+      expect(small.hashSizeFor(512), 64);
+    });
   });
 }

@@ -4,6 +4,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/constants.dart';
+import 'package:lichess_mobile/src/model/analysis/practice_controller.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/eval.dart';
@@ -23,6 +24,7 @@ import 'package:lichess_mobile/src/view/analysis/analysis_board.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_layout.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_player_widget.dart';
 import 'package:lichess_mobile/src/view/analysis/board_size_toggle_button.dart';
+import 'package:lichess_mobile/src/view/analysis/practice_panel.dart';
 import 'package:lichess_mobile/src/view/analysis/server_analysis.dart';
 import 'package:lichess_mobile/src/view/engine/engine_gauge.dart';
 import 'package:lichess_mobile/src/view/engine/engine_lines.dart';
@@ -377,6 +379,9 @@ class const _Body({
     final numEvalLines = enginePrefs.numEvalLines;
 
     final gamebookActive = studyState.gamebookActive;
+    final isPracticeActive = ref.watch(
+      practiceControllerProvider(studyState.evaluationContext).select((p) => p.isActive),
+    );
     final engineGaugeParams = studyState.engineGaugeParams(enginePrefs);
     final isComputerAnalysisAllowed = studyState.isComputerAnalysisAllowed;
     final isLocalEvaluationEnabled = studyState.isEngineAvailable(enginePrefs);
@@ -407,13 +412,17 @@ class const _Body({
       boardHeader: pov == Side.white ? playerWidgets.black : playerWidgets.white,
       boardFooter: pov == Side.white ? playerWidgets.white : playerWidgets.black,
       engineGaugeBuilder:
-          isComputerAnalysisAllowed && showEvaluationGauge && engineGaugeParams != null
+          !isPracticeActive &&
+              isComputerAnalysisAllowed &&
+              showEvaluationGauge &&
+              engineGaugeParams != null
           ? (context) {
               return EngineGauge(params: engineGaugeParams);
             }
           : null,
       engineLines:
-          isComputerAnalysisAllowed &&
+          !isPracticeActive &&
+              isComputerAnalysisAllowed &&
               studyPrefs.showEngineLines &&
               isLocalEvaluationEnabled &&
               numEvalLines > 0
@@ -421,6 +430,14 @@ class const _Body({
               filters: (context: studyState.evaluationContext, path: studyState.currentPath),
               analysisState: studyState,
               onTapMove: ref.read(studyControllerProvider(options).notifier).onUserMove,
+            )
+          : null,
+      overridePanel: isPracticeActive
+          ? PracticePanel(
+              evaluationContext: studyState.evaluationContext,
+              onExit: () => ref
+                  .read(practiceControllerProvider(studyState.evaluationContext).notifier)
+                  .stop(),
             )
           : null,
       bottomBar: StudyBottomBar(
@@ -460,6 +477,19 @@ class const _Body({
                   serverAnalysisSource: studyState.serverAnalysisSource,
                   playersAnalysis: studyState.playersAnalysis,
                   pgnHeaders: studyState.pgnHeaders,
+                  root: studyState.root,
+                  evaluationContext: studyState.evaluationContext,
+                  division: studyState.analysisSummary?.division,
+                  openingName:
+                      studyState.currentBranchOpening?.name ?? studyState.pgnHeaders.get('Opening'),
+                  rootPly: studyState.root?.position.ply,
+                  currentNodePly: studyState.currentPosition?.ply,
+                  isOnMainline: studyState.isOnMainline,
+                  onJumpToNode: ref
+                      .read(studyControllerProvider(options).notifier)
+                      .jumpToNthNodeOnMainline,
+                  getCurrentPath: () =>
+                      ref.read(studyControllerProvider(options)).requireValue.currentPath,
                   acplChartParams: studyState.acplChartData != null
                       ? (
                           acplChartData: studyState.acplChartData!,
@@ -543,6 +573,9 @@ class _StudyAnalysisBoardState()
 
   @override
   bool get showEndgameGlyphs => analysisState.currentNode.children.isEmpty;
+
+  @override
+  bool get supportsPractice => true;
 
   @override
   void onUserMove(Move move) {

@@ -20,6 +20,9 @@ class const RetroSettingsScreen(final RetroOptions options) extends ConsumerWidg
       body: ListView(
         children: [
           EngineSettingsWidget(
+            onEngineChanged: () {
+              ref.read(ctrlProvider.notifier).requestEval();
+            },
             onSetEngineSearchTime: (value) {
               ref.read(ctrlProvider.notifier).setEngineSearchTime(value);
             },

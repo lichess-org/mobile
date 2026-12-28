@@ -25,6 +25,9 @@ class const StudyList({
   required final StudyListOrder order,
   required final void Function(BuildContext, StudyPageItem) onStudyTap,
 
+  /// Whether to show an explicit `Public` / `Unlisted` / `Private` visibility badge on each item.
+  final bool showVisibilityBadge = false,
+
   /// Shown at the top of the list, such as the [StudyCategoryChips].
   final Widget? header,
 
@@ -168,6 +171,7 @@ class _StudyListState() extends ConsumerState<StudyList> {
           return StudyListItem(
             study: studies[index - leadingItems.length],
             flairSize: 30.0,
+            showVisibilityBadge: widget.showVisibilityBadge,
             onTap: (context, study) {
               if (!_tapUnfocusesSearch) widget.onStudyTap(context, study);
             },
@@ -216,6 +220,7 @@ class const StudyListItem({
   required final StudyPageItem study,
   final double? flairSize,
   final int? titleMaxLines,
+  final bool showVisibilityBadge = false,
   required final void Function(BuildContext, StudyPageItem) onTap,
   super.key,
 }) extends StatelessWidget {
@@ -224,7 +229,8 @@ class const StudyListItem({
     return ListTile(
       leading: _StudyFlair(flair: study.flair, size: flairSize ?? 24.0),
       title: Text(study.name, overflow: TextOverflow.ellipsis, maxLines: titleMaxLines ?? 2),
-      subtitle: _StudySubtitle(study: study),
+      subtitle: _StudySubtitle(study: study, showVisibilityBadge: showVisibilityBadge),
+      trailing: showVisibilityBadge ? _StudyVisibilityBadge(visibility: study.visibility) : null,
       onTap: () => onTap(context, study),
       onLongPress: () {
         showAdaptiveBottomSheet<void>(
@@ -303,13 +309,16 @@ class const _StudyFlair({required final String? flair, required final double siz
   }
 }
 
-class const _StudySubtitle({required final StudyPageItem study}) extends StatelessWidget {
+class const _StudySubtitle({
+  required final StudyPageItem study,
+  final bool showVisibilityBadge = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text.rich(
       TextSpan(
         children: [
-          if (study.visibility != StudyVisibility.public)
+          if (!showVisibilityBadge && study.visibility != StudyVisibility.public)
             const WidgetSpan(
               alignment: PlaceholderAlignment.middle,
               child: Icon(Icons.lock_rounded, size: 14),
@@ -328,6 +337,37 @@ class const _StudySubtitle({required final StudyPageItem study}) extends Statele
             const TextSpan(text: ' • '),
           ],
           TextSpan(text: relativeDate(context.l10n, study.updatedAt)),
+        ],
+      ),
+    );
+  }
+}
+
+class const _StudyVisibilityBadge({required final StudyVisibility visibility})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final (label, icon, color) = switch (visibility) {
+      StudyVisibility.public => ('Public', Icons.public, Colors.green),
+      StudyVisibility.unlisted => ('Unlisted', Icons.link, Colors.orange),
+      StudyVisibility.private => ('Private', Icons.lock_outline, Colors.blueGrey),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(12.0),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        mainAxisSize: .min,
+        spacing: 4.0,
+        children: [
+          Icon(icon, size: 12.0, color: color),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11.0, fontWeight: .w600, color: color),
+          ),
         ],
       ),
     );

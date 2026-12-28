@@ -629,10 +629,30 @@ class AnalysisController(final AnalysisOptions options)
     );
   }
 
+  /// Returns the sequence of moves from the root node up to [path].
+  IList<Move> movesOnPath(UciPath path) =>
+      _root.branchesOn(path).map((branch) => branch.sanMove.move).toIList();
+
   /// Makes a full PGN string (including headers and comments) of the current game state.
   String makeExportPgn() {
     final curState = state.requireValue;
     return _root.makePgn(curState.pgnHeaders, curState.pgnRootComments);
+  }
+
+  /// Makes a full PGN string (including variations and comments), adding `ECO` and `Opening`
+  /// headers when absent.
+  String makeExportPgnWithOpening({String? eco, String? openingName}) {
+    final curState = state.requireValue;
+    var headers = curState.pgnHeaders;
+    if (eco != null && eco.isNotEmpty && !(headers['ECO']?.isNotEmpty ?? false)) {
+      headers = headers.add('ECO', eco);
+    }
+    if (openingName != null &&
+        openingName.isNotEmpty &&
+        !(headers['Opening']?.isNotEmpty ?? false)) {
+      headers = headers.add('Opening', openingName);
+    }
+    return _root.makePgn(headers, curState.pgnRootComments);
   }
 
   /// Makes a PGN string up to the current node only.

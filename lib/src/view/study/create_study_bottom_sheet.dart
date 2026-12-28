@@ -1,4 +1,5 @@
 import 'package:dartchess/dartchess.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/study/study.dart';
@@ -13,8 +14,14 @@ import 'package:material_ui/material_ui.dart';
 class const CreateStudyBottomSheet({
   required final LightUser user,
   final void Function(BuildContext, StudyId)? onStudyCreated,
+  final void Function(BuildContext, StudyId, IList<StudyChapterId>)? onStudyAndChaptersCreated,
   final String? pgn,
   final Side? orientation,
+  final String? initialStudyName,
+  final String? initialChapterName,
+  final String? noticeMessage,
+  final StudyId? sourceStudyIdToCopy,
+  final int? sourceStudyChapterCount,
 }) extends ConsumerStatefulWidget {
   @override
   ConsumerState<CreateStudyBottomSheet> createState() => _CreateStudyBottomSheetState();
@@ -36,7 +43,10 @@ class _CreateStudyBottomSheetState() extends ConsumerState<CreateStudyBottomShee
 
   @override
   void initState() {
-    payload = payload.copyWith(name: "${widget.user.name}'s Study");
+    final trimmed = widget.initialStudyName?.trim();
+    payload = payload.copyWith(
+      name: (trimmed != null && trimmed.isNotEmpty) ? trimmed : "${widget.user.name}'s Study",
+    );
     _nameController.text = payload.name;
     super.initState();
   }
@@ -57,6 +67,36 @@ class _CreateStudyBottomSheetState() extends ConsumerState<CreateStudyBottomShee
         EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       ),
       children: [
+        if (widget.noticeMessage case final notice?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20.0, 0.0, 20.0, 8.0),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
+              decoration: BoxDecoration(
+                color: ColorScheme.of(context).secondaryContainer,
+                borderRadius: BorderRadius.circular(10.0),
+              ),
+              child: Row(
+                spacing: 8.0,
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 18.0,
+                    color: ColorScheme.of(context).onSecondaryContainer,
+                  ),
+                  Expanded(
+                    child: Text(
+                      notice,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: ColorScheme.of(context).onSecondaryContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         Card.filled(
           margin: Styles.bodySectionPadding,
           child: Padding(
@@ -190,9 +230,19 @@ class _CreateStudyBottomSheetState() extends ConsumerState<CreateStudyBottomShee
                     payload,
                     pgn: widget.pgn,
                     orientation: widget.orientation,
+                    sourceStudyIdToCopy: widget.sourceStudyIdToCopy,
+                    sourceStudyChapterCount: widget.sourceStudyChapterCount,
                   ),
-                  initialChapterName: context.l10n.studyChapterX('1'),
-                  onChaptersCreated: (studyId, _) => widget.onStudyCreated?.call(context, studyId),
+                  initialChapterName: (widget.initialChapterName?.trim().isNotEmpty ?? false)
+                      ? widget.initialChapterName!.trim()
+                      : context.l10n.studyChapterX('1'),
+                  onChaptersCreated: (studyId, chapterIds) {
+                    if (widget.onStudyAndChaptersCreated case final cb?) {
+                      cb(context, studyId, chapterIds);
+                    } else {
+                      widget.onStudyCreated?.call(context, studyId);
+                    }
+                  },
                 ),
               );
             },

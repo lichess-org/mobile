@@ -11,6 +11,7 @@ import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
 import 'package:lichess_mobile/src/widgets/settings.dart';
+import 'package:lichess_mobile/src/widgets/tactical_overlay_badge.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const AnalysisSettingsScreen(final AnalysisOptions options) extends ConsumerWidget {
@@ -105,7 +106,43 @@ class const AnalysisSettingsScreen(final AnalysisOptions options) extends Consum
                   ),
                 ],
               ),
+              ListSection(
+                header: const SettingsSectionTitle('Tactical overlays'),
+                children: [
+                  SwitchSettingTile(
+                    leading: const TacticalOverlayBadge(kind: .undefended, size: 24),
+                    title: const Text('Undefended pieces'),
+                    value: prefs.showUndefendedPieces,
+                    onChanged: (_) =>
+                        ref.read(analysisPreferencesProvider.notifier).toggleShowUndefendedPieces(),
+                  ),
+                  SwitchSettingTile(
+                    leading: const TacticalOverlayBadge(kind: .pinned, size: 24),
+                    title: const Text('Pinned pieces'),
+                    value: prefs.showPinnedPieces,
+                    onChanged: (_) =>
+                        ref.read(analysisPreferencesProvider.notifier).toggleShowPinnedPieces(),
+                  ),
+                  SwitchSettingTile(
+                    leading: const TacticalOverlayBadge(kind: .checkableKing, size: 24),
+                    title: const Text('Checkable king'),
+                    value: prefs.showCheckableKing,
+                    onChanged: (_) =>
+                        ref.read(analysisPreferencesProvider.notifier).toggleShowCheckableKing(),
+                  ),
+                  SwitchSettingTile(
+                    leading: const TacticalOverlayBadge(kind: .trapped, size: 24),
+                    title: const Text('Trapped pieces'),
+                    value: prefs.showTrappedPieces,
+                    onChanged: (_) =>
+                        ref.read(analysisPreferencesProvider.notifier).toggleShowTrappedPieces(),
+                  ),
+                ],
+              ),
               EngineSettingsWidget(
+                onEngineChanged: () {
+                  ref.read(ctrlProvider.notifier).requestEval();
+                },
                 onSetEngineSearchTime: (value) {
                   ref.read(ctrlProvider.notifier).setEngineSearchTime(value);
                 },

@@ -123,6 +123,9 @@ class const AnalysisLayout({
   ///
   /// If not null, will render a [PocketsMenu] for each player.
   final Pockets? pockets,
+
+  /// When non-null, replaces the tab bar and tab view content (used for inline practice mode).
+  final Widget? overridePanel,
   super.key,
 }) extends ConsumerWidget {
   @override
@@ -259,12 +262,19 @@ class const AnalysisLayout({
                           child: Card(
                             clipBehavior: Clip.hardEdge,
                             semanticContainer: false,
-                            child: _AnalysisTabView(
-                              bottomInset: 0.0,
-                              tabs: tabs,
-                              controller: tabController,
-                              children: children,
-                            ),
+                            child: overridePanel != null
+                                ? MediaQuery(
+                                    data: MediaQuery.of(context).copyWith(
+                                      padding: MediaQuery.paddingOf(context).copyWith(bottom: 0.0),
+                                    ),
+                                    child: overridePanel!,
+                                  )
+                                : _AnalysisTabView(
+                                    bottomInset: 0.0,
+                                    tabs: tabs,
+                                    controller: tabController,
+                                    children: children,
+                                  ),
                           ),
                         ),
                         if (pockets != null)
@@ -382,12 +392,20 @@ class const AnalysisLayout({
                         : EdgeInsets.zero,
                     child: Container(
                       decoration: BoxDecoration(color: tabViewColor),
-                      child: _AnalysisTabView(
-                        bottomInset: tabViewBottomInset,
-                        tabs: tabs,
-                        controller: tabController,
-                        children: children,
-                      ),
+                      child: overridePanel != null
+                          ? MediaQuery(
+                              data: MediaQuery.of(context).copyWith(
+                                padding: MediaQuery.paddingOf(context)
+                                    .copyWith(bottom: tabViewBottomInset),
+                              ),
+                              child: overridePanel!,
+                            )
+                          : _AnalysisTabView(
+                              bottomInset: tabViewBottomInset,
+                              tabs: tabs,
+                              controller: tabController,
+                              children: children,
+                            ),
                     ),
                   ),
                 ),

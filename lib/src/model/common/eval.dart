@@ -248,24 +248,25 @@ ISet<Shape> computeBestMoveShapes(
   /// Color for the next best moves arrows (when Stockfish MultiPv > 1)
   required Color nextBestMovesColor,
 }) {
-  // Scale down all moves with index > 0 based on how much worse their winning chances are compared to the best move
-  // (assume moves are ordered by their winning chances, so index==0 is the best move)
+  // Scale down moves with index > 0 both by their rank (so 2nd, 3rd, 4th... are progressively
+  // thinner even when evaluations are close) and by how much worse their winning chances are.
   double scaleArrowAgainstBestMove(int index) {
     const minScale = 0.15;
-    const maxScale = 1.0;
+    const rankScales = [1.0, 0.72, 0.50, 0.35, 0.24];
     const winningDiffScaleFactor = 2.5;
 
+    final rankScale = index < rankScales.length ? rankScales[index] : minScale;
     final bestMove = moves[0];
     final winningDiffComparedToBestMove = bestMove.winningChances - moves[index].winningChances;
     // Force minimum scale if the best move is significantly better than this move
-    if (winningDiffComparedToBestMove > 0.3) {
-      return minScale;
-    }
-    return clampDouble(
-      math.max(minScale, maxScale - winningDiffScaleFactor * winningDiffComparedToBestMove),
-      0,
-      1,
-    );
+    final evalScale = winningDiffComparedToBestMove > 0.3
+        ? minScale
+        : clampDouble(
+            math.max(minScale, 1.0 - winningDiffScaleFactor * winningDiffComparedToBestMove),
+            0,
+            1,
+          );
+    return math.max(minScale, math.min(rankScale, evalScale));
   }
 
   return ISet(
@@ -286,6 +287,53 @@ ISet<Shape> computeBestMoveShapes(
         })
         .expand((e) => e),
   );
+}
+
+/// Computes follow-up arrow shapes (plies 2..[maxSteps]) for the single best [PvData] line.
+///
+/// The first move of the line is omitted because [computeBestMoveShapes] already draws it.
+/// Stops early if a PV move fails to parse or is illegal in the resulting position.
+ISet<Shape> computeBestMovePvShapes(
+  PvData pv,
+  Position fromPosition,
+  PieceAssets pieceAssets, {
+  required Color bestMoveColor,
+  required Color opponentReplyColor,
+  int maxSteps = 3,
+}) {
+  if (pv.moves.length < 2 || maxSteps < 2) return const ISetConst({});
+
+  const stepScales = [1.0, 0.72, 0.48, 0.34];
+  final shapes = <Shape>{};
+  var pos = fromPosition;
+  final limit = math.min(maxSteps, pv.moves.length);
+
+  for (var i = 0; i < limit; i++) {
+    final move = Move.parse(pv.moves[i]);
+    if (move == null || !pos.isLegal(move)) break;
+
+    if (i > 0) {
+      final isSameSide = i.isEven;
+      final baseColor = isSameSide ? bestMoveColor : opponentReplyColor;
+      final opacityFactor = isSameSide ? 0.72 : 0.85;
+      final color = baseColor.withValues(alpha: baseColor.a * opacityFactor);
+      final scale = i < stepScales.length ? stepScales[i] : 0.25;
+
+      shapes.addAll(
+        moveShapes(
+          move: move,
+          color: color,
+          scale: scale,
+          sideToMove: pos.turn,
+          pieceAssets: pieceAssets,
+        ),
+      );
+    }
+
+    pos = pos.playUnchecked(move);
+  }
+
+  return shapes.toISet();
 }
 
 double cpToPawns(int cp) => cp / 100;

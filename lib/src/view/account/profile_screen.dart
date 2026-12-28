@@ -20,6 +20,7 @@ import 'package:lichess_mobile/src/view/account/edit_profile_screen.dart';
 import 'package:lichess_mobile/src/view/account/game_bookmarks_screen.dart';
 import 'package:lichess_mobile/src/view/game/game_list_tile.dart';
 import 'package:lichess_mobile/src/view/settings/account_preferences_screen.dart';
+import 'package:lichess_mobile/src/view/tutor/tutor_profile_entry_card.dart';
 import 'package:lichess_mobile/src/view/user/perf_cards.dart';
 import 'package:lichess_mobile/src/view/user/recent_games.dart';
 import 'package:lichess_mobile/src/view/user/user_activity.dart';
@@ -137,6 +138,7 @@ class _ProfileScreenState() extends ConsumerState<ProfileScreen> {
               child: ListView(
                 children: [
                   UserProfileWidget(user: user),
+                  TutorProfileEntryCard(userId: user.id, username: user.username, isMe: true),
                   const AccountPerfCards(),
                   UserStatsSection(user: user, isMe: true),
                   UserActivityWidget(activity: activity, user: user.lightUser),
