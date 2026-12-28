@@ -104,6 +104,7 @@ class const BroadcastGameSettingsScreen(
             ],
           ),
           EngineSettingsWidget(
+            onEngineChanged: () => ref.read(controller.notifier).requestEval(),
             onSetEngineSearchTime: (value) =>
                 ref.read(controller.notifier).setEngineSearchTime(value),
             onSetNumEvalLines: (value) => ref.read(controller.notifier).setNumEvalLines(value),

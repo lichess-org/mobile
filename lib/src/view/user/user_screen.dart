@@ -19,6 +19,7 @@ import 'package:lichess_mobile/src/utils/share.dart';
 import 'package:lichess_mobile/src/view/message/conversation_screen.dart';
 import 'package:lichess_mobile/src/view/play/challenge_odd_bots_screen.dart';
 import 'package:lichess_mobile/src/view/play/create_challenge_bottom_sheet.dart';
+import 'package:lichess_mobile/src/view/tutor/tutor_profile_entry_card.dart';
 import 'package:lichess_mobile/src/view/user/game_history_screen.dart';
 import 'package:lichess_mobile/src/view/user/perf_cards.dart';
 import 'package:lichess_mobile/src/view/user/recent_games.dart';
@@ -344,6 +345,7 @@ class const _UserProfileListView(
               ],
             ),
           ),
+          TutorProfileEntryCard(userId: user.id, username: user.username, isMe: false),
           PerfCards(user: user, isMe: false),
           UserStatsSection(user: user, isMe: false),
           UserActivityWidget(activity: AsyncData(activity), user: user.lightUser),

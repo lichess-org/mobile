@@ -4,9 +4,13 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/constants.dart';
+import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/game/game.dart';
 import 'package:lichess_mobile/src/model/game/material_diff.dart';
+import 'package:lichess_mobile/src/model/game/player.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
+import 'package:lichess_mobile/src/model/user/user_repository_providers.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
 import 'package:lichess_mobile/src/service/sound_service.dart';
 import 'package:lichess_mobile/src/styles/lichess_colors.dart';
@@ -16,7 +20,9 @@ import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/lichess_assets.dart';
 import 'package:lichess_mobile/src/utils/screen.dart';
 import 'package:lichess_mobile/src/view/account/rating_pref_aware.dart';
+import 'package:lichess_mobile/src/view/game/opponent_info_sheet.dart';
 import 'package:lichess_mobile/src/view/user/user_or_profile_screen.dart';
+import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
 import 'package:lichess_mobile/src/widgets/buttons.dart';
 import 'package:lichess_mobile/src/widgets/clock.dart';
 import 'package:lichess_mobile/src/widgets/material_diff.dart';
@@ -50,6 +56,10 @@ class const GamePlayer({
   /// Time left for the player to move at the start of the game.
   final Duration? timeToMove,
   final bool shouldLinkToUserProfile = true,
+  final bool showOpponentInfo = false,
+  final bool showInlineH2H = true,
+  final Crosstable? crosstable,
+  final UserId? otherUserId,
   final bool mePlaying = false,
   final bool canGoForward = false,
   final bool zenMode = false,
@@ -62,9 +72,165 @@ class const GamePlayer({
 
     final player = game.playerOf(side);
 
-    final tournament = game.meta.tournament;
+    final enableOpponentInfo = showOpponentInfo && !zenMode && player.user != null;
 
-    final playerWidget = Column(
+    final playerWidget = enableOpponentInfo
+        ? Consumer(
+            builder: (context, ref, _) => _GamePlayerContent(
+              game: game,
+              side: side,
+              player: player,
+              opponentUser: ref.watch(userProvider(player.user!.id)).value,
+              socketUri: socketUri,
+              matchupScore: matchupScore,
+              materialDiff: materialDiff,
+              materialDifferenceFormat: materialDifferenceFormat,
+              timeToMove: timeToMove,
+              mePlaying: mePlaying,
+              zenMode: zenMode,
+              clockPosition: clockPosition,
+              enableOpponentInfo: true,
+              showInlineH2H: showInlineH2H,
+              crosstable: crosstable,
+              otherUserId: otherUserId,
+              playerFontSize: playerFontSize,
+            ),
+          )
+        : _GamePlayerContent(
+            game: game,
+            side: side,
+            player: player,
+            opponentUser: null,
+            socketUri: socketUri,
+            matchupScore: matchupScore,
+            materialDiff: materialDiff,
+            materialDifferenceFormat: materialDifferenceFormat,
+            timeToMove: timeToMove,
+            mePlaying: mePlaying,
+            zenMode: zenMode,
+            clockPosition: clockPosition,
+            enableOpponentInfo: false,
+            showInlineH2H: false,
+            crosstable: crosstable,
+            otherUserId: otherUserId,
+            playerFontSize: playerFontSize,
+          );
+
+    // When the opponent has left, the countdown / claim choices take the whole
+    // table width (the clock is hidden) to leave enough room for the buttons.
+    if (opponentLeftCallbacks != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+        child: OpponentLeftCountdown(
+          countdown: opponentLeftCallbacks!.countdown,
+          canClaim: opponentLeftCallbacks!.canClaim,
+          onClaimWin: opponentLeftCallbacks!.onClaimWin,
+          onClaimDraw: opponentLeftCallbacks!.onClaimDraw,
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (clock != null && clockPosition == ClockPosition.left) Flexible(flex: 3, child: clock!),
+        if (mePlaying && confirmMoveCallbacks != null && canGoForward == false)
+          Expanded(
+            flex: 7,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 16.0),
+              child: ConfirmMove(
+                onConfirm: confirmMoveCallbacks!.confirm,
+                onCancel: confirmMoveCallbacks!.cancel,
+              ),
+            ),
+          )
+        else
+          Expanded(
+            flex: 7,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 16.0),
+              child: enableOpponentInfo
+                  ? GestureDetector(
+                      behavior: .opaque,
+                      onTap: () {
+                        final navigator = Navigator.of(context);
+                        showAdaptiveBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          useRootNavigator: true,
+                          builder: (_) => OpponentInfoBottomSheet(
+                            lightUser: player.user!,
+                            perf: game.meta.perf,
+                            navigator: navigator,
+                            crosstable: crosstable,
+                            otherUserId: otherUserId,
+                            isOnline: player.onGame,
+                            compareAsMe: game.me != null,
+                          ),
+                        );
+                      },
+                      child: playerWidget,
+                    )
+                  : shouldLinkToUserProfile
+                  ? GestureDetector(
+                      onTap: player.user != null
+                          ? () =>
+                                Navigator.of(context)
+                                    .push(UserOrProfileScreen.buildRoute(player.user!))
+                          : null,
+                      child: playerWidget,
+                    )
+                  : playerWidget,
+            ),
+          ),
+        if (clock != null && clockPosition == ClockPosition.right) Flexible(flex: 3, child: clock!),
+      ],
+    );
+  }
+}
+
+class const _GamePlayerContent({
+  required final BaseGame game,
+  required final Side side,
+  required final Player player,
+  required final User? opponentUser,
+  required final Uri? socketUri,
+  required final double? matchupScore,
+  required final MaterialDiffSide? materialDiff,
+  required final MaterialDifferenceFormat? materialDifferenceFormat,
+  required final Duration? timeToMove,
+  required final bool mePlaying,
+  required final bool zenMode,
+  required final ClockPosition clockPosition,
+  required final bool enableOpponentInfo,
+  required final bool showInlineH2H,
+  required final Crosstable? crosstable,
+  required final UserId? otherUserId,
+  required final double playerFontSize,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final tournament = game.meta.tournament;
+    final country = enableOpponentInfo ? opponentUser?.profile?.country : null;
+    final isNew = enableOpponentInfo && isNewAccount(opponentUser?.createdAt);
+    final hasTosViolation = enableOpponentInfo && opponentUser?.tosViolation == true;
+    final perfProg = enableOpponentInfo ? opponentUser?.perfs[game.meta.perf]?.progression : null;
+    final showTrend = perfProg != null && perfProg != 0;
+    final showH2H =
+        enableOpponentInfo &&
+        showInlineH2H &&
+        crosstable != null &&
+        crosstable!.nbGames > 0 &&
+        otherUserId != null;
+    final h2hText = showH2H
+        ? game.me != null && !mePlaying
+              ? 'H2H ${formatCrosstableScore(crosstable!.users[otherUserId!] ?? 0)}–${formatCrosstableScore(crosstable!.users[player.user!.id] ?? 0)}'
+              : 'H2H ${formatCrosstableScore(crosstable!.users[player.user!.id] ?? 0)}–${formatCrosstableScore(crosstable!.users[otherUserId!] ?? 0)}'
+        : null;
+
+    return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,7 +249,7 @@ class const GamePlayer({
                     borderRadius: BorderRadius.circular(4.0),
                   ),
                   child: Text(
-                    _scoreDisplay(matchupScore!),
+                    formatCrosstableScore(matchupScore!),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
@@ -153,6 +319,27 @@ class const GamePlayer({
                   height: 16,
                 ),
               ],
+              if (country != null) ...[
+                const SizedBox(width: 5),
+                HttpNetworkImageWidget(
+                  lichessFlagSrc(country),
+                  errorBuilder: (_, _, _) => kEmptyWidget,
+                  width: 16,
+                  height: 12,
+                ),
+              ],
+              if (hasTosViolation) ...[
+                const SizedBox(width: 4),
+                Tooltip(
+                  message: context.l10n.thisAccountViolatedTos,
+                  child: Icon(
+                    Icons.error,
+                    size: playerFontSize - 1,
+                    color: context.lichessColors.red,
+                  ),
+                ),
+              ],
+              if (isNew) ...[const SizedBox(width: 5), const NewAccountPill()],
               if (player.rating != null)
                 RatingPrefAware(
                   isActiveGameOfCurrentUser: game.me != null && !game.finished && !game.aborted,
@@ -186,66 +373,62 @@ class const GamePlayer({
                   semanticLabel: context.l10n.arenaBerserk,
                 ),
               ],
+              if (enableOpponentInfo) ...[
+                const SizedBox(width: 2),
+                Icon(Icons.expand_more, size: 16, color: textShade(context, 0.55)),
+              ],
             ],
           ),
         if (timeToMove != null)
           MoveExpiration(timeToMove: timeToMove!, mePlaying: mePlaying)
+        else if (!zenMode && (showTrend || h2hText != null))
+          Row(
+            children: [
+              Expanded(
+                child: MaterialDifferenceDisplay(
+                  materialDiff: materialDiff,
+                  materialDifferenceFormat: materialDifferenceFormat,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Row(
+                  mainAxisSize: .min,
+                  mainAxisAlignment: .end,
+                  children: [
+                    if (showTrend)
+                      Text(
+                        '${perfProg > 0 ? '↑' : '↓'}${perfProg.abs()}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: perfProg > 0
+                              ? context.lichessColors.green
+                              : context.lichessColors.red,
+                        ),
+                      ),
+                    if (showTrend && h2hText != null) const SizedBox(width: 6),
+                    if (h2hText != null)
+                      Flexible(
+                        child: Text(
+                          h2hText,
+                          overflow: .ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: textShade(context, Styles.subtitleOpacity),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          )
         else
           MaterialDifferenceDisplay(
             materialDiff: materialDiff,
             materialDifferenceFormat: materialDifferenceFormat,
           ),
-      ],
-    );
-
-    // When the opponent has left, the countdown / claim choices take the whole
-    // table width (the clock is hidden) to leave enough room for the buttons.
-    if (opponentLeftCallbacks != null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0),
-        child: OpponentLeftCountdown(
-          countdown: opponentLeftCallbacks!.countdown,
-          canClaim: opponentLeftCallbacks!.canClaim,
-          onClaimWin: opponentLeftCallbacks!.onClaimWin,
-          onClaimDraw: opponentLeftCallbacks!.onClaimDraw,
-        ),
-      );
-    }
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        if (clock != null && clockPosition == ClockPosition.left) Flexible(flex: 3, child: clock!),
-        if (mePlaying && confirmMoveCallbacks != null && canGoForward == false)
-          Expanded(
-            flex: 7,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 16.0),
-              child: ConfirmMove(
-                onConfirm: confirmMoveCallbacks!.confirm,
-                onCancel: confirmMoveCallbacks!.cancel,
-              ),
-            ),
-          )
-        else
-          Expanded(
-            flex: 7,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 16.0),
-              child: shouldLinkToUserProfile
-                  ? GestureDetector(
-                      onTap: player.user != null
-                          ? () =>
-                                Navigator.of(context)
-                                    .push(UserOrProfileScreen.buildRoute(player.user!))
-                          : null,
-                      child: playerWidget,
-                    )
-                  : playerWidget,
-            ),
-          ),
-        if (clock != null && clockPosition == ClockPosition.right) Flexible(flex: 3, child: clock!),
       ],
     );
   }
@@ -374,15 +557,6 @@ class const OpponentLeftCountdown({
       ],
     );
   }
-}
-
-String _scoreDisplay(double score) {
-  final integerPart = score.truncate();
-  final decimalPart = score - integerPart;
-
-  return integerPart == 0 && decimalPart == 0.5
-      ? '½'
-      : '$integerPart${decimalPart == 0.5 ? '½' : ''}';
 }
 
 class const MoveExpiration({

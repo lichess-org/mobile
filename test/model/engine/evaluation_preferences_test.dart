@@ -36,7 +36,28 @@ void main() {
 
       expect(state.externalEngineId, isNull);
       expect(state.numEvalLines, 2);
+      expect(state.showMultipleArrows, isTrue);
+      expect(state.hashSizeInMb, isNull);
     });
+
+    test(
+      'supports numEvalLines up to 5, showMultipleArrows, showBestMovePv, and hashSizeInMb',
+      () async {
+        final container = await makeContainer();
+        final notifier = container.read(engineEvaluationPreferencesProvider.notifier);
+
+        await notifier.setNumEvalLines(5);
+        await notifier.toggleShowMultipleArrows();
+        await notifier.toggleShowBestMovePv();
+        await notifier.setHashSizeInMb(512);
+
+        final prefs = container.read(engineEvaluationPreferencesProvider);
+        expect(prefs.numEvalLines, 5);
+        expect(prefs.showMultipleArrows, isFalse);
+        expect(prefs.showBestMovePv, isTrue);
+        expect(prefs.hashSizeInMb, 512);
+      },
+    );
 
     test('the chosen external engine survives a round trip through json', () {
       final state = EngineEvaluationPrefState.defaults.copyWith(

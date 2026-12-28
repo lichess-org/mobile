@@ -11,7 +11,10 @@ export 'package:popover/popover.dart' show PopoverDirection, PopoverTransition;
 class const PlatformPopover({
   /// Builds the trigger, which calls `showPopover` to show the popover.
   required final Widget Function(BuildContext context, VoidCallback showPopover) triggerBuilder,
-  required final WidgetBuilder bodyBuilder,
+  final WidgetBuilder? bodyBuilder,
+
+  /// Like [bodyBuilder], but also receives a callback that dismisses the popover on any platform.
+  final Widget Function(BuildContext context, VoidCallback close)? closableBodyBuilder,
 
   /// The width of the popover. It defaults to the width of the body, except for the glass popover
   /// (iOS 26 and later), which needs a fixed width: a small popover.
@@ -39,8 +42,12 @@ class const PlatformPopover({
         // The trigger is not glass itself (e.g. it sits in the glass capsule of the app bar).
         triggerBuilder: triggerBuilder,
         // The glass popover is outside of any Material.
-        contentBuilder: (context, _) =>
-            Material(type: MaterialType.transparency, child: bodyBuilder(context)),
+        contentBuilder: (context, close) => Material(
+          type: MaterialType.transparency,
+          child: closableBodyBuilder != null
+              ? closableBodyBuilder!(context, close)
+              : bodyBuilder!(context),
+        ),
       );
     }
 
@@ -52,8 +59,12 @@ class const PlatformPopover({
           context: context,
           // `popover` does not wrap the body in a [Material], which `material_ui` widgets need. It
           // is transparent because `popover` already paints the background behind it.
-          bodyBuilder: (context) =>
-              Material(type: MaterialType.transparency, child: bodyBuilder(context)),
+          bodyBuilder: (popoverContext) => Material(
+            type: MaterialType.transparency,
+            child: closableBodyBuilder != null
+                ? closableBodyBuilder!(popoverContext, () => Navigator.of(popoverContext).pop())
+                : bodyBuilder!(popoverContext),
+          ),
           direction: direction,
           width: width,
           barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,

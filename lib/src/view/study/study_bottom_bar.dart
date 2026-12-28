@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/account/account_repository.dart';
 import 'package:lichess_mobile/src/model/analysis/analysis_controller.dart';
+import 'package:lichess_mobile/src/model/analysis/practice_controller.dart';
 import 'package:lichess_mobile/src/model/chat/chat.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/engine/evaluation_preferences.dart';
@@ -60,36 +61,58 @@ class const _AnalysisBottomBar({
       return const BottomBar.empty(cupertinoGlass: true);
     }
 
-    final onGoForward = state.canGoNext
+    final isPracticeActive = ref.watch(
+      practiceControllerProvider(state.evaluationContext).select((p) => p.isActive),
+    );
+    final onGoForward = !isPracticeActive && state.canGoNext
         ? ref.read(studyControllerProvider(options).notifier).userNext
         : null;
     final onGoBack = state.canGoBack
-        ? ref.read(studyControllerProvider(options).notifier).userPrevious
+        ? () {
+            final notifier = ref.read(studyControllerProvider(options).notifier);
+            if (isPracticeActive) {
+              ref
+                  .read(practiceControllerProvider(state.evaluationContext).notifier)
+                  .onNavigateBack(() => notifier.userPrevious());
+            } else {
+              notifier.userPrevious();
+            }
+          }
         : null;
 
     return BottomBar(
       cupertinoGlass: true,
       children: [
         menuGroup,
-        if (state.isComputerAnalysisAllowed)
-          EngineToggleButton(
-            filters: (context: state.evaluationContext, path: state.currentPath),
-            savedEval: state.currentNode.eval,
-            onToggle: () => ref.read(studyControllerProvider(options).notifier).toggleEngine(),
-            onGoDeeper: () =>
-                ref.read(studyControllerProvider(options).notifier).requestEval(goDeeper: true),
+        if (isPracticeActive)
+          BottomBarButton(
+            label: 'Exit practice',
+            showLabel: true,
+            icon: Icons.close,
+            onTap: () =>
+                ref.read(practiceControllerProvider(state.evaluationContext).notifier).stop(),
+          )
+        else ...[
+          if (state.isComputerAnalysisAllowed)
+            EngineToggleButton(
+              filters: (context: state.evaluationContext, path: state.currentPath),
+              savedEval: state.currentNode.eval,
+              onToggle: () => ref.read(studyControllerProvider(options).notifier).toggleEngine(),
+              onGoDeeper: () =>
+                  ref.read(studyControllerProvider(options).notifier).requestEval(goDeeper: true),
+            ),
+          _NextChapterButton(
+            options: options,
+            chapterId: state.study.chapter.id,
+            hasNextChapter: state.hasNextChapter,
+            blink: state.isAtEndOfChapter && state.hasNextChapter,
           ),
-        _NextChapterButton(
-          options: options,
-          chapterId: state.study.chapter.id,
-          hasNextChapter: state.hasNextChapter,
-          blink: state.isAtEndOfChapter && state.hasNextChapter,
-        ),
+        ],
         BottomBarGroup(
           navigation: true,
           children: [
             RepeatButton(
-              onLongPress: state.canGoBack
+              onLongPress: !isPracticeActive && state.canGoBack
                   ? () => ref
                         .read(studyControllerProvider(options).notifier)
                         .userPrevious(fastSeek: true)
@@ -103,7 +126,7 @@ class const _AnalysisBottomBar({
               ),
             ),
             RepeatButton(
-              onLongPress: state.canGoNext
+              onLongPress: !isPracticeActive && state.canGoNext
                   ? () =>
                         ref.read(studyControllerProvider(options).notifier).userNext(fastSeek: true)
                   : null,
@@ -301,7 +324,9 @@ class const _StudyMenuButton({required final StudyOptions options}) extends Cons
             onPressed: () =>
                 Navigator.of(context).push(ChatScreen.buildRoute(options: chatOptions)),
           ),
-        if (state.isEngineAvailable(evalPrefs) && state.canShowThreat)
+        if (state.isEngineAvailable(evalPrefs) &&
+            state.canShowThreat &&
+            !ref.read(practiceControllerProvider(state.evaluationContext)).isActive)
           BottomSheetAction(
             makeLabel: (context) => Text(
               state.engineInThreatMode
@@ -312,6 +337,33 @@ class const _StudyMenuButton({required final StudyOptions options}) extends Cons
                 ref.read(studyControllerProvider(options).notifier).toggleEngineThreatMode(),
           ),
         if (state.isComputerAnalysisAllowed && state.currentPosition != null) ...[
+          if (!state.gamebookActive)
+            if (ref.read(practiceControllerProvider(state.evaluationContext)).isActive)
+              BottomSheetAction(
+                makeLabel: (context) => const Text('Exit practice'),
+                onPressed: () =>
+                    ref.read(practiceControllerProvider(state.evaluationContext).notifier).stop(),
+              )
+            else if (!state.currentPosition!.isGameOver)
+              BottomSheetAction(
+                makeLabel: (context) => const Text('Practice with computer'),
+                onPressed: () {
+                  final ctrlProvider = studyControllerProvider(options);
+                  final notifier = ref.read(ctrlProvider.notifier);
+                  ref
+                      .read(practiceControllerProvider(state.evaluationContext).notifier)
+                      .start(
+                        PracticeSessionCallbacks(
+                          playMove: notifier.onUserMove,
+                          undoLastMove: notifier.userPrevious,
+                          getCurrentPosition: () => ref.read(ctrlProvider).value?.currentPosition,
+                          getCurrentPath: () => ref.read(ctrlProvider).requireValue.currentPath,
+                          getCurrentNodeEval: () => ref.read(ctrlProvider).value?.currentNode.eval,
+                          onExit: notifier.requestEval,
+                        ),
+                      );
+                },
+              ),
           BottomSheetAction(
             makeLabel: (context) => Text(context.l10n.boardEditor),
             onPressed: () =>

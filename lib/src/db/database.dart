@@ -63,7 +63,7 @@ Future<Database> openAppDatabase(DatabaseFactory dbFactory, String path) {
   return dbFactory.openDatabase(
     path,
     options: OpenDatabaseOptions(
-      version: 9,
+      version: 10,
       onConfigure: (db) async {
         final version = await _getDatabaseVersion(db);
         _logger.info('SQLite version: $version');
@@ -96,6 +96,7 @@ Future<Database> openAppDatabase(DatabaseFactory dbFactory, String path) {
         _createAppLogTableV5(batch);
         _createLearnProgressTableV7(batch);
         _createPracticeProgressTableV8(batch);
+        _createTutorTablesV10(batch);
         await batch.commit();
       },
       onUpgrade: (db, oldVersion, newVersion) async {
@@ -122,6 +123,9 @@ Future<Database> openAppDatabase(DatabaseFactory dbFactory, String path) {
         }
         if (oldVersion < 8) {
           _createPracticeProgressTableV8(batch);
+        }
+        if (oldVersion < 10) {
+          _createTutorTablesV10(batch);
         }
         await batch.commit();
       },
@@ -281,6 +285,51 @@ void _createPracticeProgressTableV8(Batch batch) {
     nbMoves INTEGER NOT NULL,
     lastModified TEXT NOT NULL,
     syncedAt TEXT
+  )
+    ''');
+}
+
+void _createTutorTablesV10(Batch batch) {
+  batch.execute('DROP TABLE IF EXISTS tutor_game_digest');
+  batch.execute('''
+    CREATE TABLE tutor_game_digest(
+    userId TEXT NOT NULL,
+    gameId TEXT NOT NULL,
+    createdAt INTEGER NOT NULL,
+    hasEvals INTEGER NOT NULL DEFAULT 0,
+    digestSource TEXT NOT NULL DEFAULT 'none',
+    digest TEXT NOT NULL,
+    lastModified TEXT NOT NULL,
+    PRIMARY KEY (userId, gameId)
+  )
+    ''');
+  batch.execute('''
+    CREATE INDEX IF NOT EXISTS idx_tutor_game_digest_user_created
+    ON tutor_game_digest(userId, createdAt DESC)
+    ''');
+  batch.execute('DROP TABLE IF EXISTS tutor_snapshot');
+  batch.execute('''
+    CREATE TABLE tutor_snapshot(
+    userId TEXT NOT NULL,
+    slot TEXT NOT NULL,
+    updatedAt INTEGER NOT NULL,
+    gameCount INTEGER NOT NULL,
+    summary TEXT NOT NULL,
+    config TEXT NOT NULL,
+    lastModified TEXT NOT NULL,
+    PRIMARY KEY (userId, slot)
+  )
+    ''');
+  batch.execute('DROP TABLE IF EXISTS tutor_mistake_progress');
+  batch.execute('''
+    CREATE TABLE tutor_mistake_progress(
+    userId TEXT NOT NULL,
+    mistakeId TEXT NOT NULL,
+    mastered INTEGER NOT NULL DEFAULT 0,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    lastDrilled INTEGER,
+    lastModified TEXT NOT NULL,
+    PRIMARY KEY (userId, mistakeId)
   )
     ''');
 }

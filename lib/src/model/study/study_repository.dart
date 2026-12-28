@@ -9,6 +9,7 @@ import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/study/study.dart';
 import 'package:lichess_mobile/src/model/study/study_filter.dart';
 import 'package:lichess_mobile/src/model/study/study_list_paginator.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 
 /// A provider for [StudyRepository].
@@ -37,6 +38,54 @@ class StudyRepository(final Ref ref, final Client client) {
       path: 'search',
       queryParameters: {'page': page.toString(), 'q': query, 'order': order.name},
     );
+  }
+
+  /// Lists all studies owned by [owner] (including private/unlisted when authenticated as that
+  /// user with `study:read`) via the public NDJSON API `/api/study/by/{username}`.
+  Future<StudyList> getUserStudies({
+    required LightUser owner,
+    StudyListOrder order = StudyListOrder.updated,
+    String? search,
+  }) async {
+    final bytes = await client.readBytes(
+      Uri(path: '/api/study/by/${owner.id.value}'),
+      headers: {'Accept': 'application/x-ndjson'},
+    );
+    final raw = utf8.decode(bytes);
+    final query = search?.trim().toLowerCase();
+    final items = <StudyPageItem>[];
+    for (final line in raw.split('\n')) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) continue;
+      final map = jsonDecode(trimmed) as Map<String, dynamic>;
+      final name = map['name'] as String? ?? '';
+      if (query != null && query.isNotEmpty && !name.toLowerCase().contains(query)) {
+        continue;
+      }
+      final updatedAtMs = (map['updatedAt'] as num?)?.toInt() ?? 0;
+      items.add(
+        StudyPageItem(
+          id: StudyId(map['id'] as String),
+          name: name,
+          liked: false,
+          likes: 0,
+          updatedAt: DateTime.fromMillisecondsSinceEpoch(updatedAtMs),
+          owner: owner,
+          topics: const IListConst([]),
+          members: const IListConst([]),
+          chapters: const IListConst([]),
+          flair: null,
+          visibility: StudyVisibility.private,
+        ),
+      );
+    }
+    items.sort(
+      (a, b) => switch (order) {
+        StudyListOrder.oldest => a.updatedAt.compareTo(b.updatedAt),
+        _ => b.updatedAt.compareTo(a.updatedAt),
+      },
+    );
+    return (studies: items.lock, nextPage: null);
   }
 
   Future<StudyList> _requestStudies({
@@ -132,5 +181,40 @@ class StudyRepository(final Ref ref, final Client client) {
     final createdChapters = await createChapter(studyId, chapter, initialChapter: true);
 
     return (studyId, createdChapters);
+  }
+
+  /// Creates a new study by copying all existing chapters from [sourceStudyId] via PGN export,
+  /// then appends [newChapter] as an additional chapter with its exact name and orientation.
+  ///
+  /// Throws before creating the new study if fetching [sourceStudyId]'s PGN fails or is empty so
+  /// callers never end up with a half-copied study.
+  Future<(StudyId, IList<StudyChapterId>)> createStudyCopyingExisting({
+    required StudyId sourceStudyId,
+    required CreateStudyPayload study,
+    required CreateStudyChapterPayload newChapter,
+  }) async {
+    final sourcePgn = (await getStudyPgn(sourceStudyId)).trim();
+    if (sourcePgn.isEmpty) {
+      throw StateError('Could not copy existing chapters: the selected study PGN was empty.');
+    }
+
+    final studyId = await client.postReadJson<StudyId>(
+      Uri(path: '/api/study'),
+      body: study.toJson().map((key, value) => MapEntry(key, value.toString())),
+      mapper: (json) => StudyId(pick(json, 'id').asStringOrThrow()),
+    );
+
+    await createChapter(
+      studyId,
+      CreateStudyChapterPayload(
+        pgn: sourcePgn,
+        name: 'Chapter 1',
+        orientation: newChapter.orientation,
+      ),
+      initialChapter: true,
+    );
+
+    final appendedChapters = await createChapter(studyId, newChapter, initialChapter: false);
+    return (studyId, appendedChapters);
   }
 }

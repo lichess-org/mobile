@@ -437,6 +437,7 @@ class _PlayableGameBoardState() extends ConsumerState<_PlayableGameBoard> {
             gameId: widget.gameId,
             side: topSide,
             clockKey: topSide == Side.white ? widget.whiteClockKey : widget.blackClockKey,
+            isTop: true,
           ),
           bottomTable: _GamePlayerTable(
             gameId: widget.gameId,
@@ -503,6 +504,7 @@ class const _GamePlayerTable({
   /// Whether this table displays the claim-win countdown and choices when the
   /// opponent has left. Only the bottom table (the user's) sets this.
   final bool showOpponentLeftCountdown = false,
+  final bool isTop = false,
 }) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -544,7 +546,7 @@ class const _GamePlayerTable({
     final youAre = game.youAre ?? Side.white;
     final mePlaying = youAre == side;
 
-    final matchupData = game.white.user != null && game.black.user != null
+    final crosstable = game.white.user != null && game.black.user != null
         ? ref
               .watch(
                 crosstableProvider((
@@ -554,10 +556,12 @@ class const _GamePlayerTable({
                 )),
               )
               .value
-              ?.matchup
         : null;
+    final matchupData = crosstable?.matchup;
 
     final sideUser = side == Side.white ? game.white.user : game.black.user;
+    final otherUser = side == Side.white ? game.black.user : game.white.user;
+    final showInlineH2H = game.me != null ? !mePlaying : isTop;
 
     final showOpponentLeft = data.canShowClaimWinCountdown && data.opponentLeftCountdown != null;
 
@@ -566,6 +570,10 @@ class const _GamePlayerTable({
       side: side,
       socketUri: GameController.socketUri(data.gameFullId),
       matchupScore: matchupData?.users[sideUser!.id],
+      showOpponentInfo: true,
+      showInlineH2H: showInlineH2H,
+      crosstable: crosstable,
+      otherUserId: otherUser?.id,
       materialDiff: boardPrefs.materialDifferenceFormat.visible
           ? game.materialDiffAt(data.stepCursor, side)
           : null,

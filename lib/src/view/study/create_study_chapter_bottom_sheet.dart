@@ -34,6 +34,8 @@ class CreateFirstChapterOfNewStudy(
   final CreateStudyPayload studyPayload, {
   @override final String? pgn,
   @override final Side? orientation,
+  final StudyId? sourceStudyIdToCopy,
+  final int? sourceStudyChapterCount,
 }) extends CreateStudyChapterParams;
 
 enum _ChapterSource() {
@@ -332,11 +334,35 @@ class _CreateStudyChapterBottomSheetState() extends ConsumerState<CreateStudyCha
     setState(() => _isSubmitting = true);
 
     try {
+      if (widget.params
+          case CreateFirstChapterOfNewStudy(
+            :final sourceStudyIdToCopy,
+            :final sourceStudyChapterCount,
+          )
+          when sourceStudyIdToCopy != null && (sourceStudyChapterCount ?? 0) >= 64) {
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+        showSnackBar(
+          context,
+          'Cannot copy this study: Lichess limits studies to 64 chapters.',
+          type: SnackBarType.error,
+        );
+        return;
+      }
+
       final (studyId, chapterIds) = switch (widget.params) {
         CreateChapterOfExistingStudy(:final studyId) => (
           studyId,
           await ref.read(studyRepositoryProvider).createChapter(studyId, chapterPayload),
         ),
+        CreateFirstChapterOfNewStudy(:final studyPayload, sourceStudyIdToCopy: final sourceId?) =>
+          await ref
+              .read(studyRepositoryProvider)
+              .createStudyCopyingExisting(
+                sourceStudyId: sourceId,
+                study: studyPayload,
+                newChapter: chapterPayload,
+              ),
         CreateFirstChapterOfNewStudy(:final studyPayload) =>
           await ref.read(studyRepositoryProvider).createStudy(studyPayload, chapterPayload),
       };

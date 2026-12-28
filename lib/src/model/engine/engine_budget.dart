@@ -7,8 +7,14 @@ import 'package:lichess_mobile/src/model/engine/engine_utils.dart';
 /// The smallest table worth giving an engine at all.
 const _kMinHashInMb = 16;
 
-/// The biggest table size a single engine can ask for.
+/// The biggest automatic table size a single engine can ask for.
 const kMaxHashPerEngineInMb = 256;
+
+/// The biggest user-selected table size a single engine can ask for.
+const kMaxUserHashPerEngineInMb = 512;
+
+/// The standard power-of-2 hash sizes offered in engine settings.
+const kAvailableHashSizesInMb = [16, 32, 64, 128, 256, 512];
 
 /// The most engines that can hold a transposition table at the same time.
 ///
@@ -51,7 +57,7 @@ class const EngineBudget({
   /// one deciding how much of it to spend.
   int analysisThreads(int requested) => _clamp(requested);
 
-  /// The transposition table every engine is created with.
+  /// The transposition table every engine is created with when the user has not chosen a size.
   ///
   /// A share *and* a cap, because the two protect against different things: the share keeps two
   /// resident engines from asking a small device for more than it has, the cap keeps a large one
@@ -60,6 +66,25 @@ class const EngineBudget({
     kMaxHashPerEngineInMb,
     math.max(_kMinHashInMb, maxMemoryInMb ~/ kMaxResidentEngines),
   );
+
+  /// The largest table size a user may explicitly choose for a single engine on this device.
+  int get maxUserHash => math.min(
+    kMaxUserHashPerEngineInMb,
+    math.max(_kMinHashInMb, maxMemoryInMb ~/ kMaxResidentEngines),
+  );
+
+  /// The power-of-2 hash sizes allowed on this device (always at least `[16]`).
+  List<int> get availableHashSizes => [
+    for (final size in kAvailableHashSizesInMb)
+      if (size <= maxUserHash) size,
+  ];
+
+  /// The effective transposition table size for a new engine given the user's [requested] size.
+  ///
+  /// Returns [engineHash] when [requested] is null, otherwise clamps it into
+  /// `[_kMinHashInMb, maxUserHash]`.
+  int hashSizeFor(int? requested) =>
+      requested == null ? engineHash : math.min(maxUserHash, math.max(_kMinHashInMb, requested));
 
   /// The threads the evaluator of an offline computer game asks for — the engine behind hints and
   /// move feedback, not the one playing the moves.

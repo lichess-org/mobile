@@ -54,15 +54,17 @@ class _StudyListScreenState() extends ConsumerState<StudyListScreen> {
   }
 
   void _showCreateStudySheet(LightUser authUser) {
+    final navigator = Navigator.of(context);
     showAdaptiveBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,
-      builder: (context) => CreateStudyBottomSheet(
+      builder: (sheetContext) => CreateStudyBottomSheet(
         user: authUser,
-        onStudyCreated: (context, studyId) =>
-            Navigator.of(context)
-                .pushHidingTabBar(StudyScreen.buildRoute((id: studyId, initialChapter: null))),
+        onStudyCreated: (_, studyId) {
+          if (!navigator.mounted) return;
+          navigator.pushHidingTabBar(StudyScreen.buildRoute((id: studyId, initialChapter: null)));
+        },
       ),
     );
   }

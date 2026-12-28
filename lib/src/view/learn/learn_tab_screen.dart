@@ -13,6 +13,7 @@ import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/view/account/account_menu.dart';
 import 'package:lichess_mobile/src/view/coordinate_training/coordinate_training_screen.dart';
 import 'package:lichess_mobile/src/view/learn/learn_screen.dart';
+import 'package:lichess_mobile/src/view/opening_trainer/openings_trainer_screen.dart';
 import 'package:lichess_mobile/src/view/practice/practice_screen.dart';
 import 'package:lichess_mobile/src/view/study/study_list.dart';
 import 'package:lichess_mobile/src/view/study/study_list_screen.dart';
@@ -131,6 +132,14 @@ class const _Body() extends ConsumerWidget {
                       : null,
                   title: Text(context.l10n.practice, style: Styles.callout),
                   onTap: () => Navigator.of(context).push(PracticeScreen.buildRoute()),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.school_outlined),
+                  trailing: Theme.of(context).platform == TargetPlatform.iOS
+                      ? const CupertinoListTileChevron()
+                      : null,
+                  title: const Text('Opening trainer', style: Styles.callout),
+                  onTap: () => Navigator.of(context).push(OpeningsTrainerScreen.buildRoute()),
                 ),
                 ListTile(
                   leading: const Icon(Symbols.where_to_vote),

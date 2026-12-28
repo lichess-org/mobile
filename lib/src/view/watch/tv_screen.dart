@@ -174,6 +174,10 @@ class const _TvGameBody({
           game: game.copyWith(black: game.black.setOnGame(true)),
           side: Side.black,
           matchupScore: matchupData?.users[game.black.user!.id],
+          showOpponentInfo: true,
+          showInlineH2H: gameState.orientation == Side.white,
+          crosstable: crosstableData,
+          otherUserId: game.white.user?.id,
           clock: gameState.game.clock != null
               ? CountdownClockBuilder(
                   key: blackClockKey,
@@ -196,6 +200,10 @@ class const _TvGameBody({
           game: game.copyWith(white: game.white.setOnGame(true)),
           side: Side.white,
           matchupScore: matchupData?.users[game.white.user!.id],
+          showOpponentInfo: true,
+          showInlineH2H: gameState.orientation == Side.black,
+          crosstable: crosstableData,
+          otherUserId: game.black.user?.id,
           clock: gameState.game.clock != null
               ? CountdownClockBuilder(
                   key: whiteClockKey,

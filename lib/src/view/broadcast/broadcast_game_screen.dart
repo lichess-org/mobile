@@ -3,6 +3,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/constants.dart';
+import 'package:lichess_mobile/src/model/analysis/practice_controller.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast_analysis_controller.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast_preferences.dart';
@@ -24,6 +25,7 @@ import 'package:lichess_mobile/src/view/analysis/analysis_actions.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_board.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_layout.dart';
 import 'package:lichess_mobile/src/view/analysis/board_size_toggle_button.dart';
+import 'package:lichess_mobile/src/view/analysis/practice_panel.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_game_screen_providers.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_game_settings_screen.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_game_summary.dart';
@@ -284,6 +286,9 @@ class const _Body(
 
         final engineGaugeParams = state.engineGaugeParams(enginePrefs);
         final isLocalEvaluationEnabled = state.isEngineAvailable(enginePrefs);
+        final isPracticeActive = ref.watch(
+          practiceControllerProvider(state.evaluationContext).select((p) => p.isActive),
+        );
         final pov = state.pov;
 
         return WakelockWidget(
@@ -311,13 +316,17 @@ class const _Body(
               gameId: gameId,
               widgetPosition: _PlayerWidgetPosition.bottom,
             ),
-            engineGaugeBuilder: state.hasAvailableEval(enginePrefs) && showEvaluationGauge
+            engineGaugeBuilder:
+                !isPracticeActive && state.hasAvailableEval(enginePrefs) && showEvaluationGauge
                 ? (context) {
                     return EngineGauge(params: engineGaugeParams);
                   }
                 : null,
             engineLines:
-                isLocalEvaluationEnabled && broadcastPrefs.showEngineLines && numEvalLines > 0
+                !isPracticeActive &&
+                    isLocalEvaluationEnabled &&
+                    broadcastPrefs.showEngineLines &&
+                    numEvalLines > 0
                 ? EngineLines(
                     filters: (context: state.evaluationContext, path: state.currentPath),
                     analysisState: state,
@@ -327,6 +336,14 @@ class const _Body(
                               .notifier,
                         )
                         .onUserMove,
+                  )
+                : null,
+            overridePanel: isPracticeActive
+                ? PracticePanel(
+                    evaluationContext: state.evaluationContext,
+                    onExit: () => ref
+                        .read(practiceControllerProvider(state.evaluationContext).notifier)
+                        .stop(),
                   )
                 : null,
             bottomBar: _BroadcastGameBottomBar(
@@ -535,6 +552,9 @@ class _BroadcastAnalysisBoardState()
       analysisState.isServerAnalysisEnabled && analysisPrefs.showAnnotations;
 
   @override
+  bool get supportsPractice => true;
+
+  @override
   void onUserMove(Move move) => ref
       .read(
         broadcastAnalysisControllerProvider((roundId: widget.roundId, gameId: widget.gameId))
@@ -697,6 +717,10 @@ class const _BroadcastGameBottomBar({
   Widget build(BuildContext context, WidgetRef ref) {
     final ctrlProvider = broadcastAnalysisControllerProvider((roundId: roundId, gameId: gameId));
     final broadcastAnalysisState = ref.watch(ctrlProvider).requireValue;
+    final isPracticeActive = ref.watch(
+      practiceControllerProvider(broadcastAnalysisState.evaluationContext)
+          .select((p) => p.isActive),
+    );
 
     return BottomBar(
       cupertinoGlass: true,
@@ -712,54 +736,72 @@ class const _BroadcastGameBottomBar({
               BoardSizeToggleButton(smallBoard: smallBoard, onTap: onToggleSmallBoard),
           ],
         ),
-        Builder(
-          builder: (context) {
-            Future<void>? toggleFuture;
-            return FutureBuilder(
-              future: toggleFuture,
-              builder: (context, snapshot) {
-                return EngineButton(
-                  filters: (
-                    context: broadcastAnalysisState.evaluationContext,
-                    path: broadcastAnalysisState.currentPath,
-                  ),
-                  savedEval: broadcastAnalysisState.currentNode.eval,
-                  onTap: snapshot.connectionState != ConnectionState.waiting
-                      ? () async {
-                          toggleFuture = ref.read(ctrlProvider.notifier).toggleEngine();
-                          try {
-                            await toggleFuture;
-                          } finally {
-                            toggleFuture = null;
+        if (isPracticeActive)
+          BottomBarButton(
+            label: 'Exit practice',
+            showLabel: true,
+            icon: Icons.close,
+            onTap: () => ref
+                .read(practiceControllerProvider(broadcastAnalysisState.evaluationContext).notifier)
+                .stop(),
+          )
+        else
+          Builder(
+            builder: (context) {
+              Future<void>? toggleFuture;
+              return FutureBuilder(
+                future: toggleFuture,
+                builder: (context, snapshot) {
+                  return EngineButton(
+                    filters: (
+                      context: broadcastAnalysisState.evaluationContext,
+                      path: broadcastAnalysisState.currentPath,
+                    ),
+                    savedEval: broadcastAnalysisState.currentNode.eval,
+                    onTap: snapshot.connectionState != ConnectionState.waiting
+                        ? () async {
+                            toggleFuture = ref.read(ctrlProvider.notifier).toggleEngine();
+                            try {
+                              await toggleFuture;
+                            } finally {
+                              toggleFuture = null;
+                            }
                           }
-                        }
-                      : null,
-                  goDeeper: () => ref.read(ctrlProvider.notifier).requestEval(goDeeper: true),
-                );
-              },
-            );
-          },
-        ),
+                        : null,
+                    goDeeper: () => ref.read(ctrlProvider.notifier).requestEval(goDeeper: true),
+                  );
+                },
+              );
+            },
+          ),
         BottomBarGroup(
           navigation: true,
           children: [
             RepeatButton(
-              onLongPress: broadcastAnalysisState.canGoBack ? () => _moveBackward(ref) : null,
+              onLongPress: !isPracticeActive && broadcastAnalysisState.canGoBack
+                  ? () => _moveBackward(ref)
+                  : null,
               child: BottomBarButton(
                 key: const ValueKey('goto-previous'),
-                onTap: broadcastAnalysisState.canGoBack ? () => _moveBackward(ref) : null,
+                onTap: broadcastAnalysisState.canGoBack
+                    ? () => _moveBackward(ref, isPracticeActive: isPracticeActive)
+                    : null,
                 label: 'Previous',
                 icon: CupertinoIcons.chevron_back,
                 showTooltip: false,
               ),
             ),
             RepeatButton(
-              onLongPress: broadcastAnalysisState.canGoNext ? () => _moveForward(ref) : null,
+              onLongPress: !isPracticeActive && broadcastAnalysisState.canGoNext
+                  ? () => _moveForward(ref)
+                  : null,
               child: BottomBarButton(
                 key: const ValueKey('goto-next'),
                 icon: CupertinoIcons.chevron_forward,
                 label: context.l10n.next,
-                onTap: broadcastAnalysisState.canGoNext ? () => _moveForward(ref) : null,
+                onTap: !isPracticeActive && broadcastAnalysisState.canGoNext
+                    ? () => _moveForward(ref)
+                    : null,
                 showTooltip: false,
               ),
             ),
@@ -787,7 +829,9 @@ class const _BroadcastGameBottomBar({
           makeLabel: (context) => Text(context.l10n.flipBoard),
           onPressed: () => ref.read(ctrlProvider.notifier).toggleBoard(),
         ),
-        if (state.isEngineAvailable(evalPrefs) && state.canShowThreat)
+        if (state.isEngineAvailable(evalPrefs) &&
+            state.canShowThreat &&
+            !ref.read(practiceControllerProvider(state.evaluationContext)).isActive)
           BottomSheetAction(
             makeLabel: (context) => Text(
               state.engineInThreatMode
@@ -795,6 +839,31 @@ class const _BroadcastGameBottomBar({
                   : context.l10n.showThreat,
             ),
             onPressed: () => ref.read(ctrlProvider.notifier).toggleEngineThreatMode(),
+          ),
+        if (ref.read(practiceControllerProvider(state.evaluationContext)).isActive)
+          BottomSheetAction(
+            makeLabel: (context) => const Text('Exit practice'),
+            onPressed: () =>
+                ref.read(practiceControllerProvider(state.evaluationContext).notifier).stop(),
+          )
+        else if (!state.currentPosition.isGameOver)
+          BottomSheetAction(
+            makeLabel: (context) => const Text('Practice with computer'),
+            onPressed: () {
+              final notifier = ref.read(ctrlProvider.notifier);
+              ref
+                  .read(practiceControllerProvider(state.evaluationContext).notifier)
+                  .start(
+                    PracticeSessionCallbacks(
+                      playMove: notifier.onUserMove,
+                      undoLastMove: notifier.userPrevious,
+                      getCurrentPosition: () => ref.read(ctrlProvider).value?.currentPosition,
+                      getCurrentPath: () => ref.read(ctrlProvider).requireValue.currentPath,
+                      getCurrentNodeEval: () => ref.read(ctrlProvider).value?.currentNode.eval,
+                      onExit: notifier.requestEval,
+                    ),
+                  );
+            },
           ),
         BottomSheetAction(
           makeLabel: (context) => Text(context.l10n.boardEditor),
@@ -813,7 +882,14 @@ class const _BroadcastGameBottomBar({
   void _moveForward(WidgetRef ref) => ref
       .read(broadcastAnalysisControllerProvider((roundId: roundId, gameId: gameId)).notifier)
       .userNext();
-  void _moveBackward(WidgetRef ref) => ref
-      .read(broadcastAnalysisControllerProvider((roundId: roundId, gameId: gameId)).notifier)
-      .userPrevious();
+  void _moveBackward(WidgetRef ref, {bool isPracticeActive = false}) {
+    final ctrlProvider = broadcastAnalysisControllerProvider((roundId: roundId, gameId: gameId));
+    final notifier = ref.read(ctrlProvider.notifier);
+    if (isPracticeActive) {
+      final ctx = ref.read(ctrlProvider).requireValue.evaluationContext;
+      ref.read(practiceControllerProvider(ctx).notifier).onNavigateBack(notifier.userPrevious);
+    } else {
+      notifier.userPrevious();
+    }
+  }
 }

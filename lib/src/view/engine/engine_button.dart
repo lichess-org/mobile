@@ -9,6 +9,7 @@ import 'package:lichess_mobile/src/model/engine/evaluation_preferences.dart';
 import 'package:lichess_mobile/src/model/engine/external_engine_repository.dart';
 import 'package:lichess_mobile/src/model/engine/position_evaluator.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
+import 'package:lichess_mobile/src/view/settings/engine_settings_screen.dart';
 import 'package:lichess_mobile/src/widgets/bottom_bar.dart';
 import 'package:lichess_mobile/src/widgets/buttons.dart';
 import 'package:lichess_mobile/src/widgets/popover.dart';
@@ -122,7 +123,15 @@ class const EngineButton({
       direction: PopoverDirection.top,
       // The engine details are content, hard to read on glass over the board.
       opaque: true,
-      bodyBuilder: (_) => _EnginePopup(goDeeper: goDeeper, filters: filters, savedEval: savedEval),
+      closableBodyBuilder: (_, close) => _EnginePopup(
+        goDeeper: goDeeper,
+        filters: filters,
+        savedEval: savedEval,
+        onOpenEngineSettings: () {
+          close();
+          Navigator.of(context).push(EngineSettingsScreen.buildRoute());
+        },
+      ),
       triggerBuilder: (context, showPopover) => BottomBar.isGlass(context)
           // A capsule is too short for the label below the chip.
           ? BottomBarGlassButton(
@@ -337,19 +346,28 @@ class const _EnginePopup({
   final VoidCallback? goDeeper,
   required final EngineEvaluationFilters filters,
   final ClientEval? savedEval,
+  required final VoidCallback onOpenEngineSettings,
 }) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (:engine, :engineSpec, currentWork: work, eval: localEval, :isComputing) = ref.watch(
       engineEvaluationProvider(filters),
     );
+    final prefs = ref.watch(engineEvaluationPreferencesProvider);
     final bool canGoDeeper =
         goDeeper != null && !isComputing && (work == null || work.isDeeper != true);
 
     final currentEval = pickBestClientEval(localEval: localEval, savedEval: savedEval);
 
+    final externalEngine = switch (engineSpec) {
+      ExternalEngineSpec(:final engine) => engine,
+      null => ref.watch(chosenExternalEngineProvider(filters.context)),
+      _ => null,
+    };
+
+    final Widget mainTile;
     if (currentEval is CloudEval) {
-      return ListTile(
+      mainTile = ListTile(
         contentPadding: const EdgeInsets.only(left: 16.0),
         title: Text(context.l10n.cloudAnalysis),
         subtitle: Text(context.l10n.depthX('${currentEval.depth}')),
@@ -361,31 +379,48 @@ class const _EnginePopup({
               )
             : null,
       );
+    } else {
+      final knps = isComputing ? ', ${localEval?.knps.round()}kn/s' : '';
+      final displayName =
+          externalEngine?.name ?? engineDisplayName(engine?.value, spec: engineSpec);
+      mainTile = ListTile(
+        contentPadding: const EdgeInsets.only(left: 16.0),
+        leading: externalEngine != null
+            ? const Icon(Icons.computer, size: 44)
+            : Image.asset('assets/images/stockfish/icon.webp', width: 44, height: 44),
+        title: Text(displayName),
+        subtitle: currentEval != null
+            ? Text(context.l10n.depthX('${currentEval.depth}$knps'))
+            : null,
+        trailing: canGoDeeper
+            ? IconButton(
+                icon: const Icon(Icons.add_circle_outlined),
+                onPressed: goDeeper,
+                tooltip: context.l10n.goDeeper,
+              )
+            : null,
+      );
     }
 
-    final knps = isComputing ? ', ${localEval?.knps.round()}kn/s' : '';
+    final shortcutLabel = externalEngine == null && prefs.enginePref == .sfLight
+        ? 'Switch / Download SF 19 ($latestNetSizeMB)'
+        : 'Engine settings';
 
-    final externalEngine = switch (engineSpec) {
-      ExternalEngineSpec(:final engine) => engine,
-      null => ref.watch(chosenExternalEngineProvider(filters.context)),
-      _ => null,
-    };
-    final displayName = externalEngine?.name ?? engineDisplayName(engine?.value, spec: engineSpec);
-
-    return ListTile(
-      contentPadding: const EdgeInsets.only(left: 16.0),
-      leading: externalEngine != null
-          ? const Icon(Icons.computer, size: 44)
-          : Image.asset('assets/images/stockfish/icon.webp', width: 44, height: 44),
-      title: Text(displayName),
-      subtitle: currentEval != null ? Text(context.l10n.depthX('${currentEval.depth}$knps')) : null,
-      trailing: canGoDeeper
-          ? IconButton(
-              icon: const Icon(Icons.add_circle_outlined),
-              onPressed: goDeeper,
-              tooltip: context.l10n.goDeeper,
-            )
-          : null,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        mainTile,
+        const Divider(height: 1),
+        ListTile(
+          dense: true,
+          leading: Icon(
+            externalEngine == null && prefs.enginePref == .sfLight ? Icons.download : Icons.tune,
+            size: 20,
+          ),
+          title: Text(shortcutLabel),
+          onTap: onOpenEngineSettings,
+        ),
+      ],
     );
   }
 }

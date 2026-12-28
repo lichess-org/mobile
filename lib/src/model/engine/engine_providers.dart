@@ -5,6 +5,7 @@ import 'package:lichess_mobile/src/model/engine/engine.dart';
 import 'package:lichess_mobile/src/model/engine/engine_budget.dart';
 import 'package:lichess_mobile/src/model/engine/engine_factory.dart';
 import 'package:lichess_mobile/src/model/engine/engine_spec.dart';
+import 'package:lichess_mobile/src/model/engine/evaluation_preferences.dart';
 import 'package:logging/logging.dart';
 
 final _logger = Logger('EngineProvider');
@@ -50,10 +51,11 @@ class EngineHolder(final EngineSpec spec) extends AsyncNotifier<Engine> {
   @override
   Future<Engine> build() async {
     // The table is settled here and never again: it belongs to the engine, not to any search that
-    // runs on it. See [Engine.hashSizeInMb].
-    final engine = await ref
-        .read(engineFactoryProvider)
-        .create(spec, hashSizeInMb: ref.read(engineBudgetProvider).engineHash);
+    // runs on it. See [Engine.hashSizeInMb]. Read (not watched) so changing the slider takes effect
+    // on the next engine start instead of tearing down an active search.
+    final requestedHash = ref.read(engineEvaluationPreferencesProvider).hashSizeInMb;
+    final hashSizeInMb = ref.read(engineBudgetProvider).hashSizeFor(requestedHash);
+    final engine = await ref.read(engineFactoryProvider).create(spec, hashSizeInMb: hashSizeInMb);
 
     // The provider is autoDispose and starting an engine takes a moment, so the last watcher can
     // go away while this is suspended — leaving one analysis screen, or switching to another

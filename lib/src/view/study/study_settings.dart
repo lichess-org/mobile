@@ -78,6 +78,7 @@ class const StudySettingsScreen(final StudyOptions options) extends ConsumerWidg
           ),
           if (isComputerAnalysisAllowed)
             EngineSettingsWidget(
+              onEngineChanged: () => ref.read(studyController.notifier).requestEval(),
               onSetEngineSearchTime: (value) =>
                   ref.read(studyController.notifier).setEngineSearchTime(value),
               onSetNumEvalLines: (value) =>

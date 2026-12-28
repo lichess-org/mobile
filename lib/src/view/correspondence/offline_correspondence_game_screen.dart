@@ -137,6 +137,7 @@ class _BodyState() extends ConsumerState<_Body> {
       materialDiff: materialDifference.visible ? game.materialDiffAt(stepCursor, Side.black) : null,
       materialDifferenceFormat: materialDifference,
       shouldLinkToUserProfile: false,
+      showOpponentInfo: true,
       mePlaying: youAre == Side.black,
       confirmMoveCallbacks: youAre == Side.black && moveToConfirm != null
           ? (confirm: confirmMove, cancel: cancelMove)
@@ -159,6 +160,7 @@ class _BodyState() extends ConsumerState<_Body> {
       materialDiff: materialDifference.visible ? game.materialDiffAt(stepCursor, Side.white) : null,
       materialDifferenceFormat: materialDifference,
       shouldLinkToUserProfile: false,
+      showOpponentInfo: true,
       mePlaying: youAre == Side.white,
       confirmMoveCallbacks: youAre == Side.white && moveToConfirm != null
           ? (confirm: confirmMove, cancel: cancelMove)

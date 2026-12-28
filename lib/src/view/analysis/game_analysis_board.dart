@@ -48,6 +48,9 @@ class _GameAnalysisBoardState()
   bool get showEndgameGlyphs => !analysisState.currentNode.hasChild;
 
   @override
+  bool get supportsPractice => true;
+
+  @override
   bool get showAnnotations =>
       analysisState.isComputerAnalysisAllowed &&
       analysisState.isServerAnalysisEnabled &&

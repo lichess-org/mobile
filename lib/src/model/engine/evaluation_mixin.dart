@@ -5,6 +5,8 @@ import 'package:deep_pick/deep_pick.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lichess_mobile/src/model/analysis/local_chart_scan_controller.dart';
+import 'package:lichess_mobile/src/model/analysis/practice_controller.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/eval.dart';
 import 'package:lichess_mobile/src/model/common/node.dart';
@@ -16,6 +18,7 @@ import 'package:lichess_mobile/src/model/engine/evaluation_context.dart';
 import 'package:lichess_mobile/src/model/engine/evaluation_preferences.dart';
 import 'package:lichess_mobile/src/model/engine/position_evaluator.dart';
 import 'package:lichess_mobile/src/model/engine/work.dart';
+import 'package:lichess_mobile/src/model/opening_trainer/opening_trainer_controller.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
 import 'package:lichess_mobile/src/utils/json.dart';
 import 'package:lichess_mobile/src/utils/rate_limit.dart';
@@ -87,14 +90,28 @@ mixin EngineEvaluationMixin<T extends EvaluationMixinState<T>> on AnyNotifier<As
   /// Acquired lazily rather than watched in [runBuild], because the [EvaluationContext] that keys
   /// it only exists once the state does.
   ProviderSubscription<EngineEvaluationState>? _evaluatorSubscription;
+  ProviderSubscription<bool>? _localScanSubscription;
   EvaluationContext? _evaluatorContext;
 
   PositionEvaluator get _evaluator {
     final context = state.requireValue.evaluationContext;
     if (_evaluatorContext != context) {
       _evaluatorSubscription?.close();
+      _localScanSubscription?.close();
       _evaluatorContext = context;
       _evaluatorSubscription = ref.listen(positionEvaluatorProvider(context), (_, _) {});
+      _localScanSubscription = ref.listen<bool>(
+        localChartScanControllerProvider(context).select((s) => s.isManualScan),
+        (wasManual, isManual) {
+          if (wasManual != true && isManual && ref.mounted) {
+            if (ref.read(positionEvaluatorProvider(context).exists)) {
+              ref.read(positionEvaluatorProvider(context).notifier).stop();
+            }
+          } else if (wasManual == true && !isManual && ref.mounted && state.hasValue) {
+            requestEval();
+          }
+        },
+      );
     }
     return ref.read(positionEvaluatorProvider(context).notifier);
   }
@@ -143,6 +160,8 @@ mixin EngineEvaluationMixin<T extends EvaluationMixinState<T>> on AnyNotifier<As
       // what makes navigating to another analysis screen free.
       _evaluatorSubscription?.close();
       _evaluatorSubscription = null;
+      _localScanSubscription?.close();
+      _localScanSubscription = null;
       _evaluatorContext = null;
     });
 
@@ -234,6 +253,7 @@ mixin EngineEvaluationMixin<T extends EvaluationMixinState<T>> on AnyNotifier<As
   @nonVirtual
   void requestEval({bool goDeeper = false}) {
     if (!state.requireValue.isEngineAvailable(evaluationPrefs)) return;
+    if (_isEvaluationSuppressed()) return;
 
     final delayLocalEngine =
         state.requireValue.alwaysRequestCloudEval &&
@@ -241,6 +261,7 @@ mixin EngineEvaluationMixin<T extends EvaluationMixinState<T>> on AnyNotifier<As
         !_usesExternalEngine;
 
     _evalRequestDebounce(() {
+      if (!ref.mounted || _isEvaluationSuppressed()) return;
       _sendEvalGetEvent();
 
       if (!delayLocalEngine) {
@@ -250,9 +271,25 @@ mixin EngineEvaluationMixin<T extends EvaluationMixinState<T>> on AnyNotifier<As
 
     if (delayLocalEngine) {
       _localEngineAfterDelayDebounce(() {
+        if (!ref.mounted || _isEvaluationSuppressed()) return;
         _startEngineEval(goDeeper: goDeeper);
       });
     }
+  }
+
+  bool _isEvaluationSuppressed() {
+    final ctx = state.requireValue.evaluationContext;
+    final practiceActive =
+        ref.read(practiceControllerProvider(ctx).exists) &&
+        ref.read(practiceControllerProvider(ctx)).isActive;
+    final trainerSuppresses =
+        ref.read(openingTrainerControllerProvider(ctx).exists) &&
+        ref.read(openingTrainerControllerProvider(ctx)).isActive &&
+        !ref.read(openingTrainerControllerProvider(ctx)).showEngineSpoilers;
+    final manualScanActive =
+        ref.read(localChartScanControllerProvider(ctx).exists) &&
+        ref.read(localChartScanControllerProvider(ctx)).isManualScan;
+    return practiceActive || trainerSuppresses || manualScanActive;
   }
 
   void _handleSocketEvent(SocketEvent event) {

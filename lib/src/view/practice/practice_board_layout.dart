@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:chessground/chessground.dart';
 import 'package:collection/collection.dart';
 import 'package:dartchess/dartchess.dart';
@@ -98,7 +100,14 @@ class _PracticeBoardLayoutState() extends ConsumerState<PracticeBoardLayout> {
               : isShortVerticalScreen(context)
               ? const EdgeInsets.symmetric(horizontal: kShortScreenBoardSideMargin)
               : const EdgeInsets.symmetric(horizontal: kPhoneBoardSideMargin);
-          final boardSize = constraints.biggest.shortestSide - boardPadding.horizontal;
+          const progressHeight = 4.0;
+          final boardSize = math.max(
+            0.0,
+            math.min(
+              constraints.maxWidth - boardPadding.horizontal,
+              constraints.maxHeight - boardPadding.vertical - progressHeight,
+            ),
+          );
 
           final board = Padding(
             padding: boardPadding,
@@ -123,8 +132,8 @@ class _PracticeBoardLayoutState() extends ConsumerState<PracticeBoardLayout> {
           // Always laid out, so that the engine starting to think does not shift anything.
           final progress = SizedBox(
             width: boardSize,
-            height: 4.0,
-            child: widget.isBusy ? const LinearProgressIndicator(minHeight: 4.0) : null,
+            height: progressHeight,
+            child: widget.isBusy ? const LinearProgressIndicator(minHeight: progressHeight) : null,
           );
 
           final moves = widget.moves;

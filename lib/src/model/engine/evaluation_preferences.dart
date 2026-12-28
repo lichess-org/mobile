@@ -44,8 +44,21 @@ class EngineEvaluationPreferences()
   }
 
   Future<void> setNumEvalLines(int numEvalLines) {
-    assert(numEvalLines >= 0 && numEvalLines <= 3);
+    assert(numEvalLines >= 0 && numEvalLines <= kMaxNumEvalLines);
     return save(state.copyWith(numEvalLines: numEvalLines));
+  }
+
+  Future<void> toggleShowMultipleArrows() {
+    return save(state.copyWith(showMultipleArrows: !state.showMultipleArrows));
+  }
+
+  Future<void> toggleShowBestMovePv() {
+    return save(state.copyWith(showBestMovePv: !state.showBestMovePv));
+  }
+
+  Future<void> setHashSizeInMb(int? hashSizeInMb) {
+    assert(hashSizeInMb == null || hashSizeInMb >= 16);
+    return save(state.copyWith(hashSizeInMb: hashSizeInMb));
   }
 
   Future<void> setEngineCores(int numEngineCores) {
@@ -96,8 +109,13 @@ sealed class const EngineEvaluationPrefState._()
   const factory({
     /// Whether the engine evaluation is enabled (acts both for local and cloud).
     required bool isEnabled,
-    @Assert('numEvalLines >= 0 && numEvalLines <= 3') required int numEvalLines,
+    @Assert('numEvalLines >= 0 && numEvalLines <= kMaxNumEvalLines') required int numEvalLines,
+    @JsonKey(defaultValue: true) required bool showMultipleArrows,
+    @JsonKey(defaultValue: false) required bool showBestMovePv,
     @Assert('numEngineCores >= 1 && numEngineCores <= maxEngineCores') required int numEngineCores,
+
+    /// Explicit transposition table size in MB, or null to use the device's automatic budget.
+    int? hashSizeInMb,
     @JsonKey(
       defaultValue: _searchTimeDefault,
       fromJson: _searchTimeFromJson,
@@ -116,6 +134,8 @@ sealed class const EngineEvaluationPrefState._()
   static const defaults = EngineEvaluationPrefState(
     isEnabled: true,
     numEvalLines: 2,
+    showMultipleArrows: true,
+    showBestMovePv: false,
     numEngineCores: 1,
     engineSearchTime: Duration(seconds: 4),
     enginePref: ChessEnginePref.sfLight,
@@ -154,3 +174,5 @@ const kAvailableEngineSearchTimes = [
 ];
 
 const kMaxEngineSearchTime = Duration(hours: 1);
+
+const kMaxNumEvalLines = 5;

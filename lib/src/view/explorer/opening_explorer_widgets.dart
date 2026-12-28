@@ -7,14 +7,18 @@ import 'package:lichess_mobile/src/model/account/account_preferences.dart';
 import 'package:lichess_mobile/src/model/analysis/analysis_controller.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/explorer/opening_explorer.dart';
+import 'package:lichess_mobile/src/model/opening_trainer/opening_trainer_models.dart';
+import 'package:lichess_mobile/src/model/opening_trainer/opening_trainer_repository.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/styles/icon_extensions.dart';
+import 'package:lichess_mobile/src/tab_navigation.dart';
 import 'package:lichess_mobile/src/theme.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_screen.dart';
 import 'package:lichess_mobile/src/view/explorer/explorer_view.dart';
 import 'package:lichess_mobile/src/view/explorer/opening_explorer_settings.dart';
 import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
+import 'package:lichess_mobile/src/widgets/recommended_puzzle_training.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -55,6 +59,53 @@ class const OpeningNameHeader({required final Opening opening, super.key}) exten
             ),
           ),
           const SizedBox(width: 6.0),
+          if (!isStartPosition)
+            Consumer(
+              builder: (context, ref, _) {
+                final linesAsync = ref.watch(allOpeningLinesProvider);
+                final matched = switch (linesAsync) {
+                  AsyncData(:final value) => matchOpeningLine(
+                    lines: value,
+                    openingName: opening.name,
+                  ),
+                  _ => null,
+                };
+                return Row(
+                  mainAxisSize: .min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10.0),
+                      child: Semantics(
+                        button: true,
+                        label: 'Opening Puzzles',
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => openOpeningPuzzles(context, ref, opening.name),
+                          child: Icon(Icons.extension_outlined, color: color),
+                        ),
+                      ),
+                    ),
+                    if (matched != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 10.0),
+                        child: Semantics(
+                          button: true,
+                          label: 'Train this opening',
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => Navigator.of(context).pushHidingTabBar(
+                              AnalysisScreen.buildOpeningTrainerRoute(
+                                OpeningTrainerArgs(line: matched, side: matched.suggestedSide),
+                              ),
+                            ),
+                            child: Icon(Icons.school_outlined, color: color),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           Semantics(
             button: true,
             label: context.l10n.settingsSettings,
