@@ -31,21 +31,16 @@ This project is currently using FVM 3.x.
 
 ## Lila Server
 
+[Lila](https://github.com/lichess-org/lila) is the name of the Lichess server.
+
 By default, the app will target the [Lichess dev server](https://lichess.dev/),
 so you can start developing without setting up a local server.
 
-During development, you may need a local [lila](https://github.com/lichess-org/lila) (lichess server scala app)
-instance to work on this project.
+In case you need a local lila instance,
+follow the setup instructions on the [lila wiki](https://github.com/lichess-org/lila/wiki).
 
-If you work with a local lila, you will also need to setup [lila-ws](https://github.com/lichess-org/lila-ws) (websocket server).
-
-### lila-docker
-
-If you have Docker installed on your system, you will probably prefer to use [lila-docker](https://github.com/lichess-org/lila-docker).
-
-### Local lila server (manual installation)
-
-Instructions to install both `lila` and `lila-ws` locally can be found in [the lila wiki](https://github.com/lichess-org/lila/wiki/Lichess-Development-Onboarding).
+If you work with a local lila, you will also need to run [lila-ws](https://github.com/lichess-org/lila-ws) (WebSocket server)
+alongside your server. Most lila development setups offer this as a configuration option.
 
 ## Setting up a device
 
