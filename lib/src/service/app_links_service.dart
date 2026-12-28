@@ -191,10 +191,9 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
         ];
       case 'practice' when appLinkUri.pathSegments.length == 1:
         return [PracticeScreen.buildRoute()];
-      case 'analysis' when appLinkUri.pathSegments.length == 1:
-        return [
-          AnalysisScreen.buildRoute(const AnalysisOptions.standalone(variant: Variant.standard)),
-        ];
+      case 'analysis':
+        final options = _analysisOptionsFromLink(appLinkUri);
+        return options != null ? [AnalysisScreen.buildRoute(options)] : null;
       case 'editor':
         final orientation = appLinkUri.queryParameters['color'] == 'black'
             ? Side.black
@@ -346,6 +345,77 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
       _logger.info('Not a challenge link:', e, st);
     }
     return false;
+  }
+
+  /// Reads the analysis board options of a lichess.org `/analysis` link, like lila's
+  /// `UserAnalysis` controller does:
+  ///
+  /// - `/analysis`: the analysis board;
+  /// - `/analysis/{variant}` and `/analysis/{variant}/{fen}`: a variant, from its initial position
+  ///   or from the given one;
+  /// - `/analysis/{fen}`, or `/analysis?fen={fen}`: a standard position;
+  /// - `/analysis/pgn/{pgn}`: a game, with the spaces of the PGN written as `_` or `+`.
+  ///
+  /// A FEN in a link keeps its rank separators as path segments and writes its spaces as `_`.
+  /// `?color=white|black` sets the orientation, which otherwise is the side to move of the
+  /// position, or white.
+  ///
+  /// Returns null when the link has no valid position, so that it opens in the browser.
+  static AnalysisOptions? _analysisOptionsFromLink(Uri appLinkUri) {
+    final colorParam = appLinkUri.queryParameters['color'];
+    final orientation = Side.values.firstWhereOrNull((side) => side.name == colorParam);
+    final args = appLinkUri.pathSegments.sublist(1);
+
+    if (args.firstOrNull == 'pgn') {
+      final pgn = args.skip(1).join('/').replaceAll(RegExp('[_+]'), ' ').trim();
+      if (pgn.isEmpty) return null;
+      final rule = Rule.fromPgn(PgnGame.parsePgn(pgn).headers['Variant']);
+      return AnalysisOptions.pgn(
+        id: const StringId('app_link_analysis'),
+        orientation: orientation ?? .white,
+        pgn: pgn,
+        isComputerAnalysisAllowed: true,
+        variant: rule != null ? Variant.fromRule(rule) : .standard,
+      );
+    }
+
+    // lila analyses a "from position" link as a standard one.
+    final variant = switch (args.isNotEmpty ? Variant.nameMap[args.first] : null) {
+      Variant.fromPosition => Variant.standard,
+      final linkVariant => linkVariant,
+    };
+    final fenSegments = variant != null ? args.skip(1) : args;
+    final fen =
+        (fenSegments.isNotEmpty ? fenSegments.join('/') : appLinkUri.queryParameters['fen'] ?? '')
+            .replaceAll('_', ' ')
+            .trim();
+
+    if (fen.isEmpty && (variant == null || variant == .standard)) {
+      return AnalysisOptions.standalone(variant: .standard, orientation: orientation ?? .white);
+    }
+
+    final analysisVariant = variant ?? .standard;
+    final Position position;
+    try {
+      position = fen.isEmpty
+          ? Position.initialPosition(analysisVariant.rule)
+          : Position.setupPosition(analysisVariant.rule, Setup.parseFen(fen));
+    } catch (e) {
+      _logger.info('Invalid analysis link position: $fen', e);
+      return null;
+    }
+
+    return AnalysisOptions.pgn(
+      id: const StringId('app_link_analysis'),
+      orientation: orientation ?? (fen.isEmpty ? .white : position.turn),
+      pgn: PgnGame(
+        headers: {if (fen.isNotEmpty) 'FEN': position.fen, 'Variant': analysisVariant.pgnName},
+        moves: PgnNode<PgnNodeData>(),
+        comments: [],
+      ).makePgn(),
+      isComputerAnalysisAllowed: true,
+      variant: analysisVariant,
+    );
   }
 
   /// Whether [appLinkUri] is a legacy `/gameid` or `/gameid/{color}` game link.
