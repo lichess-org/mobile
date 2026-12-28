@@ -1,12 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
+import 'package:lichess_mobile/src/model/user/report_reason.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/http.dart';
+import 'package:lichess_mobile/src/view/user/report_user_screen.dart';
 import 'package:lichess_mobile/src/view/user/user_screen.dart';
+import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../model/auth/fake_auth_storage.dart';
+import '../../network/fake_http_client_factory.dart';
 import '../../test_helpers.dart';
 import '../../test_provider_scope.dart';
 
@@ -26,6 +33,98 @@ final clientCannotChallenge = MockClient((request) {
 
 void main() {
   group('UserScreen', () {
+    testWidgets('reports from the profile and refreshes it after a successful retry', (
+      tester,
+    ) async {
+      final firstReport = Completer<http.Response>();
+      final reports = <http.Request>[];
+      var profileRequests = 0;
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const UserScreen(user: testUser),
+        authUser: fakeAuthUser,
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(
+              () => MockClient((request) {
+                if (request.url.path == '/api/mobile/profile/$testUserId') {
+                  profileRequests++;
+                  return mockResponse(userProfileResponse, 200);
+                }
+                if (request.url.path == '/report') {
+                  reports.add(request);
+                  return reports.length == 1
+                      ? firstReport.future
+                      : mockResponse('{"ok":true}', 200);
+                }
+                return mockResponse('', 404);
+              }),
+            );
+          }),
+        },
+      );
+
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+      final more = find.text('More');
+      await tester.ensureVisible(more);
+      await tester.tap(more.hitTestable());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Report $testUserName to moderators').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportUserScreen), findsOneWidget);
+
+      final submit = find.byType(FilledButton);
+      final description = find.byType(TextFormField);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+
+      await tester.tap(find.byType(DropdownButtonFormField<ReportReason>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cheat').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(description, 'Please review the end of this game.');
+      await tester.pumpAndSettle();
+      expect(find.text('Please provide at least one link to a game for review.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      expect(reports, isEmpty);
+
+      final gameUrl = lichessGameUri(const GameId('qVChCOTc'));
+      final report = 'Please review the end of this game. $gameUrl '.padRight(3000, 'x');
+      await tester.enterText(description, report);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.tap(submit);
+      await tester.pump();
+      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+      expect(find.byType(ButtonLoadingIndicator), findsOneWidget);
+      expect(reports, hasLength(1));
+      firstReport.complete(
+        http.Response('{"error":"Too many reports"}', 429, request: reports.single),
+      );
+      await tester.pumpAndSettle();
+
+      expect(reports, hasLength(1));
+      expect(find.text('Too many reports. Try again later.'), findsOneWidget);
+      expect(tester.widget<TextFormField>(description).controller!.text, report);
+      expect(profileRequests, 1);
+
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(reports, hasLength(2));
+      expect(reports.last.method, 'POST');
+      expect(reports.last.headers['authorization'], isNotEmpty);
+      expect(reports.last.bodyFields, {
+        'username': testUserId.value,
+        'reason': 'cheat',
+        'text': report,
+      });
+      expect(find.byType(ReportUserScreen), findsNothing);
+      expect(find.text('Thanks for the report'), findsOneWidget);
+      expect(profileRequests, 2);
+    }, variant: kPlatformVariant);
+
     testWidgets('should see activity and recent games', (WidgetTester tester) async {
       final app = await makeTestProviderScopeApp(
         tester,

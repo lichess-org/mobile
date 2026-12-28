@@ -286,6 +286,7 @@ final lichessClientProvider = Provider<LichessClient>((Ref ref) {
 /// - account closing and deletion (`POST /account/close`, `POST /account/delete`) check the
 ///   password under the password hasher rate limit, so a retry sends the credentials again and
 ///   counts as another attempt.
+/// - player reports (`POST /report`) have a dedicated rate limit shown in the report form.
 @visibleForTesting
 bool shouldRetryOn429(BaseResponse response) {
   if (response.statusCode != 429) return false;
@@ -294,7 +295,8 @@ bool shouldRetryOn429(BaseResponse response) {
   final path = request.url.path;
   return !path.startsWith('/api/puzzle/batch/') &&
       path != '/account/close' &&
-      path != '/account/delete';
+      path != '/account/delete' &&
+      !(request.method == 'POST' && path == '/report');
 }
 
 Duration _defaultDelay(int retryCount) =>

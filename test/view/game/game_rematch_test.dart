@@ -5,14 +5,19 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/game/game_controller.dart';
+import 'package:lichess_mobile/src/model/user/report_reason.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
 import 'package:lichess_mobile/src/view/game/game_body.dart';
 import 'package:lichess_mobile/src/view/game/game_screen.dart';
 import 'package:lichess_mobile/src/view/game/game_screen_providers.dart';
+import 'package:lichess_mobile/src/view/user/report_user_screen.dart';
 import 'package:lichess_mobile/src/widgets/bottom_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../model/auth/fake_auth_storage.dart';
+import '../../network/fake_http_client_factory.dart';
 import '../../network/fake_websocket_channel.dart';
 import '../../test_helpers.dart';
 import '../../test_provider_scope.dart';
@@ -63,6 +68,116 @@ void main() {
   const testGameFullId = GameFullId('qVChCOTcHSeW');
   final testGameSocketUri = GameController.socketUri(testGameFullId);
   const rematchPath = '/challenge/rematch-of/qVChCOTc';
+
+  testWidgets('reports the opponent with the public game URL from the finished game menu', (
+    tester,
+  ) async {
+    http.Request? reportRequest;
+    final app = await makeTestProviderScopeApp(
+      tester,
+      home: const GameScreen(source: ExistingGameSource(testGameFullId)),
+      authUser: fakeAuthUser.copyWith(
+        user: const LightUser(id: UserId('homer'), name: 'Homer'),
+      ),
+      overrides: {
+        httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+          return FakeHttpClientFactory(
+            () => MockClient((request) {
+              if (request.url.path == '/report') {
+                reportRequest = request;
+                return mockResponse('{"ok":true}', 200);
+              }
+              return mockResponse('', 404);
+            }),
+          );
+        }),
+      },
+    );
+    await tester.pumpWidget(app);
+    await tester.pump(kFakeWebSocketConnectionLag);
+    sendServerSocketMessages(testGameSocketUri, [finishedGameFullEvent(opponentOnGame: false)]);
+    await tester.pump();
+    await tester.pump(kGameEndDialogDelay);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    final report = find.text('Report opponent').hitTestable();
+    expect(report, findsNothing);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(report);
+    await tester.pumpAndSettle();
+    expect(find.byType(ReportUserScreen), findsOneWidget);
+    final description = find.byType(TextFormField);
+    final publicUrl = lichessGameUri(testGameFullId.gameId);
+    expect(tester.widget<TextFormField>(description).controller!.text, '$publicUrl\n\n');
+    expect(reportRequest, isNull);
+
+    await tester.tap(find.byType(DropdownButtonFormField<ReportReason>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stalling / Leaving Games').last);
+    await tester.pumpAndSettle();
+    const details = 'The opponent repeatedly ran down the clock.';
+    await tester.enterText(description, '$publicUrl\n\n$details');
+    final submit = find.text('Submit report');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(reportRequest!.bodyFields, {
+      'username': 'moe',
+      'reason': 'stall',
+      'text': '$publicUrl\n\n$details',
+    });
+    expect(find.byType(ReportUserScreen), findsNothing);
+    expect(find.byType(GameScreen), findsOneWidget);
+  }, variant: kPlatformVariant);
+
+  for (final scenario in ['live game', 'signed out', 'different account', 'anonymous opponent']) {
+    testWidgets('omits the report action in the game menu for $scenario', (tester) async {
+      final authUser = switch (scenario) {
+        'signed out' => null,
+        'different account' => fakeAuthUser,
+        _ => fakeAuthUser.copyWith(
+          user: const LightUser(id: UserId('homer'), name: 'Homer'),
+        ),
+      };
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const GameScreen(source: ExistingGameSource(testGameFullId)),
+        authUser: authUser,
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+            (ref) => FakeHttpClientFactory(() => MockClient((_) => mockResponse('', 404))),
+          ),
+        },
+      );
+      final finished = finishedGameFullEvent(opponentOnGame: false, isCorrespondence: false);
+      final event = switch (scenario) {
+        'live game' =>
+          finished
+              .replaceFirst('"id": 31, "name": "resign"', '"id": 20, "name": "started"')
+              .replaceFirst('"winner": "white",', ''),
+        'anonymous opponent' => finished.replaceFirst('"user": {"name": "Moe", "id": "moe"},', ''),
+        _ => finished,
+      };
+      await tester.pumpWidget(app);
+      await tester.pump(kFakeWebSocketConnectionLag);
+      sendServerSocketMessages(testGameSocketUri, [event]);
+      await tester.pump();
+      await tester.pump(kGameEndDialogDelay);
+      await tester.pumpAndSettle();
+      if (scenario != 'live game') {
+        tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byIcon(Icons.menu).hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Flip board'), findsOneWidget);
+      expect(find.text('Report opponent'), findsNothing);
+    });
+  }
 
   /// Builds a [MockClient] that records every request path and returns
   /// [rematchStatus] for the rematch-of endpoint.
