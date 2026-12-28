@@ -22,6 +22,7 @@ import 'package:lichess_mobile/src/model/puzzle/puzzle_solve_limit.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_storage.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_theme.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
+import 'package:lichess_mobile/src/model/ui_events.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/service/puzzle_service.dart';
 import 'package:lichess_mobile/src/utils/string.dart';
@@ -1645,74 +1646,180 @@ void main() {
       expect(find.text('Your turn'), findsOneWidget);
     });
 
-    testWidgets('Continue button disabled when replay is exhausted', variant: kPlatformVariant, (
-      tester,
-    ) async {
-      final replayContext = PuzzleContext(
-        puzzle: puzzle2,
-        angle: const PuzzleTheme(PuzzleThemeKey.mix),
-        userId: fakeAuthUser.user.id,
-        replayRemaining: IList(const []),
-      );
+    testWidgets(
+      'Continue reloads the replay list when it is exhausted',
+      variant: kPlatformVariant,
+      (tester) async {
+        var replayRequests = 0;
+        final mockClient = MockClient((request) {
+          if (request.url.path == '/api/puzzle/replay/30/mix') {
+            replayRequests++;
+            return Future<void>.delayed(Duration(milliseconds: replayRequests > 1 ? 300 : 0))
+                .then((_) => mockResponse('{"replay":{"remaining":["6Sz3s"]}}', 200));
+          }
+          if (request.url.path == '/api/puzzle/6Sz3s') {
+            return mockResponse(puzzle1Json, 200);
+          }
+          return mockResponse('', 404);
+        });
 
-      final app = await makeTestProviderScopeApp(
-        tester,
-        home: const PuzzleScreen(angle: PuzzleTheme(PuzzleThemeKey.mix), replayDays: 30),
-        overrides: {
-          puzzleReplayProvider: puzzleReplayProvider.overrideWith((ref, params) {
-            return replayContext;
-          }),
-          puzzleBatchStorageProvider: puzzleBatchStorageProvider.overrideWith(
-            (ref) => mockBatchStorage,
-          ),
-          puzzleStorageProvider: puzzleStorageProvider.overrideWith((ref) => mockHistoryStorage),
-        },
-        authUser: fakeAuthUser,
-      );
+        final app = await makeTestProviderScopeApp(
+          tester,
+          home: const PuzzleScreen(angle: PuzzleTheme(PuzzleThemeKey.mix), replayDays: 30),
+          overrides: {
+            lichessClientProvider: lichessClientProvider.overrideWith((ref) {
+              return LichessClient(mockClient, ref);
+            }),
+            puzzleBatchStorageProvider: puzzleBatchStorageProvider.overrideWith(
+              (ref) => mockBatchStorage,
+            ),
+            puzzleStorageProvider: puzzleStorageProvider.overrideWith((ref) => mockHistoryStorage),
+          },
+          authUser: fakeAuthUser,
+        );
 
-      Future<void> saveDBReq() => mockBatchStorage.save(
-        userId: fakeAuthUser.user.id,
-        angle: const PuzzleTheme(PuzzleThemeKey.mix),
-        data: any(named: 'data'),
-      );
-      when(saveDBReq).thenAnswer((_) async {});
-      when(
-        () => mockBatchStorage.fetch(
+        Future<void> saveDBReq() => mockBatchStorage.save(
           userId: fakeAuthUser.user.id,
           angle: const PuzzleTheme(PuzzleThemeKey.mix),
-        ),
-      ).thenAnswer((_) async => batch);
+          data: any(named: 'data'),
+        );
+        when(saveDBReq).thenAnswer((_) async {});
+        when(
+          () => mockBatchStorage.fetch(
+            userId: fakeAuthUser.user.id,
+            angle: const PuzzleTheme(PuzzleThemeKey.mix),
+          ),
+        ).thenAnswer((_) async => batch);
 
-      when(() => mockHistoryStorage.save(puzzle: any(named: 'puzzle'))).thenAnswer((_) async {});
+        when(() => mockHistoryStorage.save(puzzle: any(named: 'puzzle'))).thenAnswer((_) async {});
 
-      await tester.pumpWidget(app);
+        await tester.pumpWidget(app);
 
-      // wait for the puzzle to load
-      await tester.pump(const Duration(milliseconds: 200));
+        // wait for the puzzle to load
+        await tester.pump(const Duration(milliseconds: 200));
 
-      const orientation = Side.black;
+        const orientation = Side.black;
 
-      // wait for first move to be played
-      await tester.pump(const Duration(milliseconds: 1500));
+        // wait for first move to be played
+        await tester.pump(const Duration(milliseconds: 1500));
 
-      // solve the puzzle
-      await playMove(tester, 'g4', 'h4', orientation: orientation);
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.pumpAndSettle();
-      await playMove(tester, 'b4', 'h4', orientation: orientation);
+        // solve the puzzle
+        await playMove(tester, 'h4', 'h2', orientation: orientation);
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+        await playMove(tester, 'e5', 'f3', orientation: orientation);
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+        await playMove(tester, 'b4', 'h4', orientation: orientation);
 
-      expect(find.text('Success!'), findsOneWidget);
-      await tester.pumpAndSettle();
+        expect(find.text('Success!'), findsOneWidget);
+        await tester.pumpAndSettle();
 
-      // continue button should be present but disabled since no more replay puzzles
-      final continueBtn = find.byWidgetPredicate(
-        (widget) =>
-            widget is BottomBarButton &&
-            widget.icon == CupertinoIcons.play_arrow_solid &&
-            !widget.enabled,
-      );
-      expect(continueBtn, findsOneWidget);
-    });
+        expect(replayRequests, 1);
+
+        await tester.tap(find.byIcon(CupertinoIcons.play_arrow_solid));
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.text('Your turn'), findsNothing);
+
+        // await for new puzzle load
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(replayRequests, 2);
+        expect(find.text('No more puzzles to replay.'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Continue offers a replay puzzle again when it was failed again',
+      variant: kPlatformVariant,
+      (tester) async {
+        var replayRequests = 0;
+        final mockClient = MockClient((request) {
+          if (request.url.path == '/api/puzzle/replay/30/mix') {
+            replayRequests++;
+            return mockResponse('{"replay":{"remaining":["6Sz3s"]}}', 200);
+          }
+          if (request.url.path == '/api/puzzle/6Sz3s') {
+            return mockResponse(puzzle1Json, 200);
+          }
+          return mockResponse('', 404);
+        });
+
+        final app = await makeTestProviderScopeApp(
+          tester,
+          home: const PuzzleScreen(angle: PuzzleTheme(PuzzleThemeKey.mix), replayDays: 30),
+          overrides: {
+            lichessClientProvider: lichessClientProvider.overrideWith((ref) {
+              return LichessClient(mockClient, ref);
+            }),
+            puzzleBatchStorageProvider: puzzleBatchStorageProvider.overrideWith(
+              (ref) => mockBatchStorage,
+            ),
+            puzzleStorageProvider: puzzleStorageProvider.overrideWith((ref) => mockHistoryStorage),
+          },
+          authUser: fakeAuthUser,
+        );
+
+        Future<void> saveDBReq() => mockBatchStorage.save(
+          userId: fakeAuthUser.user.id,
+          angle: const PuzzleTheme(PuzzleThemeKey.mix),
+          data: any(named: 'data'),
+        );
+        when(saveDBReq).thenAnswer((_) async {});
+        when(
+          () => mockBatchStorage.fetch(
+            userId: fakeAuthUser.user.id,
+            angle: const PuzzleTheme(PuzzleThemeKey.mix),
+          ),
+        ).thenAnswer((_) async => batch);
+
+        when(() => mockHistoryStorage.save(puzzle: any(named: 'puzzle'))).thenAnswer((_) async {});
+
+        await tester.pumpWidget(app);
+
+        // wait for the puzzle to load
+        await tester.pump(const Duration(milliseconds: 200));
+
+        const orientation = Side.black;
+
+        // wait for first move to be played
+        await tester.pump(const Duration(milliseconds: 1500));
+
+        // play a wrong move
+        await playMove(tester, 'h4', 'h3', orientation: orientation);
+
+        expect(find.text("That's not the move!"), findsOneWidget);
+
+        // wait for move cancel and animation
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+
+        // solve the puzzle
+        await playMove(tester, 'h4', 'h2', orientation: orientation);
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+        await playMove(tester, 'e5', 'f3', orientation: orientation);
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+        await playMove(tester, 'b4', 'h4', orientation: orientation);
+
+        expect(find.text('Puzzle complete!'), findsOneWidget);
+        await tester.pumpAndSettle();
+
+        expect(replayRequests, 1);
+
+        await tester.tap(find.byIcon(CupertinoIcons.play_arrow_solid));
+
+        // await for new puzzle load
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(replayRequests, 2);
+        expect(find.text('Puzzle complete!'), findsNothing);
+        expect(find.text('Your turn'), findsOneWidget);
+      },
+    );
 
     testWidgets('Fails a replay puzzle and can continue', variant: kPlatformVariant, (
       tester,
@@ -1802,6 +1909,123 @@ void main() {
       expect(find.text('Puzzle complete!'), findsNothing);
       expect(find.text('Your turn'), findsOneWidget);
     });
+
+    testWidgets(
+      'Can retry loading the next replay puzzle when it fails to load',
+      variant: kPlatformVariant,
+      (tester) async {
+        final replayContext = PuzzleContext(
+          puzzle: puzzle2,
+          angle: const PuzzleTheme(PuzzleThemeKey.mix),
+          userId: fakeAuthUser.user.id,
+          replayRemaining: IList(const [PuzzleId('6Sz3s')]),
+        );
+
+        var nextPuzzleRequests = 0;
+        final mockClient = MockClient((request) {
+          if (request.url.path == '/api/puzzle/6Sz3s') {
+            nextPuzzleRequests++;
+            return nextPuzzleRequests < 3 ? mockResponse('', 500) : mockResponse(puzzle1Json, 200);
+          }
+          return mockResponse('', 404);
+        });
+
+        final app = await makeTestProviderScopeApp(
+          tester,
+          home: const PuzzleScreen(angle: PuzzleTheme(PuzzleThemeKey.mix), replayDays: 30),
+          overrides: {
+            puzzleReplayProvider: puzzleReplayProvider.overrideWith((ref, params) {
+              return replayContext;
+            }),
+            lichessClientProvider: lichessClientProvider.overrideWith((ref) {
+              return LichessClient(mockClient, ref);
+            }),
+            puzzleBatchStorageProvider: puzzleBatchStorageProvider.overrideWith(
+              (ref) => mockBatchStorage,
+            ),
+            puzzleStorageProvider: puzzleStorageProvider.overrideWith((ref) => mockHistoryStorage),
+          },
+          authUser: fakeAuthUser,
+        );
+
+        Future<void> saveDBReq() => mockBatchStorage.save(
+          userId: fakeAuthUser.user.id,
+          angle: const PuzzleTheme(PuzzleThemeKey.mix),
+          data: any(named: 'data'),
+        );
+        when(saveDBReq).thenAnswer((_) async {});
+        when(
+          () => mockBatchStorage.fetch(
+            userId: fakeAuthUser.user.id,
+            angle: const PuzzleTheme(PuzzleThemeKey.mix),
+          ),
+        ).thenAnswer((_) async => batch);
+
+        when(() => mockHistoryStorage.save(puzzle: any(named: 'puzzle'))).thenAnswer((_) async {});
+
+        await tester.pumpWidget(app);
+
+        // wait for the puzzle to load
+        await tester.pump(const Duration(milliseconds: 200));
+
+        final container = ProviderScope.containerOf(tester.element(find.byType(PuzzleScreen)));
+        final events = <UiEvent>[];
+        final subscription = container.read(uiEventBusProvider).stream.listen(events.add);
+        addTearDown(subscription.cancel);
+
+        const orientation = Side.black;
+
+        // wait for first move to be played
+        await tester.pump(const Duration(milliseconds: 1500));
+
+        // play a wrong move
+        await playMove(tester, 'g4', 'f4', orientation: orientation);
+
+        expect(find.text("That's not the move!"), findsOneWidget);
+
+        // wait for move cancel and animation
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+
+        // solve the puzzle correctly
+        await playMove(tester, 'g4', 'h4', orientation: orientation);
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
+        await playMove(tester, 'b4', 'h4', orientation: orientation);
+
+        expect(find.text('Puzzle complete!'), findsOneWidget);
+        await tester.pumpAndSettle();
+
+        // continue button should be enabled to load next replay puzzle
+        final continueBtn = find.byWidgetPredicate(
+          (widget) =>
+              widget is BottomBarButton &&
+              widget.icon == CupertinoIcons.play_arrow_solid &&
+              widget.enabled,
+        );
+        expect(continueBtn, findsOneWidget);
+        expect(nextPuzzleRequests, 1);
+        expect(events.whereType<ShowErrorEvent>().map((event) => event.message), [
+          'Error loading next puzzle',
+        ]);
+
+        await tester.tap(find.byIcon(CupertinoIcons.play_arrow_solid));
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(continueBtn, findsOneWidget);
+        expect(nextPuzzleRequests, 2);
+        expect(events.whereType<ShowErrorEvent>(), hasLength(2));
+
+        await tester.tap(find.byIcon(CupertinoIcons.play_arrow_solid));
+
+        // await for new puzzle load
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(nextPuzzleRequests, 3);
+        expect(find.text('Puzzle complete!'), findsNothing);
+        expect(find.text('Your turn'), findsOneWidget);
+      },
+    );
 
     testWidgets('Settings hide difficulty and rated in replay mode', variant: kPlatformVariant, (
       tester,
