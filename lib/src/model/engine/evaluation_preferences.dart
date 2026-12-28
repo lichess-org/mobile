@@ -62,7 +62,21 @@ class EngineEvaluationPreferences()
   }
 
   Future<void> setExternalEngine(String? engineId) {
-    return save(state.copyWith(externalEngineId: engineId));
+    return save(
+      state.copyWith(
+        externalEngineId: engineId,
+        oexEngineId: engineId != null ? null : state.oexEngineId,
+      ),
+    );
+  }
+
+  Future<void> setOexEngine(String? engineId) {
+    return save(
+      state.copyWith(
+        oexEngineId: engineId,
+        externalEngineId: engineId != null ? null : state.externalEngineId,
+      ),
+    );
   }
 }
 
@@ -111,6 +125,11 @@ sealed class const EngineEvaluationPrefState._()
     ///
     /// Kept when the engine is unavailable: the evaluator falls back to this device on its own.
     String? externalEngineId,
+
+    /// The Android OEX engine to evaluate with (`<packageName>:<fileName>`), or null.
+    ///
+    /// Kept when the engine is uninstalled: the evaluator falls back to built-in Stockfish.
+    String? oexEngineId,
   }) = _EngineEvaluationPrefState;
 
   static const defaults = EngineEvaluationPrefState(

@@ -105,6 +105,7 @@ ClientEval? pickBestClientEval({
 /// Returns null if the engine name is null or doesn't match the expected pattern.
 String? engineShortLabel(String? engineName, {EngineSpec? spec}) {
   if (spec is ExternalEngineSpec) return spec.engine.shortName;
+  if (spec is OexEngineSpec) return spec.engine.shortName;
   if (engineName == null) return null;
   if (engineName.startsWith('Fairy-Stockfish')) {
     return 'Fairy SF';
@@ -117,6 +118,7 @@ String? engineShortLabel(String? engineName, {EngineSpec? spec}) {
 
 /// The engine name to show the user, which says which net a light Stockfish runs.
 String engineDisplayName(String? engineName, {EngineSpec? spec}) {
+  if (spec is OexEngineSpec) return engineName ?? spec.engine.name;
   final name = engineName ?? 'Stockfish';
   // The Fairy-Stockfish version is not the app's to advertise.
   if (name.startsWith('Fairy-Stockfish')) return 'Fairy-Stockfish';
