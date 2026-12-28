@@ -3,7 +3,7 @@
   <string name="emailConfirm_subject">የእርስዎን lichess.org መለያ፣ %s ያረጋግጡ</string>
   <string name="emailConfirm_intro">በLichess ላይ ስለተመዘገቡ እናመሰግናለን!</string>
   <string name="emailConfirm_click" comment="emailConfirm_click&#10;&#10;Part of the confirmation email upon registering for a Lichess account.&#10;&#10;The unique reset link is presented just after this string.">የ Lichess መለያዎን ለማንቃት አገናኙን ጠቅ ያድርጉ፡-:</string>
-  <string name="emailConfirm_justIgnore">በLichess ላይ ካልተመዘገቡ፣ ይህንን መልእክት ችላ ማለት ይችላሉ። ያልተረጋገጠው አካውንት እና የኢሜይል አድራሻዎ የሚገኙበት ማንኛውም መረጃ ከ 48 ሰዓታት በኋላ ከስርዓታችን ይሰረዛሉ።</string>
+  <string name="emailConfirm_justIgnore">በLichess ላይ ካልተመዘገቡ፣ ይህንን መልእክት ችላ ማለት ይችላሉ። ያልተረጋገጠው አካውንት እና የኢሜይል አድራሻዎ መረጃ ከ48 ሰዓታት በኋላ ከስርዓታችን ይሰረዛሉ።</string>
   <string name="passwordReset_subject">የእርስዎን lichess.org ይለፍ ቃል፣%s ዳግም ያስጀምሩ</string>
   <string name="passwordReset_intro">የመለያዎን የይለፍ ቃል ዳግም እንድናስጀምር ጥያቄ ደርሶናል።.</string>
   <string name="passwordReset_clickOrIgnore">ይህን ጥያቄ ካቀረብክ ከታች ያለውን ሊንክ ይጫኑ። ካልሆነ፣ ይህን ኢሜይል ችላ ማለት ይችላሉ።.</string>

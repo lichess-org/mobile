@@ -179,11 +179,13 @@
   <string name="drawByMutualAgreement">Remis efter fælles aftale</string>
   <string name="fiftyMovesWithoutProgress">Halvtreds træk uden fremskridt</string>
   <string name="currentGames">Igangværende partier</string>
+  <string name="joined">Tilmeldt</string>
   <string name="joinedX">Tilsluttede sig %s</string>
   <plurals name="nbGames">
     <item quantity="one">%s parti</item>
     <item quantity="other">%s partier</item>
   </plurals>
+  <string name="xGamesXRated">%1$s (%2$s ratede)</string>
   <plurals name="ratingXOverYGames">
     <item quantity="one">%1$s rating over %2$s parti</item>
     <item quantity="other">%1$s rating over %2$s partier</item>
@@ -218,17 +220,21 @@
   <string name="correspondence">Korrespondance</string>
   <string name="daysPerTurn">Dage pr. træk</string>
   <string name="oneDay">En dag</string>
-  <plurals name="nbDays">
-    <item quantity="one">%s dag</item>
-    <item quantity="other">%s dage</item>
+  <plurals name="nbSeconds">
+    <item quantity="one">%s sekund</item>
+    <item quantity="other">%s sekunder</item>
+  </plurals>
+  <plurals name="nbMinutes">
+    <item quantity="one">%s minut</item>
+    <item quantity="other">%s minutter</item>
   </plurals>
   <plurals name="nbHours">
     <item quantity="one">%s time</item>
     <item quantity="other">%s timer</item>
   </plurals>
-  <plurals name="nbMinutes">
-    <item quantity="one">%s minut</item>
-    <item quantity="other">%s minutter</item>
+  <plurals name="nbDays">
+    <item quantity="one">%s dag</item>
+    <item quantity="other">%s dage</item>
   </plurals>
   <string name="time">Tid</string>
   <string name="rating">Rating</string>
@@ -281,6 +287,7 @@
     <item quantity="other">%s taktikopgaver</item>
   </plurals>
   <string name="gamesPlayed">Antal partier spillet</string>
+  <string name="timeSpentPlaying">Tid brugt på at spille</string>
   <plurals name="nbGamesWithYou">
     <item quantity="one">%s parti med dig</item>
     <item quantity="other">%s partier med dig</item>
@@ -493,7 +500,6 @@ Venner der spiller: %2$s</string>
   <string name="duration">Varighed</string>
   <string name="winner">Vinder</string>
   <string name="standings">Stillinger</string>
-  <string name="createANewTournament">Opret en ny turnering</string>
   <string name="tournamentCalendar">Turneringskalender</string>
   <string name="conditionOfEntry">Betingelser for deltagelse:</string>
   <string name="advancedSettings">Avancerede indstillinger</string>
@@ -685,8 +691,6 @@ Venner der spiller: %2$s</string>
   <string name="onlyFriends">Kun venner</string>
   <string name="menu">Menu</string>
   <string name="castling">Rokade</string>
-  <string name="whiteCastlingKingside">Hvid O-O</string>
-  <string name="blackCastlingKingside">Sort O-O</string>
   <plurals name="nbForumPosts">
     <item quantity="one">%s forum-opslag</item>
     <item quantity="other">%s forum-opslag</item>
@@ -715,7 +719,7 @@ Venner der spiller: %2$s</string>
   <string name="hostColorX">Værtsfarve: %s</string>
   <string name="yourPendingSimuls">Dine ventende simultaner</string>
   <string name="createdSimuls">Nyligt oprettede simultanspil</string>
-  <string name="hostANewSimul">Bliv vært for nyt simultanspil</string>
+  <string name="newSimul">Ny simul</string>
   <string name="signUpToHostOrJoinASimul">Tilmeld dig for at være vært eller deltage i en simultan</string>
   <string name="noSimulFound">Simultanspil ikke fundet</string>
   <string name="noSimulExplanation">Dette simultanspil eksisterer ikke.</string>
@@ -831,6 +835,7 @@ Venner der spiller: %2$s</string>
   <string name="quickPairing">Hurtig parring</string>
   <string name="lobby">Lobbyen</string>
   <string name="anonymous">Anonym</string>
+  <string name="yourScoreLabel">Din score</string>
   <string name="yourScore">Din score: %s</string>
   <string name="language">Sprog</string>
   <string name="allLanguages">Alle sprog</string>
@@ -909,10 +914,6 @@ Venner der spiller: %2$s</string>
   <string name="reviewWhiteMistakes">Gennemgå hvide fejl</string>
   <string name="reviewBlackMistakes">Gennemgå sorte fejl</string>
   <string name="advantage">Fordel</string>
-  <plurals name="nbSeconds">
-    <item quantity="one">%s sekund</item>
-    <item quantity="other">%s sekunder</item>
-  </plurals>
   <string name="opening">Åbningsspil</string>
   <string name="middlegame">Midtspil</string>
   <string name="endgame">Slutspil</string>
