@@ -23,6 +23,8 @@ class const BroadcastGameSummary({
 }
 
 class _BroadcastGameSummaryState() extends ConsumerState<BroadcastGameSummary> {
+  LocalChartScanController? _scanController;
+
   @override
   void initState() {
     super.initState();
@@ -30,15 +32,17 @@ class _BroadcastGameSummaryState() extends ConsumerState<BroadcastGameSummary> {
   }
 
   @override
-  void dispose() {
-    final ctrlProvider = broadcastAnalysisControllerProvider((
-      roundId: widget.roundId,
-      gameId: widget.gameId,
-    ));
-    final ctx = ref.read(ctrlProvider).value?.evaluationContext;
-    if (ctx != null && ref.read(localChartScanControllerProvider(ctx).exists)) {
-      ref.read(localChartScanControllerProvider(ctx).notifier).pauseForHiddenSummary();
+  void didUpdateWidget(covariant BroadcastGameSummary oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.roundId != widget.roundId || oldWidget.gameId != widget.gameId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _ensureLocalScan());
     }
+  }
+
+  @override
+  void dispose() {
+    _scanController?.pauseForHiddenSummary();
+    _scanController = null;
     super.dispose();
   }
 
@@ -49,10 +53,17 @@ class _BroadcastGameSummaryState() extends ConsumerState<BroadcastGameSummary> {
       gameId: widget.gameId,
     ));
     final state = ref.read(ctrlProvider).value;
-    if (state == null) return;
-    ref
-        .read(localChartScanControllerProvider(state.evaluationContext).notifier)
-        .ensureScanning(state.root);
+    if (state == null) {
+      _scanController?.pauseForHiddenSummary();
+      _scanController = null;
+      return;
+    }
+    final next = ref.read(localChartScanControllerProvider(state.evaluationContext).notifier);
+    if (!identical(_scanController, next)) {
+      _scanController?.pauseForHiddenSummary();
+      _scanController = next;
+    }
+    next.ensureScanning(state.root);
   }
 
   @override

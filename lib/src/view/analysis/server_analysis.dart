@@ -140,6 +140,7 @@ class const ServerAnalysisSummary({
 
 class _ServerAnalysisSummaryState() extends ConsumerState<ServerAnalysisSummary> {
   Future<void>? _pendingRequest;
+  LocalChartScanController? _scanController;
 
   @override
   void initState() {
@@ -158,10 +159,8 @@ class _ServerAnalysisSummaryState() extends ConsumerState<ServerAnalysisSummary>
 
   @override
   void dispose() {
-    final ctx = widget.evaluationContext;
-    if (ctx != null && ref.read(localChartScanControllerProvider(ctx).exists)) {
-      ref.read(localChartScanControllerProvider(ctx).notifier).pauseForHiddenSummary();
-    }
+    _scanController?.pauseForHiddenSummary();
+    _scanController = null;
     super.dispose();
   }
 
@@ -169,8 +168,17 @@ class _ServerAnalysisSummaryState() extends ConsumerState<ServerAnalysisSummary>
     if (!mounted) return;
     final ctx = widget.evaluationContext;
     final root = widget.root;
-    if (ctx == null || root == null) return;
-    ref.read(localChartScanControllerProvider(ctx).notifier).ensureScanning(root);
+    if (ctx == null || root == null) {
+      _scanController?.pauseForHiddenSummary();
+      _scanController = null;
+      return;
+    }
+    final next = ref.read(localChartScanControllerProvider(ctx).notifier);
+    if (!identical(_scanController, next)) {
+      _scanController?.pauseForHiddenSummary();
+      _scanController = next;
+    }
+    next.ensureScanning(root);
   }
 
   void _triggerServerAnalysisRequest(BuildContext context) {

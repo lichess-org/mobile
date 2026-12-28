@@ -262,7 +262,17 @@ class LocalChartScanController(final EvaluationContext context)
   void pauseForHiddenSummary() {
     _summaryVisible = false;
     if (_isManualScan) return;
-    _pause();
+    _generation++;
+    _runningLoop = false;
+    _stopAllEngines();
+    // Defer the state write because this is called from State.dispose() during widget unmount,
+    // when Riverpod forbids modifying a watched provider synchronously.
+    Future.microtask(() {
+      if (!ref.mounted || _summaryVisible || _isManualScan || _runningLoop) return;
+      if (state.isScanning || !state.isPaused) {
+        state = state.copyWith(isScanning: false, isPaused: true, estimatedRemaining: () => null);
+      }
+    });
   }
 
   void _scheduleStart(ViewRoot root, {required bool manual, _ScanParams? params}) {
