@@ -53,6 +53,7 @@ StudyChapter makeChapter({
 Study makeStudy({
   StudyChapter? chapter,
   IList<StudyChapterMeta>? chapters,
+  String name = '',
   IList<String?> hints = const IList.empty(),
   IList<String?> deviationComments = const IList.empty(),
   IMap<UserId, StudyMember>? members,
@@ -60,7 +61,7 @@ Study makeStudy({
   final effectiveChapter = chapter ?? makeChapter(id: const StudyChapterId('1'));
   return Study(
     id: testId,
-    name: '',
+    name: name,
     liked: false,
     likes: 0,
     ownerId: null,
@@ -259,6 +260,7 @@ void main() {
       final mockRepository = MockStudyRepository();
 
       final studyChapter1 = makeStudy(
+        name: 'Study title',
         chapter: makeChapter(
           id: const StudyChapterId('1'),
           features: (computer: false, explorer: false),
@@ -308,6 +310,12 @@ void main() {
       // Wait for dialog to open
       await tester.pumpAndSettle();
 
+      expect(find.text('Study title'), findsOneWidget);
+      expect(find.text('2 Chapters'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text('2 Chapters')).style!.fontSize,
+        lessThan(tester.widget<Text>(find.text('Study title')).style!.fontSize!),
+      );
       expect(
         find.descendant(
           of: find.byType(Scrollable),

@@ -55,12 +55,14 @@ class _StudyChaptersMenuState() extends ConsumerState<_StudyChaptersMenu> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(state.study.name, style: Theme.of(context).textTheme.titleMedium),
               Text(
                 context.l10n.studyNbChapters(state.study.chapters.length),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ],
           ),
