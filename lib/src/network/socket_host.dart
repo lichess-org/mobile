@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/binding/binding.dart';
 import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
-import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:logging/logging.dart';
@@ -201,7 +201,7 @@ class SocketHostResolver(final Ref _ref) {
   }
 
   IList<String> _domainsFor(SocketDomains domains) =>
-      switch (_ref.read(generalPreferencesProvider).socketRouting) {
+      switch (_ref.read(devicePreferencesProvider).socketRouting) {
         .direct => domains.main,
         .cdn => domains.alt.isNotEmpty ? domains.alt : domains.main,
       };

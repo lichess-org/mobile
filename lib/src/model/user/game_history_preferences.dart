@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 
 part 'game_history_preferences.freezed.dart';
 part 'game_history_preferences.g.dart';
@@ -13,14 +14,14 @@ final gameHistoryPreferencesProvider =
 
 class GameHistoryPreferencesNotifier()
     extends Notifier<GameHistoryPrefs>
-    with PreferencesStorage<GameHistoryPrefs> {
+    with SessionPreferencesStorage<GameHistoryPrefs> {
   @override
   @protected
   final prefCategory = PrefCategory.gameHistory;
 
   @override
   @protected
-  GameHistoryPrefs get defaults => GameHistoryPrefs.defaults;
+  GameHistoryPrefs defaults({LightUser? user}) => GameHistoryPrefs.defaults;
 
   @override
   GameHistoryPrefs fromJson(Map<String, dynamic> json) {

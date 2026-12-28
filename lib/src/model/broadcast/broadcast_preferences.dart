@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/src/model/analysis/common_analysis_prefs.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 
 part 'broadcast_preferences.freezed.dart';
 part 'broadcast_preferences.g.dart';
@@ -14,14 +15,14 @@ final broadcastPreferencesProvider = NotifierProvider<BroadcastPreferences, Broa
 
 class BroadcastPreferences()
     extends Notifier<BroadcastPrefs>
-    with PreferencesStorage<BroadcastPrefs> {
+    with SessionPreferencesStorage<BroadcastPrefs> {
   @override
   @protected
   PrefCategory get prefCategory => PrefCategory.broadcast;
 
   @override
   @protected
-  BroadcastPrefs get defaults => BroadcastPrefs.defaults;
+  BroadcastPrefs defaults({LightUser? user}) => BroadcastPrefs.defaults;
 
   @override
   BroadcastPrefs fromJson(Map<String, dynamic> json) => BroadcastPrefs.fromJson(json);

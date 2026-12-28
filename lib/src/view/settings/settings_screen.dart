@@ -7,6 +7,7 @@ import 'package:lichess_mobile/src/db/database.dart';
 import 'package:lichess_mobile/src/model/account/account_repository.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/network/connectivity.dart';
@@ -45,6 +46,7 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isOnline = ref.watch(isDeviceOnlineProvider);
     final generalPrefs = ref.watch(generalPreferencesProvider);
+    final devicePrefs = ref.watch(devicePreferencesProvider);
     final packageInfo = ref.read(preloadedDataProvider).requireValue.packageInfo;
     final authUser = ref.watch(authControllerProvider);
     final account = ref.watch(accountProvider);
@@ -148,17 +150,17 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                 icon: const Icon(Icons.language_outlined),
                 settingsLabel: Text(context.l10n.language),
                 settingsValue: localeToLocalizedName(
-                  generalPrefs.locale ?? Localizations.localeOf(context),
+                  devicePrefs.locale ?? Localizations.localeOf(context),
                 ),
                 onTap: () {
                   if (Theme.of(context).platform == TargetPlatform.android) {
                     showChoicePicker<Locale>(
                       context,
                       choices: localesSortedByLocalizedName(AppLocalizations.supportedLocales),
-                      selectedItem: generalPrefs.locale ?? Localizations.localeOf(context),
+                      selectedItem: devicePrefs.locale ?? Localizations.localeOf(context),
                       labelBuilder: (t) => Text(localeToLocalizedName(t)),
                       onSelectedItemChanged: (Locale? locale) =>
-                          ref.read(generalPreferencesProvider.notifier).setLocale(locale),
+                          ref.read(devicePreferencesProvider.notifier).setLocale(locale),
                     );
                   } else {
                     AppSettings.openAppSettings(type: AppSettingsType.appLocale);
@@ -183,7 +185,7 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
               SettingsListTile(
                 icon: const Icon(Icons.lan_outlined),
                 settingsLabel: Text(context.l10n.preferencesNetwork),
-                settingsValue: switch (generalPrefs.socketRouting) {
+                settingsValue: switch (devicePrefs.socketRouting) {
                   .direct => context.l10n.preferencesUseDirectRouting,
                   .cdn => context.l10n.preferencesUseCdnRouting,
                 },
@@ -192,13 +194,13 @@ class const SettingsScreen({super.key}) extends ConsumerWidget {
                     context,
                     title: Text(context.l10n.preferencesNetwork),
                     choices: SocketRouting.values,
-                    selectedItem: generalPrefs.socketRouting,
+                    selectedItem: devicePrefs.socketRouting,
                     labelBuilder: (routing) => Text(switch (routing) {
                       .direct => context.l10n.preferencesUseDirectRouting,
                       .cdn => context.l10n.preferencesUseCdnRouting,
                     }),
                     onSelectedItemChanged: (routing) =>
-                        ref.read(generalPreferencesProvider.notifier).setSocketRouting(routing),
+                        ref.read(devicePreferencesProvider.notifier).setSocketRouting(routing),
                   );
                 },
               ),

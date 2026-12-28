@@ -4,6 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/l10n/l10n.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
 import 'package:lichess_mobile/src/utils/color_palette.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,14 +24,14 @@ final boardPreferencesProvider = NotifierProvider<BoardPreferences, BoardPrefs>(
   name: 'BoardPreferencesProvider',
 );
 
-class BoardPreferences() extends Notifier<BoardPrefs> with PreferencesStorage<BoardPrefs> {
+class BoardPreferences() extends Notifier<BoardPrefs> with SessionPreferencesStorage<BoardPrefs> {
   @override
   @protected
   PrefCategory get prefCategory => PrefCategory.board;
 
   @override
   @protected
-  BoardPrefs get defaults => BoardPrefs.defaults;
+  BoardPrefs defaults({LightUser? user}) => BoardPrefs.defaults;
 
   @override
   BoardPrefs fromJson(Map<String, dynamic> json) => BoardPrefs.fromJson(json);

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 
 part 'game_preferences.freezed.dart';
 part 'game_preferences.g.dart';
@@ -12,14 +13,14 @@ final gamePreferencesProvider = NotifierProvider<GamePreferences, GamePrefs>(
 );
 
 /// Local game preferences, defined client-side only.
-class GamePreferences() extends Notifier<GamePrefs> with PreferencesStorage<GamePrefs> {
+class GamePreferences() extends Notifier<GamePrefs> with SessionPreferencesStorage<GamePrefs> {
   @override
   @protected
   final prefCategory = PrefCategory.game;
 
   @override
   @protected
-  GamePrefs get defaults => GamePrefs.defaults;
+  GamePrefs defaults({LightUser? user}) => GamePrefs.defaults;
 
   @override
   GamePrefs fromJson(Map<String, dynamic> json) => GamePrefs.fromJson(json);

@@ -5,7 +5,7 @@ import 'package:http/testing.dart';
 import 'package:intl/intl.dart';
 import 'package:lichess_mobile/src/app.dart';
 import 'package:lichess_mobile/src/model/common/perf.dart';
-import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/view/home/home_tab_screen.dart';
 import 'package:lichess_mobile/src/view/user/perf_stats_screen.dart';
@@ -167,7 +167,7 @@ void main() {
       expect(streakEnd, findsWidgets);
 
       final container = ProviderScope.containerOf(tester.element(find.byType(PerfStatsScreen)));
-      await container.read(generalPreferencesProvider.notifier).setLocale(const Locale('de'));
+      await container.read(devicePreferencesProvider.notifier).setLocale(const Locale('de'));
       await tester.pumpAndSettle();
 
       expect(find.text('20. Jan. 2023'), findsWidgets);

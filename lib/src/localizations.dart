@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/l10n/l10n.dart';
 import 'package:lichess_mobile/src/intl.dart';
-import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 
 typedef ActiveLocalizations = ({Locale locale, AppLocalizations strings});
 
@@ -15,7 +15,7 @@ final localizationsProvider = NotifierProvider<Localizations, ActiveLocalization
 class Localizations() extends Notifier<ActiveLocalizations> {
   @override
   ActiveLocalizations build() {
-    final generalPrefs = ref.watch(generalPreferencesProvider);
+    final devicePrefs = ref.watch(devicePreferencesProvider);
     final observer = _LocaleObserver((locales) {
       _update();
     });
@@ -23,15 +23,15 @@ class Localizations() extends Notifier<ActiveLocalizations> {
     binding.addObserver(observer);
     ref.onDispose(() => binding.removeObserver(observer));
 
-    return _getLocale(generalPrefs);
+    return _getLocale(devicePrefs);
   }
 
   void _update() {
-    final generalPrefs = ref.read(generalPreferencesProvider);
-    state = _getLocale(generalPrefs);
+    final devicePrefs = ref.read(devicePreferencesProvider);
+    state = _getLocale(devicePrefs);
   }
 
-  ActiveLocalizations _getLocale(GeneralPrefs prefs) {
+  ActiveLocalizations _getLocale(DevicePrefs prefs) {
     if (prefs.locale != null) {
       return (locale: prefs.locale!, strings: lookupAppLocalizations(prefs.locale!));
     }

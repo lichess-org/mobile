@@ -64,6 +64,15 @@ class _BodyState() extends ConsumerState<_Body> {
     brightness = boardPrefs.brightness;
     contrast = boardPrefs.contrast;
     hue = boardPrefs.hue;
+    // The stored values change with the account. Only the changed ones are updated, since the user
+    // may be dragging the slider of another one.
+    ref.listenManual(boardPreferencesProvider, (previous, prefs) {
+      setState(() {
+        if (previous?.brightness != prefs.brightness) brightness = prefs.brightness;
+        if (previous?.contrast != prefs.contrast) contrast = prefs.contrast;
+        if (previous?.hue != prefs.hue) hue = prefs.hue;
+      });
+    });
   }
 
   /// Opens the custom background selection screen.

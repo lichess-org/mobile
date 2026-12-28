@@ -64,6 +64,28 @@ void main() {
       expect(_storedBoardPrefs()?.dimInDarkMode, isFalse);
     });
 
+    test('turns off board dimming when updating from a version without it', () async {
+      await testBinding.setInitialSharedPreferencesValues({
+        'first_run': false,
+        'installed_version': '0.30.3',
+      });
+
+      await initializePreferences();
+
+      expect(_storedBoardPrefs()?.dimInDarkMode, isFalse);
+    });
+
+    test('keeps board dimming on the next launches of a new install', () async {
+      await testBinding.setInitialSharedPreferencesValues({
+        'first_run': false,
+        'installed_version': '0.31.2',
+      });
+
+      await initializePreferences();
+
+      expect(_storedBoardPrefs(), isNull);
+    });
+
     test('leaves the stored board preferences of existing installs untouched', () async {
       final stored = jsonEncode(BoardPrefs.defaults.copyWith(boardTheme: BoardTheme.blue).toJson());
       await testBinding.setInitialSharedPreferencesValues({

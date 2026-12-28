@@ -30,7 +30,6 @@ class const StudyListScreen({final StudyCategory? initialCategory, super.key})
 
 class _StudyListScreenState() extends ConsumerState<StudyListScreen> {
   late StudyCategory category;
-  late StudyListOrder order;
 
   final currentCategoryKey = GlobalKey(debugLabel: 'studyCurrentCategoryKey');
 
@@ -38,7 +37,6 @@ class _StudyListScreenState() extends ConsumerState<StudyListScreen> {
   void initState() {
     super.initState();
     category = widget.initialCategory ?? StudyCategory.all;
-    order = ref.read(studyPreferencesProvider).listOrder;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (currentCategoryKey.currentContext != null) {
         Scrollable.ensureVisible(currentCategoryKey.currentContext!, alignment: 0.5);
@@ -47,9 +45,6 @@ class _StudyListScreenState() extends ConsumerState<StudyListScreen> {
   }
 
   void _onStudyOrderChange(StudyListOrder newOrder) {
-    setState(() {
-      order = newOrder;
-    });
     ref.read(studyPreferencesProvider.notifier).setListOrder(newOrder);
   }
 
@@ -70,6 +65,7 @@ class _StudyListScreenState() extends ConsumerState<StudyListScreen> {
   @override
   Widget build(BuildContext context) {
     final authUser = ref.watch(authControllerProvider)?.user;
+    final order = ref.watch(studyPreferencesProvider.select((prefs) => prefs.listOrder));
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
 
     return PlatformScaffold(

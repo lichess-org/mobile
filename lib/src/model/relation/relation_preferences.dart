@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/src/model/relation/friend_list_sort.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 
 part 'relation_preferences.freezed.dart';
 part 'relation_preferences.g.dart';
@@ -13,14 +14,16 @@ final relationPreferencesProvider = NotifierProvider<RelationPreferences, Relati
 );
 
 /// Relation preferences, defined client-side only.
-class RelationPreferences() extends Notifier<RelationPrefs> with PreferencesStorage<RelationPrefs> {
+class RelationPreferences()
+    extends Notifier<RelationPrefs>
+    with SessionPreferencesStorage<RelationPrefs> {
   @override
   @protected
   final prefCategory = PrefCategory.relation;
 
   @override
   @protected
-  RelationPrefs get defaults => RelationPrefs.defaults;
+  RelationPrefs defaults({LightUser? user}) => RelationPrefs.defaults;
 
   @override
   RelationPrefs fromJson(Map<String, dynamic> json) => RelationPrefs.fromJson(json);

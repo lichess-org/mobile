@@ -16,12 +16,16 @@ Set<Square>? atomicExplosionSquares(Position positionBefore, Move? move) {
 /// Preload piece images from the specified [PieceSet] into Chessground's image cache.
 ///
 /// This method clears the cache before loading the images.
-Future<void> precachePieceImages(PieceSet pieceSet) async {
+Future<void> precachePieceImages(PieceSet pieceSet) {
+  ChessgroundImages.instance.clear();
+  return loadPieceImages(pieceSet);
+}
+
+/// Loads the images of [pieceSet] that are neither in Chessground's image cache nor being loaded.
+Future<void> loadPieceImages(PieceSet pieceSet) async {
   try {
     final devicePixelRatio =
         WidgetsBinding.instance.platformDispatcher.implicitView?.devicePixelRatio ?? 1.0;
-
-    ChessgroundImages.instance.clear();
 
     await Future.wait([
       for (final asset in pieceSet.assets.values)

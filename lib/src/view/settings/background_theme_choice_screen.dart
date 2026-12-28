@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
+import 'package:lichess_mobile/src/model/settings/background_image_files.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
 import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
 import 'package:lichess_mobile/src/styles/styles.dart';
@@ -122,7 +123,8 @@ class const _Body() extends ConsumerWidget {
                             if (context.mounted && value != null) {
                               ref
                                   .read(generalPreferencesProvider.notifier)
-                                  .setBackground(backgroundImage: value);
+                                  .setBackground(backgroundImage: value)
+                                  .then((_) => deleteUnusedBackgroundImages(appDocumentsDirectory));
                               Navigator.pop(context);
                             }
                           });
@@ -398,10 +400,8 @@ class _ConfirmImageBackgroundScreenState() extends State<ConfirmImageBackgroundS
     void onCancel() => Navigator.pop(context, null);
     final cancelLabel = Text(context.l10n.cancel);
     Future<void> onAccept() async {
-      final ext = extension(widget.image.path);
-      final relativePath = 'custom-board-background$ext';
+      final relativePath = newBackgroundImageFileName(extension(widget.image.path));
       final targetPath = '${widget.appDocumentsDirectory.path}/$relativePath';
-      await FileImage(File(targetPath)).evict();
       await File(widget.image.path).copy(targetPath);
       if (context.mounted) {
         return Navigator.pop<BackgroundImage>(

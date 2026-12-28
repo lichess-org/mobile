@@ -4,6 +4,9 @@ import 'package:lichess_mobile/src/service/sound_service.dart';
 
 class FakeSoundService() implements SoundService {
   @override
+  void start() {}
+
+  @override
   Future<void> play(Sound sound, {double? volume}) async {}
 
   @override

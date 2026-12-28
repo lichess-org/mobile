@@ -3,6 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/src/model/common/local_game_clock.dart';
 import 'package:lichess_mobile/src/model/common/time_increment.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
+import 'package:lichess_mobile/src/model/user/user.dart';
 
 part 'over_the_board_preferences.freezed.dart';
 part 'over_the_board_preferences.g.dart';
@@ -15,14 +16,14 @@ final overTheBoardPreferencesProvider =
 
 class OverTheBoardPreferencesNotifier()
     extends Notifier<OverTheBoardPrefs>
-    with PreferencesStorage<OverTheBoardPrefs> {
+    with SessionPreferencesStorage<OverTheBoardPrefs> {
   @override
   @protected
   PrefCategory get prefCategory => PrefCategory.overTheBoard;
 
   @override
   @protected
-  OverTheBoardPrefs get defaults => OverTheBoardPrefs.defaults;
+  OverTheBoardPrefs defaults({LightUser? user}) => OverTheBoardPrefs.defaults;
 
   @override
   OverTheBoardPrefs fromJson(Map<String, dynamic> json) {

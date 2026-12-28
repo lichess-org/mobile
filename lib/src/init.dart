@@ -9,9 +9,9 @@ import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/db/secure_storage.dart';
 import 'package:lichess_mobile/src/model/notifications/notifications.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
 import 'package:lichess_mobile/src/service/notification_service.dart';
-import 'package:lichess_mobile/src/utils/chessboard.dart';
 import 'package:lichess_mobile/src/utils/color_palette.dart';
 import 'package:lichess_mobile/src/utils/screen.dart';
 import 'package:lichess_mobile/src/utils/string.dart';
@@ -21,6 +21,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pub_semver/pub_semver.dart';
 
 final _logger = Logger('Init');
+
+/// The first released version that dims the boards in dark mode.
+final _kBoardDimmingVersion = Version(0, 31, 2);
 
 /// Write the preferences that depend on the first app launch, and return whether this is the first
 /// launch.
@@ -34,6 +37,8 @@ Future<bool> initializePreferences() async {
   final prefs = LichessBinding.instance.sharedPreferences;
   final isFirstRun = prefs.getBool('first_run') ?? true;
 
+  await _migrateDevicePreferences();
+
   try {
     if (isFirstRun) {
       // on android 12+ set board theme to system colors
@@ -41,7 +46,10 @@ Future<bool> initializePreferences() async {
         final boardPrefs = BoardPrefs.defaults.copyWith(boardTheme: BoardTheme.system);
         await prefs.setString(PrefCategory.board.storageKey, jsonEncode(boardPrefs.toJson()));
       }
-    } else if (prefs.getString(PrefCategory.board.storageKey) == null) {
+    } else if (prefs.getString(PrefCategory.board.storageKey) == null &&
+        _predatesBoardDimming(prefs.getString('installed_version'))) {
+      // Dimming is on by default for new installs only: keep the boards of the older ones as they
+      // were.
       final boardPrefs = BoardPrefs.defaults.copyWith(dimInDarkMode: false);
       await prefs.setString(PrefCategory.board.storageKey, jsonEncode(boardPrefs.toJson()));
     }
@@ -56,6 +64,27 @@ Future<bool> initializePreferences() async {
 
   return isFirstRun;
 }
+
+/// Copies the device preferences from the general ones, which older app versions stored them with.
+///
+/// This must complete before the general preferences are saved again, since they are then stored
+/// without them.
+Future<void> _migrateDevicePreferences() async {
+  final prefs = LichessBinding.instance.sharedPreferences;
+  if (prefs.getString(PrefCategory.device.storageKey) != null) return;
+  final general = prefs.getString(PrefCategory.general.storageKey);
+  if (general == null) return;
+  try {
+    final devicePrefs = DevicePrefs.fromJson(jsonDecode(general) as Map<String, dynamic>);
+    await prefs.setString(PrefCategory.device.storageKey, jsonEncode(devicePrefs.toJson()));
+  } catch (e, st) {
+    _logger.warning('Could not migrate the device preferences:', e, st);
+  }
+}
+
+/// Whether [installedVersion], the version that ran last, is older than the board dimming.
+bool _predatesBoardDimming(String? installedVersion) =>
+    installedVersion == null || Version.parse(installedVersion) < _kBoardDimmingVersion;
 
 /// Run initialization tasks only once on first app launch or after an update.
 ///
@@ -125,21 +154,6 @@ Future<void> initializeLocalNotifications(Locale locale) async {
       await android.createNotificationChannel(channel.androidChannel(l10n));
     }
   }
-}
-
-Future<void> preloadPieceImages() async {
-  final prefs = LichessBinding.instance.sharedPreferences;
-  final storedPrefs = prefs.getString(PrefCategory.board.storageKey);
-  BoardPrefs boardPrefs = BoardPrefs.defaults;
-  if (storedPrefs != null) {
-    try {
-      boardPrefs = BoardPrefs.fromJson(jsonDecode(storedPrefs) as Map<String, dynamic>);
-    } catch (e, st) {
-      _logger.warning('Failed to decode board preferences:', e, st);
-    }
-  }
-
-  await precachePieceImages(boardPrefs.pieceSet);
 }
 
 /// Display setup on Android.

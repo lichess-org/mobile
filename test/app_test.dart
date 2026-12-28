@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/l10n/l10n.dart';
 import 'package:lichess_mobile/src/app.dart';
-import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
+import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
 import 'package:lichess_mobile/src/model/settings/preferences_storage.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/tab_navigation.dart';
@@ -202,8 +202,8 @@ void main() {
         tester,
         child: const Application(),
         defaultPreferences: {
-          PrefCategory.general.storageKey: jsonEncode(
-            GeneralPrefs.defaults.copyWith(locale: locale).toJson(),
+          PrefCategory.device.storageKey: jsonEncode(
+            DevicePrefs.defaults.copyWith(locale: locale).toJson(),
           ),
         },
         key: ValueKey('locale_$locale'),

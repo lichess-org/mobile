@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:lichess_mobile/src/binding/binding.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
@@ -160,7 +159,7 @@ final recentGameSeekProvider = NotifierProvider<RecentGameSeek, RecentGameSeekPr
 
 class RecentGameSeek()
     extends Notifier<RecentGameSeekPrefs>
-    with PreferencesStorage<RecentGameSeekPrefs> {
+    with SessionPreferencesStorage<RecentGameSeekPrefs> {
   @override
   @protected
   final prefCategory = PrefCategory.gameSeeks;
@@ -172,7 +171,7 @@ class RecentGameSeek()
 
   @override
   @protected
-  RecentGameSeekPrefs get defaults => RecentGameSeekPrefs.empty;
+  RecentGameSeekPrefs defaults({LightUser? user}) => RecentGameSeekPrefs.empty;
 
   @override
   RecentGameSeekPrefs build() {
@@ -184,9 +183,5 @@ class RecentGameSeek()
     await save(updated);
   }
 
-  Future<void> clearRequests() async {
-    await LichessBinding.instance.sharedPreferences.remove(prefCategory.storageKey);
-    if (!ref.mounted) return;
-    state = RecentGameSeekPrefs.empty;
-  }
+  Future<void> clearRequests() => save(RecentGameSeekPrefs.empty);
 }
