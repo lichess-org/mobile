@@ -476,12 +476,12 @@ TutorGameDigest _analyzeFullStandardGame({
 
     // Track heuristic phase boundaries if server division missing.
     if (computedMiddlePly == null && i >= 12) {
-      if (_isMiddlegameStart(pos, i)) computedMiddlePly = i;
+      if (isMiddlegameStart(pos, i)) computedMiddlePly = i;
     }
     if (computedEndPly == null && computedMiddlePly != null && i > computedMiddlePly) {
-      if (_isEndgameStart(pos)) computedEndPly = i;
+      if (isEndgameStart(pos)) computedEndPly = i;
     }
-    final phase = _phaseAtPly(i, computedMiddlePly, computedEndPly);
+    final phase = phaseAtPly(i, computedMiddlePly, computedEndPly);
 
     // Track opponent captures of our pieces.
     if (!isMine && isCapture && capturedRole != null) {
@@ -791,7 +791,8 @@ double? _computeAvgClockAdv(List<int>? clocksMs, Side pov) {
   return count == 0 ? null : sumSec / count;
 }
 
-bool _isMiddlegameStart(Position pos, int ply) {
+/// Heuristic middlegame start check used when Lichess server division is unavailable.
+bool isMiddlegameStart(Position pos, int ply) {
   if (ply >= 24) return true;
   final whiteMinors =
       pos.board.byPiece(Piece.whiteKnight).size + pos.board.byPiece(Piece.whiteBishop).size;
@@ -806,7 +807,8 @@ bool _isMiddlegameStart(Position pos, int ply) {
   return backRankOccupied <= 2 || whiteMinors + blackMinors <= 6;
 }
 
-bool _isEndgameStart(Position pos) {
+/// Heuristic endgame start check used when Lichess server division is unavailable.
+bool isEndgameStart(Position pos) {
   final queens =
       pos.board.byPiece(Piece.whiteQueen).size + pos.board.byPiece(Piece.blackQueen).size;
   final nonPawnPieces =
@@ -817,7 +819,8 @@ bool _isEndgameStart(Position pos) {
   return queens == 0 || nonPawnPieces <= 6;
 }
 
-TutorGamePhase _phaseAtPly(int ply, int? middlePly, int? endPly) {
+/// Resolves the game phase at 0-based [ply] given optional [middlePly] and [endPly] boundaries.
+TutorGamePhase phaseAtPly(int ply, int? middlePly, int? endPly) {
   if (endPly != null && ply >= endPly) return .endgame;
   if (middlePly != null && ply >= middlePly) return .middlegame;
   return ply < 16 ? .opening : .middlegame;

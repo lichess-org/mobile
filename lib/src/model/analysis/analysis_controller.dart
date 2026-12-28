@@ -783,8 +783,8 @@ class AnalysisController(final AnalysisOptions options)
   }
 
   @override
-  Future<void> requestServerAnalysis([Side? side]) async {
-    super.requestServerAnalysis(side ?? options.orientation);
+  Future<void> requestServerAnalysis([Side? side]) {
+    return super.requestServerAnalysis(side ?? options.orientation);
   }
 
   @override

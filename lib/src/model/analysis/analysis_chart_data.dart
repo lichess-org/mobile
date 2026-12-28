@@ -5,7 +5,10 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
 import 'package:lichess_mobile/src/model/common/eval.dart';
 import 'package:lichess_mobile/src/model/common/node.dart';
+import 'package:lichess_mobile/src/model/game/player.dart';
 import 'package:lichess_mobile/src/model/puzzle/puzzle_opening.dart';
+import 'package:lichess_mobile/src/model/tutor/tutor_game_analyzer.dart';
+import 'package:lichess_mobile/src/model/tutor/tutor_models.dart';
 
 /// Series toggleable along the bottom legend of the enhanced analysis graph.
 ///
@@ -156,6 +159,14 @@ class const AnalysisChartMetrics({
 
   /// Game phase boundaries, if known.
   required final Division? division,
+
+  /// Local accuracy, phase accuracies, error counts, and ACPL aggregated from evaluated plies.
+  ///
+  /// Used as the summary table fallback when Lichess server `playersAnalysis` is unavailable.
+  final PlayersAnalysis? localPlayersAnalysis,
+
+  /// Highest local Stockfish depth present across evaluated plies (for `Local · dX` badges).
+  final int? localEvalDepth,
 }) {
   bool get isEmpty => length == 0;
 
@@ -242,12 +253,32 @@ AnalysisChartMetrics computeAnalysisChartMetrics({
   // Extract root eval as baseline for the very first move.
   final rootLocalEval = root.eval;
   final rootWinChance = rootLocalEval?.winningChances(Side.white) ?? 0.0;
+  final rootCpWhite = _clampedCpWhite(rootLocalEval, root.position) ?? 0;
   final rootMaterial = _materialBalance(root.position.board);
 
-  // Track previous node references and evaluations.
+  // Track previous node references and evaluations strictly from the immediately preceding ply so
+  // partial/out-of-order parallel scans never blame a move for an earlier ply's eval swing.
   ViewNode parentNode = root;
   double? prevBestWinChance = rootWinChance;
+  int? prevCpWhite = rootCpWhite;
   int prevMaterial = rootMaterial;
+
+  // Local summary accumulators (matching Tutor's accuracy, ACPL, and phase breakdown).
+  int? maxLocalDepth = rootLocalEval is LocalEval ? rootLocalEval.depth : null;
+  int? computedMiddlePly = division?.middlegame;
+  int? computedEndPly = division?.endgame;
+  double whiteAccSum = 0;
+  int whiteAccCount = 0;
+  double blackAccSum = 0;
+  int blackAccCount = 0;
+  int whiteCpLossSum = 0;
+  int whiteCpLossCount = 0;
+  int blackCpLossSum = 0;
+  int blackCpLossCount = 0;
+  final whitePhaseAccSum = <TutorGamePhase, double>{};
+  final whitePhaseAccCount = <TutorGamePhase, int>{};
+  final blackPhaseAccSum = <TutorGamePhase, double>{};
+  final blackPhaseAccCount = <TutorGamePhase, int>{};
 
   // Keep track of opening book end to avoid labeling standard opening book moves as Good Moves.
   var lastOpeningPly = -1;
@@ -278,6 +309,9 @@ AnalysisChartMetrics computeAnalysisChartMetrics({
 
     // Local eval spot (from live background scan or cached node.eval).
     final nodeEval = localEvals.get(i) ?? node.eval;
+    if (nodeEval is LocalEval && (maxLocalDepth == null || nodeEval.depth > maxLocalDepth)) {
+      maxLocalDepth = nodeEval.depth;
+    }
     final localWc = nodeEval != null
         ? nodeEval.winningChances(Side.white)
         : (pos.isCheckmate ? (pos.turn == .white ? -1.0 : 1.0) : null);
@@ -285,6 +319,19 @@ AnalysisChartMetrics computeAnalysisChartMetrics({
 
     // Combined winning chances (prefer server eval when present, else local).
     final currentWc = serverWc ?? localWc;
+    final currentCpWhite = _clampedCpWhite(serverEval, pos) ?? _clampedCpWhite(nodeEval, pos);
+
+    // Track heuristic phase boundaries when Lichess server division is unavailable.
+    if (computedMiddlePly == null && i >= 12 && isMiddlegameStart(pos, i)) {
+      computedMiddlePly = i;
+    }
+    if (computedEndPly == null &&
+        computedMiddlePly != null &&
+        i > computedMiddlePly &&
+        isEndgameStart(pos)) {
+      computedEndPly = i;
+    }
+    final phase = phaseAtPly(i, computedMiddlePly, computedEndPly);
 
     // Material balance.
     final mat = _materialBalance(pos.board);
@@ -317,9 +364,35 @@ AnalysisChartMetrics computeAnalysisChartMetrics({
       final afterPct = (afterPov + 1.0) * 50.0;
       final dropPct = math.max(0.0, beforePct - afterPct);
       povLoss = math.max(0.0, (beforePov - afterPov) / 2.0);
-      accuracyPercent = _moveAccuracyFromWinDrop(dropPct);
+      accuracyPercent = tutorMoveAccuracy(dropPct);
       accuracyPercents[i] = accuracyPercent;
       accuracySpots[i] = ((accuracyPercent / 50.0) - 1.0).clamp(-1.0, 1.0);
+
+      if (side == .white) {
+        whiteAccSum += accuracyPercent;
+        whiteAccCount++;
+        whitePhaseAccSum[phase] = (whitePhaseAccSum[phase] ?? 0) + accuracyPercent;
+        whitePhaseAccCount[phase] = (whitePhaseAccCount[phase] ?? 0) + 1;
+      } else {
+        blackAccSum += accuracyPercent;
+        blackAccCount++;
+        blackPhaseAccSum[phase] = (blackPhaseAccSum[phase] ?? 0) + accuracyPercent;
+        blackPhaseAccCount[phase] = (blackPhaseAccCount[phase] ?? 0) + 1;
+      }
+    }
+
+    if (prevCpWhite != null && currentCpWhite != null) {
+      final rawCpDiff = side == .white
+          ? prevCpWhite - currentCpWhite
+          : currentCpWhite - prevCpWhite;
+      final cpLoss = math.max(0, rawCpDiff);
+      if (side == .white) {
+        whiteCpLossSum += cpLoss;
+        whiteCpLossCount++;
+      } else {
+        blackCpLossSum += cpLoss;
+        blackCpLossCount++;
+      }
     }
 
     // Sharpness (combination of tactical tension, potential, and eval swing).
@@ -356,7 +429,9 @@ AnalysisChartMetrics computeAnalysisChartMetrics({
 
     // Classify review moves (Good Moves / Inaccuracies / Mistakes / Blunders).
     final nags = node.nags;
-    final parentLocalEval = i > 0 ? localEvals.get(i - 1) : null;
+    final parentLocalEval = i > 0
+        ? localEvals.get(i - 1)
+        : (rootLocalEval is LocalEval ? rootLocalEval : null);
     final bestMoves = _extractBestMoves(
       parentNode: parentNode,
       parentLocalEval: parentLocalEval,
@@ -365,9 +440,20 @@ AnalysisChartMetrics computeAnalysisChartMetrics({
     );
 
     final markerY = currentWc ?? 0.0;
-    final isBlunder = nags?.contains(4) == true;
-    final isMistake = !isBlunder && nags?.contains(2) == true;
-    final isInaccuracy = !isBlunder && !isMistake && nags?.contains(6) == true;
+    final hasExplicitBlunderNag = nags?.contains(4) == true;
+    final hasExplicitMistakeNag = nags?.contains(2) == true;
+    final hasExplicitInaccuracyNag = nags?.contains(6) == true;
+    final useLocalErrorThresholds = serverEval == null && povLoss != null;
+
+    final isBlunder =
+        hasExplicitBlunderNag || (useLocalErrorThresholds && povLoss >= kTutorBlunderDrop);
+    final isMistake =
+        !isBlunder &&
+        (hasExplicitMistakeNag || (useLocalErrorThresholds && povLoss >= kTutorMistakeDrop));
+    final isInaccuracy =
+        !isBlunder &&
+        !isMistake &&
+        (hasExplicitInaccuracyNag || (useLocalErrorThresholds && povLoss >= kTutorInaccuracyDrop));
 
     if (isBlunder) {
       moveMarkers.add((index: i, y: markerY, kind: .blunder));
@@ -453,9 +539,38 @@ AnalysisChartMetrics computeAnalysisChartMetrics({
     }
 
     parentNode = node;
-    prevBestWinChance = currentWc ?? prevBestWinChance;
+    prevBestWinChance = currentWc;
+    prevCpWhite = currentCpWhite;
     prevMaterial = mat;
   }
+
+  final hasLocalSummaryStats = whiteAccCount > 0 || blackAccCount > 0;
+  final PlayersAnalysis? localPlayersAnalysis = hasLocalSummaryStats
+      ? (
+          white: _buildLocalPlayerAnalysis(
+            inaccuracies: whiteInaccuracies.length,
+            mistakes: whiteMistakes.length,
+            blunders: whiteBlunders.length,
+            accSum: whiteAccSum,
+            accCount: whiteAccCount,
+            cpLossSum: whiteCpLossSum,
+            cpLossCount: whiteCpLossCount,
+            phaseAccSum: whitePhaseAccSum,
+            phaseAccCount: whitePhaseAccCount,
+          ),
+          black: _buildLocalPlayerAnalysis(
+            inaccuracies: blackInaccuracies.length,
+            mistakes: blackMistakes.length,
+            blunders: blackBlunders.length,
+            accSum: blackAccSum,
+            accCount: blackAccCount,
+            cpLossSum: blackCpLossSum,
+            cpLossCount: blackCpLossCount,
+            phaseAccSum: blackPhaseAccSum,
+            phaseAccCount: blackPhaseAccCount,
+          ),
+        )
+      : null;
 
   return AnalysisChartMetrics(
     length: length,
@@ -483,6 +598,53 @@ AnalysisChartMetrics computeAnalysisChartMetrics({
     whiteBlunders: whiteBlunders.lock,
     blackBlunders: blackBlunders.lock,
     division: division,
+    localPlayersAnalysis: localPlayersAnalysis,
+    localEvalDepth: maxLocalDepth,
+  );
+}
+
+int? _clampedCpWhite(Eval? eval, Position position) {
+  if (eval != null) {
+    final mate = eval.mate;
+    if (mate != null) return mate > 0 ? 1000 : -1000;
+    final cp = eval.cp;
+    if (cp != null) return cp.clamp(-1000, 1000);
+  }
+  if (position.isCheckmate) {
+    return position.turn == .white ? -1000 : 1000;
+  }
+  return null;
+}
+
+PlayerAnalysis _buildLocalPlayerAnalysis({
+  required int inaccuracies,
+  required int mistakes,
+  required int blunders,
+  required double accSum,
+  required int accCount,
+  required int cpLossSum,
+  required int cpLossCount,
+  required Map<TutorGamePhase, double> phaseAccSum,
+  required Map<TutorGamePhase, int> phaseAccCount,
+}) {
+  int? phaseAvg(TutorGamePhase phase) {
+    final count = phaseAccCount[phase] ?? 0;
+    if (count == 0) return null;
+    return ((phaseAccSum[phase] ?? 0) / count).round();
+  }
+
+  final opening = phaseAvg(.opening);
+  final middlegame = phaseAvg(.middlegame);
+  final endgame = phaseAvg(.endgame);
+  final hasPhases = opening != null || middlegame != null || endgame != null;
+
+  return PlayerAnalysis(
+    inaccuracies: inaccuracies,
+    mistakes: mistakes,
+    blunders: blunders,
+    accuracy: accCount > 0 ? (accSum / accCount).round() : null,
+    acpl: cpLossCount > 0 ? (cpLossSum / cpLossCount).round() : null,
+    phases: hasPhases ? (opening: opening, middlegame: middlegame, endgame: endgame) : null,
   );
 }
 
@@ -525,12 +687,6 @@ PuzzleOpeningData? matchRecommendedPuzzleOpening({
   }
 
   return null;
-}
-
-/// Lichess accuracy formula from winning-chance percent drop (`0..100`).
-double _moveAccuracyFromWinDrop(double winDropPct) {
-  final raw = 103.1668 * math.exp(-0.04354 * winDropPct) - 3.1669;
-  return raw.clamp(0.0, 100.0);
 }
 
 int _pieceValue(Role role) => switch (role) {

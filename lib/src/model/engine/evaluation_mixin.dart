@@ -103,7 +103,11 @@ mixin EngineEvaluationMixin<T extends EvaluationMixinState<T>> on AnyNotifier<As
       _localScanSubscription = ref.listen<bool>(
         localChartScanControllerProvider(context).select((s) => s.isManualScan),
         (wasManual, isManual) {
-          if (wasManual == true && !isManual && ref.mounted && state.hasValue) {
+          if (wasManual != true && isManual && ref.mounted) {
+            if (ref.read(positionEvaluatorProvider(context).exists)) {
+              ref.read(positionEvaluatorProvider(context).notifier).stop();
+            }
+          } else if (wasManual == true && !isManual && ref.mounted && state.hasValue) {
             requestEval();
           }
         },

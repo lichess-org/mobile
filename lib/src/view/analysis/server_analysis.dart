@@ -14,12 +14,106 @@ import 'package:lichess_mobile/src/model/game/player.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:lichess_mobile/src/service/server_analysis_service.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
+import 'package:lichess_mobile/src/view/tutor/tutor_run_sheet.dart';
 import 'package:lichess_mobile/src/widgets/acpl_chart.dart';
+import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
 import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/game_summary_table.dart';
 import 'package:lichess_mobile/src/widgets/recommended_opening_training.dart';
 import 'package:lichess_mobile/src/widgets/recommended_puzzle_training.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Opens the shared scan configuration sheet for a single game's on-device Stockfish analysis.
+Future<void> showLocalScanConfigSheet({
+  required BuildContext context,
+  required WidgetRef ref,
+  required EvaluationContext evaluationContext,
+  required ViewRoot root,
+}) {
+  final plyCount = root.mainline.length;
+  return showAdaptiveBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    builder: (_) => TutorStockfishScanSheet(
+      singleGame: true,
+      plyCount: plyCount,
+      onStart:
+          ({
+            required maxGames,
+            required depth,
+            required maxTimePerPly,
+            required threads,
+            required engines,
+          }) {
+            ref
+                .read(localChartScanControllerProvider(evaluationContext).notifier)
+                .startManualScan(
+                  root,
+                  depth: depth,
+                  maxTimePerPly: maxTimePerPly,
+                  threads: threads,
+                  engines: engines,
+                );
+          },
+    ),
+  );
+}
+
+/// Shared progress bar, status text, and Cancel action for an active [LocalChartScanState].
+class const LocalScanProgressBar({
+  required final EvaluationContext evaluationContext,
+  required final LocalChartScanState localScan,
+  super.key,
+}) extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!localScan.isScanning || localScan.totalCount <= 0) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16.0, 8.0, 8.0, 4.0),
+      child: Column(
+        mainAxisSize: .min,
+        children: [
+          Row(
+            children: [
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  formatLocalScanStatus(localScan),
+                  style: const TextStyle(fontSize: 13),
+                  overflow: .ellipsis,
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  ref
+                      .read(localChartScanControllerProvider(evaluationContext).notifier)
+                      .cancelScan();
+                },
+                child: Text(context.l10n.cancel),
+              ),
+            ],
+          ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(
+              value: localScan.scannedCount / localScan.totalCount,
+              minHeight: 3,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class const ServerAnalysisSummary({
   required final ServerAnalysisSource? serverAnalysisSource,
@@ -45,6 +139,8 @@ class const ServerAnalysisSummary({
 }
 
 class _ServerAnalysisSummaryState() extends ConsumerState<ServerAnalysisSummary> {
+  Future<void>? _pendingRequest;
+
   @override
   void initState() {
     super.initState();
@@ -75,6 +171,20 @@ class _ServerAnalysisSummaryState() extends ConsumerState<ServerAnalysisSummary>
     final root = widget.root;
     if (ctx == null || root == null) return;
     ref.read(localChartScanControllerProvider(ctx).notifier).ensureScanning(root);
+  }
+
+  void _triggerServerAnalysisRequest(BuildContext context) {
+    if (ref.read(authControllerProvider) == null) {
+      showSnackBar(context, context.l10n.youNeedAnAccountToDoThat);
+      return;
+    }
+    setState(() {
+      _pendingRequest = widget.onRequestServerAnalysis().catchError((Object e) {
+        if (mounted) {
+          showSnackBar(this.context, e.toString(), type: SnackBarType.error);
+        }
+      });
+    });
   }
 
   @override
@@ -154,6 +264,9 @@ class _ServerAnalysisSummaryState() extends ConsumerState<ServerAnalysisSummary>
     }
 
     final openingName = widget.openingName ?? widget.pgnHeaders.get('Opening');
+    final canRequestServer =
+        widget.playersAnalysis == null && widget.serverAnalysisSource != currentGameAnalysis;
+    final canAnalyzeOnDevice = ctx != null && root != null && localScan?.isManualScan != true;
 
     return ListView(
       children: [
@@ -171,52 +284,20 @@ class _ServerAnalysisSummaryState() extends ConsumerState<ServerAnalysisSummary>
             estimatedRemaining: localScan?.estimatedRemaining,
           ),
 
-        if (ctx != null && localScan != null && localScan.isScanning && localScan.totalCount > 0)
+        if (ctx != null && localScan != null)
+          LocalScanProgressBar(evaluationContext: ctx, localScan: localScan),
+
+        if (localScan?.errorMessage case final error?)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 8.0, 8.0, 4.0),
-            child: Column(
-              mainAxisSize: .min,
-              children: [
-                Row(
-                  children: [
-                    const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator.adaptive(strokeWidth: 2),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        switch (formatLocalScanEta(localScan.estimatedRemaining)) {
-                          final eta? =>
-                            'Analyzing on device (${localScan.scannedCount}/${localScan.totalCount}, depth ${localScan.targetDepth}) · $eta',
-                          null =>
-                            'Analyzing on device (${localScan.scannedCount}/${localScan.totalCount}, depth ${localScan.targetDepth})',
-                        },
-                        style: const TextStyle(fontSize: 13),
-                        overflow: .ellipsis,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        ref.read(localChartScanControllerProvider(ctx).notifier).cancelScan();
-                      },
-                      child: Text(context.l10n.cancel),
-                    ),
-                  ],
-                ),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    value: localScan.scannedCount / localScan.totalCount,
-                    minHeight: 3,
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+            child: Text(
+              error,
+              style: TextStyle(fontSize: 12, color: ColorScheme.of(context).error),
+              textAlign: .center,
             ),
           ),
 
-        if (widget.playersAnalysis == null && widget.serverAnalysisSource != currentGameAnalysis)
+        if (canRequestServer || canAnalyzeOnDevice)
           Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 16.0),
@@ -225,59 +306,31 @@ class _ServerAnalysisSummaryState() extends ConsumerState<ServerAnalysisSummary>
                 runSpacing: 8.0,
                 alignment: .center,
                 children: [
-                  if (ctx != null && root != null)
+                  if (canAnalyzeOnDevice)
                     FilledButton.icon(
                       icon: const Icon(Icons.memory_rounded, size: 18),
-                      onPressed: localScan?.isManualScan == true
-                          ? null
-                          : () {
-                              ref
-                                  .read(localChartScanControllerProvider(ctx).notifier)
-                                  .startManualScan(root);
-                            },
+                      onPressed: () {
+                        showLocalScanConfigSheet(
+                          context: context,
+                          ref: ref,
+                          evaluationContext: ctx,
+                          root: root,
+                        );
+                      },
                       label: const Text('Analyze on device'),
                     ),
-                  Builder(
-                    builder: (context) {
-                      Future<void>? pendingRequest;
-                      return StatefulBuilder(
-                        builder: (context, setState) {
-                          return FutureBuilder<void>(
-                            future: pendingRequest,
-                            builder: (context, snapshot) {
-                              return FilledButton.tonal(
-                                onPressed: ref.watch(authControllerProvider) == null
-                                    ? () {
-                                        showSnackBar(
-                                          context,
-                                          context.l10n.youNeedAnAccountToDoThat,
-                                        );
-                                      }
-                                    : snapshot.connectionState == ConnectionState.waiting
-                                    ? null
-                                    : () {
-                                        setState(() {
-                                          pendingRequest = widget
-                                              .onRequestServerAnalysis()
-                                              .catchError((Object e) {
-                                                if (context.mounted) {
-                                                  showSnackBar(
-                                                    context,
-                                                    e.toString(),
-                                                    type: SnackBarType.error,
-                                                  );
-                                                }
-                                              });
-                                        });
-                                      },
-                                child: Text(context.l10n.requestAComputerAnalysis),
-                              );
-                            },
-                          );
-                        },
-                      );
-                    },
-                  ),
+                  if (canRequestServer)
+                    FutureBuilder<void>(
+                      future: _pendingRequest,
+                      builder: (context, snapshot) {
+                        return FilledButton.tonal(
+                          onPressed: snapshot.connectionState == ConnectionState.waiting
+                              ? null
+                              : () => _triggerServerAnalysisRequest(context),
+                          child: Text(context.l10n.requestAComputerAnalysis),
+                        );
+                      },
+                    ),
                 ],
               ),
             ),

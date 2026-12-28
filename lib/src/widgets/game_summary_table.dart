@@ -50,8 +50,11 @@ class const GameSummaryTable({
   Widget build(BuildContext context, WidgetRef ref) {
     final result = pgnHeaders.get('Result') ?? '';
 
-    final whiteAnalysis = playersAnalysis?.white;
-    final blackAnalysis = playersAnalysis?.black;
+    final effectiveAnalysis = playersAnalysis ?? metrics?.localPlayersAnalysis;
+    final isLocalAnalysis = playersAnalysis == null && metrics?.localPlayersAnalysis != null;
+    final localEvalDepth = metrics?.localEvalDepth;
+    final whiteAnalysis = effectiveAnalysis?.white;
+    final blackAnalysis = effectiveAnalysis?.black;
 
     final bool usingCustomBackground = ref.watch(
       generalPreferencesProvider.select(
@@ -101,171 +104,205 @@ class const GameSummaryTable({
         width: math.min(MediaQuery.widthOf(context), 500),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Table(
-            defaultVerticalAlignment: .middle,
-            columnWidths: const {
-              0: FlexColumnWidth(1),
-              1: FlexColumnWidth(1.2),
-              2: FlexColumnWidth(1),
-            },
+          child: Column(
+            mainAxisSize: .min,
             children: [
-              TableRow(
-                decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: Colors.grey)),
-                ),
-                children: [
-                  _SummaryPlayerName(.white, pgnHeaders, whiteUser),
-                  Center(
-                    child: Text(result, style: const TextStyle(fontWeight: .bold)),
-                  ),
-                  _SummaryPlayerName(.black, pgnHeaders, blackUser),
-                ],
-              ),
-              if (whiteAnalysis?.accuracy != null && blackAnalysis?.accuracy != null)
-                TableRow(
-                  children: [
-                    _SummaryNumber('${whiteAnalysis!.accuracy}%'),
-                    Center(
-                      heightFactor: 1.8,
-                      child: InkWell(
-                        onTap: () {
-                          launchUrl(Uri.parse('https://lichess.org/page/accuracy'));
-                        },
-                        child: Text.rich(
-                          TextSpan(
-                            text: context.l10n.accuracy,
-                            children: [
-                              WidgetSpan(
-                                alignment: .middle,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(left: 4.0),
-                                  child: Icon(
-                                    Icons.info_outline,
-                                    size: 16,
-                                    color: Theme.of(context).colorScheme.primary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          softWrap: true,
+              if (isLocalAnalysis)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6.0),
+                  child: Row(
+                    mainAxisSize: .min,
+                    children: [
+                      Icon(
+                        Icons.memory_rounded,
+                        size: 14,
+                        color: textShade(context, Styles.subtitleOpacity),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        localEvalDepth != null ? 'Local · d$localEvalDepth' : 'Local analysis',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: .w600,
+                          color: textShade(context, Styles.subtitleOpacity),
                         ),
                       ),
-                    ),
-                    _SummaryNumber('${blackAnalysis!.accuracy}%'),
-                  ],
-                ),
-              for (final (whiteText, whiteTextColor, label, blackText, blackTextColor) in [
-                if (whiteAnalysis?.phases?.opening != null &&
-                    blackAnalysis?.phases?.opening != null)
-                  (
-                    '${whiteAnalysis!.phases!.opening}%',
-                    _accuracyColor(whiteAnalysis.phases!.opening!, context),
-                    context.l10n.opening,
-                    '${blackAnalysis!.phases!.opening}%',
-                    _accuracyColor(blackAnalysis.phases!.opening!, context),
+                    ],
                   ),
-                if (whiteAnalysis?.phases?.middlegame != null &&
-                    blackAnalysis?.phases?.middlegame != null)
-                  (
-                    '${whiteAnalysis!.phases!.middlegame}%',
-                    _accuracyColor(whiteAnalysis.phases!.middlegame!, context),
-                    context.l10n.middlegame,
-                    '${blackAnalysis!.phases!.middlegame}%',
-                    _accuracyColor(blackAnalysis.phases!.middlegame!, context),
+                ),
+              Table(
+                defaultVerticalAlignment: .middle,
+                columnWidths: const {
+                  0: FlexColumnWidth(1),
+                  1: FlexColumnWidth(1.2),
+                  2: FlexColumnWidth(1),
+                },
+                children: [
+                  TableRow(
+                    decoration: const BoxDecoration(
+                      border: Border(bottom: BorderSide(color: Colors.grey)),
+                    ),
+                    children: [
+                      _SummaryPlayerName(.white, pgnHeaders, whiteUser),
+                      Center(
+                        child: Text(result, style: const TextStyle(fontWeight: .bold)),
+                      ),
+                      _SummaryPlayerName(.black, pgnHeaders, blackUser),
+                    ],
                   ),
-                if (whiteAnalysis?.phases?.endgame != null &&
-                    blackAnalysis?.phases?.endgame != null)
-                  (
-                    '${whiteAnalysis!.phases!.endgame}%',
-                    _accuracyColor(whiteAnalysis.phases!.endgame!, context),
-                    context.l10n.endgame,
-                    '${blackAnalysis!.phases!.endgame}%',
-                    _accuracyColor(blackAnalysis.phases!.endgame!, context),
-                  ),
-              ])
-                TableRow(
-                  children: [
-                    _SummaryNumber(whiteText, color: usingCustomBackground ? null : whiteTextColor),
-                    Center(heightFactor: 1.2, child: Text(label, softWrap: true)),
-                    _SummaryNumber(blackText, color: usingCustomBackground ? null : blackTextColor),
-                  ],
-                ),
-              for (final (category, whiteCount, label, blackCount, color) in interactiveRows)
-                TableRow(
-                  children: [
-                    _InteractiveSummaryCount(
-                      count: whiteCount,
-                      color: errorCountColor(whiteCount, color),
-                      accentColor: color,
-                      isActive: reviewState?.isActive(.white, category) == true,
-                      progressLabel: reviewState?.progressLabel(
-                        .white,
-                        category,
-                        metrics?.movesFor(.white, category).length ?? 0,
-                      ),
-                      onTap:
-                          onTapSummaryCategory != null &&
-                              metrics != null &&
-                              metrics!.movesFor(.white, category).isNotEmpty
-                          ? () => onTapSummaryCategory!(
-                              .white,
-                              category,
-                              metrics!.movesFor(.white, category),
-                            )
-                          : null,
+                  if (whiteAnalysis?.accuracy != null && blackAnalysis?.accuracy != null)
+                    TableRow(
+                      children: [
+                        _SummaryNumber('${whiteAnalysis!.accuracy}%'),
+                        Center(
+                          heightFactor: 1.8,
+                          child: InkWell(
+                            onTap: () {
+                              launchUrl(Uri.parse('https://lichess.org/page/accuracy'));
+                            },
+                            child: Text.rich(
+                              TextSpan(
+                                text: context.l10n.accuracy,
+                                children: [
+                                  WidgetSpan(
+                                    alignment: .middle,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(left: 4.0),
+                                      child: Icon(
+                                        Icons.info_outline,
+                                        size: 16,
+                                        color: Theme.of(context).colorScheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              softWrap: true,
+                            ),
+                          ),
+                        ),
+                        _SummaryNumber('${blackAnalysis!.accuracy}%'),
+                      ],
                     ),
-                    Center(
-                      heightFactor: 1.3,
-                      child: Text(
-                        label,
-                        softWrap: true,
-                        style: category == .goodMoves
-                            ? TextStyle(
-                                color: usingCustomBackground ? null : LichessColors.green,
-                                fontWeight: .w600,
-                              )
-                            : null,
+                  for (final (whiteText, whiteTextColor, label, blackText, blackTextColor) in [
+                    if (whiteAnalysis?.phases?.opening != null &&
+                        blackAnalysis?.phases?.opening != null)
+                      (
+                        '${whiteAnalysis!.phases!.opening}%',
+                        _accuracyColor(whiteAnalysis.phases!.opening!, context),
+                        context.l10n.opening,
+                        '${blackAnalysis!.phases!.opening}%',
+                        _accuracyColor(blackAnalysis.phases!.opening!, context),
                       ),
-                    ),
-                    _InteractiveSummaryCount(
-                      count: blackCount,
-                      color: errorCountColor(blackCount, color),
-                      accentColor: color,
-                      isActive: reviewState?.isActive(.black, category) == true,
-                      progressLabel: reviewState?.progressLabel(
-                        .black,
-                        category,
-                        metrics?.movesFor(.black, category).length ?? 0,
+                    if (whiteAnalysis?.phases?.middlegame != null &&
+                        blackAnalysis?.phases?.middlegame != null)
+                      (
+                        '${whiteAnalysis!.phases!.middlegame}%',
+                        _accuracyColor(whiteAnalysis.phases!.middlegame!, context),
+                        context.l10n.middlegame,
+                        '${blackAnalysis!.phases!.middlegame}%',
+                        _accuracyColor(blackAnalysis.phases!.middlegame!, context),
                       ),
-                      onTap:
-                          onTapSummaryCategory != null &&
-                              metrics != null &&
-                              metrics!.movesFor(.black, category).isNotEmpty
-                          ? () => onTapSummaryCategory!(
-                              .black,
-                              category,
-                              metrics!.movesFor(.black, category),
-                            )
-                          : null,
-                    ),
-                  ],
-                ),
-              if (whiteAnalysis?.acpl != null && blackAnalysis?.acpl != null)
-                TableRow(
-                  children: [
-                    _SummaryNumber(whiteAnalysis!.acpl.toString()),
-                    Center(
-                      heightFactor: 1.5,
-                      child: Text(
-                        context.l10n.averageCentipawnLoss,
-                        softWrap: true,
-                        textAlign: .center,
+                    if (whiteAnalysis?.phases?.endgame != null &&
+                        blackAnalysis?.phases?.endgame != null)
+                      (
+                        '${whiteAnalysis!.phases!.endgame}%',
+                        _accuracyColor(whiteAnalysis.phases!.endgame!, context),
+                        context.l10n.endgame,
+                        '${blackAnalysis!.phases!.endgame}%',
+                        _accuracyColor(blackAnalysis.phases!.endgame!, context),
                       ),
+                  ])
+                    TableRow(
+                      children: [
+                        _SummaryNumber(
+                          whiteText,
+                          color: usingCustomBackground ? null : whiteTextColor,
+                        ),
+                        Center(heightFactor: 1.2, child: Text(label, softWrap: true)),
+                        _SummaryNumber(
+                          blackText,
+                          color: usingCustomBackground ? null : blackTextColor,
+                        ),
+                      ],
                     ),
-                    _SummaryNumber(blackAnalysis!.acpl.toString()),
-                  ],
-                ),
+                  for (final (category, whiteCount, label, blackCount, color) in interactiveRows)
+                    TableRow(
+                      children: [
+                        _InteractiveSummaryCount(
+                          count: whiteCount,
+                          color: errorCountColor(whiteCount, color),
+                          accentColor: color,
+                          isActive: reviewState?.isActive(.white, category) == true,
+                          progressLabel: reviewState?.progressLabel(
+                            .white,
+                            category,
+                            metrics?.movesFor(.white, category).length ?? 0,
+                          ),
+                          onTap:
+                              onTapSummaryCategory != null &&
+                                  metrics != null &&
+                                  metrics!.movesFor(.white, category).isNotEmpty
+                              ? () => onTapSummaryCategory!(
+                                  .white,
+                                  category,
+                                  metrics!.movesFor(.white, category),
+                                )
+                              : null,
+                        ),
+                        Center(
+                          heightFactor: 1.3,
+                          child: Text(
+                            label,
+                            softWrap: true,
+                            style: category == .goodMoves
+                                ? TextStyle(
+                                    color: usingCustomBackground ? null : LichessColors.green,
+                                    fontWeight: .w600,
+                                  )
+                                : null,
+                          ),
+                        ),
+                        _InteractiveSummaryCount(
+                          count: blackCount,
+                          color: errorCountColor(blackCount, color),
+                          accentColor: color,
+                          isActive: reviewState?.isActive(.black, category) == true,
+                          progressLabel: reviewState?.progressLabel(
+                            .black,
+                            category,
+                            metrics?.movesFor(.black, category).length ?? 0,
+                          ),
+                          onTap:
+                              onTapSummaryCategory != null &&
+                                  metrics != null &&
+                                  metrics!.movesFor(.black, category).isNotEmpty
+                              ? () => onTapSummaryCategory!(
+                                  .black,
+                                  category,
+                                  metrics!.movesFor(.black, category),
+                                )
+                              : null,
+                        ),
+                      ],
+                    ),
+                  if (whiteAnalysis?.acpl != null && blackAnalysis?.acpl != null)
+                    TableRow(
+                      children: [
+                        _SummaryNumber(whiteAnalysis!.acpl.toString()),
+                        Center(
+                          heightFactor: 1.5,
+                          child: Text(
+                            context.l10n.averageCentipawnLoss,
+                            softWrap: true,
+                            textAlign: .center,
+                          ),
+                        ),
+                        _SummaryNumber(blackAnalysis!.acpl.toString()),
+                      ],
+                    ),
+                ],
+              ),
             ],
           ),
         ),

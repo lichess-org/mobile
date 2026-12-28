@@ -226,9 +226,12 @@ typedef TutorScanStartCallback = void Function({
   required ISet<TutorScanEngine> engines,
 });
 
-/// Modal sheet to configure a single- or multi-engine on-device Stockfish scan for unanalyzed games.
+/// Modal sheet to configure a single- or multi-engine on-device Stockfish scan for unanalyzed games
+/// or a single game's mainline analysis.
 class const TutorStockfishScanSheet({
-  required final int unanalyzedCount,
+  final int unanalyzedCount = 1,
+  final bool singleGame = false,
+  final int? plyCount,
   required final TutorScanStartCallback onStart,
   super.key,
 }) extends ConsumerStatefulWidget {
@@ -255,7 +258,7 @@ class _TutorStockfishScanSheetState() extends ConsumerState<TutorStockfishScanSh
     final maxCores = math.max(1, ref.read(engineBudgetProvider).maxCores);
     _downloadProgress = ref.read(stockfishNnueServiceProvider).nnueDownloadProgress;
 
-    _maxGames = widget.unanalyzedCount.clamp(1, 20);
+    _maxGames = widget.singleGame ? 1 : widget.unanalyzedCount.clamp(1, 20);
     _threads = saved.threads.clamp(1, maxCores);
     _depth = saved.depth;
     _maxTimePerPly = saved.maxTimePerPly;
@@ -344,42 +347,53 @@ class _TutorStockfishScanSheetState() extends ConsumerState<TutorStockfishScanSh
     return BottomSheetScrollableContainer(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        const Text('Local Stockfish Batch Scan', style: TextStyle(fontSize: 18, fontWeight: .w700)),
+        Text(
+          widget.singleGame ? 'Analyze on device' : 'Local Stockfish Batch Scan',
+          style: const TextStyle(fontSize: 18, fontWeight: .w700),
+        ),
         const SizedBox(height: 4),
         Text(
-          '${widget.unanalyzedCount} Standard / Chess960 games have no Lichess server analysis. '
-          'Runs locally on device and saves after every game.',
+          widget.singleGame
+              ? (widget.plyCount != null
+                    ? 'Runs Stockfish locally across ${widget.plyCount} plies. '
+                          'Settings are shared with Tutor batch scans.'
+                    : 'Runs Stockfish locally on this game. '
+                          'Settings are shared with Tutor batch scans.')
+              : '${widget.unanalyzedCount} Standard / Chess960 games have no Lichess server analysis. '
+                    'Runs locally on device and saves after every game.',
           style: TextStyle(fontSize: 12, color: subtitleColor),
         ),
-        const SizedBox(height: 16),
-        Text('Games to scan: $_maxGames', style: const TextStyle(fontWeight: .w600)),
-        if (maxCap > 1) ...[
-          Slider(
-            value: _maxGames.toDouble().clamp(1, maxCap.toDouble()),
-            min: 1,
-            max: maxCap.toDouble(),
-            divisions: maxCap <= 200 ? maxCap - 1 : null,
-            label: '$_maxGames',
-            onChanged: (v) => setState(() => _maxGames = v.round().clamp(1, maxCap)),
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final preset in _kScanCountPresets)
-                if (preset < maxCap)
-                  ChoiceChip(
-                    label: Text('$preset'),
-                    selected: _maxGames == preset,
-                    onSelected: (_) => setState(() => _maxGames = preset),
-                  ),
-              ChoiceChip(
-                label: Text('All ($maxCap)'),
-                selected: _maxGames == maxCap,
-                onSelected: (_) => setState(() => _maxGames = maxCap),
-              ),
-            ],
-          ),
+        if (!widget.singleGame) ...[
+          const SizedBox(height: 16),
+          Text('Games to scan: $_maxGames', style: const TextStyle(fontWeight: .w600)),
+          if (maxCap > 1) ...[
+            Slider(
+              value: _maxGames.toDouble().clamp(1, maxCap.toDouble()),
+              min: 1,
+              max: maxCap.toDouble(),
+              divisions: maxCap <= 200 ? maxCap - 1 : null,
+              label: '$_maxGames',
+              onChanged: (v) => setState(() => _maxGames = v.round().clamp(1, maxCap)),
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final preset in _kScanCountPresets)
+                  if (preset < maxCap)
+                    ChoiceChip(
+                      label: Text('$preset'),
+                      selected: _maxGames == preset,
+                      onSelected: (_) => setState(() => _maxGames = preset),
+                    ),
+                ChoiceChip(
+                  label: Text('All ($maxCap)'),
+                  selected: _maxGames == maxCap,
+                  onSelected: (_) => setState(() => _maxGames = maxCap),
+                ),
+              ],
+            ),
+          ],
         ],
         const SizedBox(height: 16),
         Row(
@@ -417,15 +431,22 @@ class _TutorStockfishScanSheetState() extends ConsumerState<TutorStockfishScanSh
               child: Text('Local engines', style: TextStyle(fontWeight: .w600)),
             ),
             Text(
-              activeCount > 1 ? 'Parallel · $activeCount games at once' : 'Single (1 game)',
+              widget.singleGame
+                  ? (activeCount > 1
+                        ? 'Parallel · $activeCount positions at once'
+                        : 'Single (1 position)')
+                  : (activeCount > 1 ? 'Parallel · $activeCount games at once' : 'Single (1 game)'),
               style: TextStyle(fontSize: 11, fontWeight: .w600, color: subtitleColor),
             ),
           ],
         ),
         const SizedBox(height: 4),
         Text(
-          'Up to 3 games can run at once using distinct bundled engine binaries. '
-          'Mobile OS & plugin limits prevent cloning extra Stockfish copies at runtime.',
+          widget.singleGame
+              ? 'Up to 3 positions can be evaluated at once using distinct bundled engine binaries. '
+                    'Mobile OS & plugin limits prevent cloning extra Stockfish copies at runtime.'
+              : 'Up to 3 games can run at once using distinct bundled engine binaries. '
+                    'Mobile OS & plugin limits prevent cloning extra Stockfish copies at runtime.',
           style: TextStyle(fontSize: 11, color: subtitleColor),
         ),
         const SizedBox(height: 6),
@@ -605,9 +626,13 @@ class _TutorStockfishScanSheetState() extends ConsumerState<TutorStockfishScanSh
         FilledButton.icon(
           icon: const Icon(Icons.memory_rounded),
           label: Text(
-            'Scan $_maxGames ${_maxGames == 1 ? 'game' : 'games'}'
-            '${activeCount > 1 ? ' · $activeCount engines' : ''}'
-            ' · ${_threads}t · d$_depth',
+            widget.singleGame
+                ? 'Analyze game'
+                      '${activeCount > 1 ? ' · $activeCount engines' : ''}'
+                      ' · ${_threads}t · d$_depth'
+                : 'Scan $_maxGames ${_maxGames == 1 ? 'game' : 'games'}'
+                      '${activeCount > 1 ? ' · $activeCount engines' : ''}'
+                      ' · ${_threads}t · d$_depth',
           ),
           onPressed: () {
             unawaited(

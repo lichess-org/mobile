@@ -6,6 +6,7 @@ import 'package:lichess_mobile/src/model/analysis/summary_review_controller.dart
 import 'package:lichess_mobile/src/model/broadcast/broadcast_analysis_controller.dart';
 import 'package:lichess_mobile/src/model/broadcast/broadcast_preferences.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
+import 'package:lichess_mobile/src/view/analysis/server_analysis.dart';
 import 'package:lichess_mobile/src/widgets/acpl_chart.dart';
 import 'package:lichess_mobile/src/widgets/game_summary_table.dart';
 import 'package:lichess_mobile/src/widgets/recommended_opening_training.dart';
@@ -97,7 +98,36 @@ class _BroadcastGameSummaryState() extends ConsumerState<BroadcastGameSummary> {
           isLocalScanning: localScan.isScanning,
           scannedCount: localScan.scannedCount,
           totalCount: localScan.totalCount,
+          estimatedRemaining: localScan.estimatedRemaining,
         ),
+        LocalScanProgressBar(evaluationContext: ctx, localScan: localScan),
+        if (localScan.errorMessage case final error?)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+            child: Text(
+              error,
+              style: TextStyle(fontSize: 12, color: ColorScheme.of(context).error),
+              textAlign: .center,
+            ),
+          ),
+        if (!localScan.isManualScan)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 16.0),
+              child: FilledButton.icon(
+                icon: const Icon(Icons.memory_rounded, size: 18),
+                onPressed: () {
+                  showLocalScanConfigSheet(
+                    context: context,
+                    ref: ref,
+                    evaluationContext: ctx,
+                    root: analysisState.root,
+                  );
+                },
+                label: const Text('Analyze on device'),
+              ),
+            ),
+          ),
         if (analysisState.playersAnalysis != null || !metrics.isEmpty)
           GameSummaryTable(
             pgnHeaders: analysisState.pgnHeaders,
