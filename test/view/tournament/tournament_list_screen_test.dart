@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_list_screen.dart';
+import 'package:lichess_mobile/src/widgets/feedback.dart';
 
 import '../../network/fake_http_client_factory.dart';
 import '../../test_helpers.dart';
@@ -51,6 +52,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Hourly UltraBullet Arena'), findsOneWidget);
     });
+
+    testWidgets('Displays a retry action rather than an HTML error response', (
+      WidgetTester tester,
+    ) async {
+      var failing = true;
+      const errorHtml = '<!DOCTYPE html><html><title>Just a moment...</title></html>';
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const TournamentListScreen(),
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(
+              () => MockClient((request) {
+                if (request.url.path == '/api/tournament') {
+                  return failing
+                      ? mockResponse(errorHtml, 403, headers: {'content-type': 'text/html'})
+                      : mockResponse(kTournamentApiResponse, 200);
+                }
+                return mockResponse('', 404);
+              }),
+            );
+          }),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FullScreenRetryRequest), findsOneWidget);
+      expect(find.textContaining(errorHtml), findsNothing);
+
+      failing = false;
+      await tester.tap(find.text('Retry').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.byType(FullScreenRetryRequest), findsNothing);
+      expect(find.text('<=2000 SuperBlitz Arena'), findsOneWidget);
+    }, variant: kPlatformVariant);
 
     testWidgets('Filters by time control across tabs and includes variant tournaments', (
       WidgetTester tester,

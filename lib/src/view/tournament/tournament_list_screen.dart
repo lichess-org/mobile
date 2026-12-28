@@ -15,6 +15,7 @@ import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_faq.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_screen.dart';
+import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/haptic_refresh_indicator.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
@@ -167,7 +168,9 @@ class _TournamentListScreenState()
               ),
             ],
           ),
-          AsyncError(:final error) => Center(child: Text('Could not load tournaments: $error')),
+          AsyncError() => FullScreenRetryRequest(
+            onRetry: () => ref.invalidate(tournamentsProvider),
+          ),
           _ => const Center(child: CircularProgressIndicator.adaptive()),
         },
       ),
