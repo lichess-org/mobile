@@ -59,6 +59,10 @@ class LearnStageController(final LearnStage _stage) extends Notifier<LearnStageS
     );
   }
 
+  void toggleSoundMuted() {
+    state = state.copyWith(isSoundMuted: !state.isSoundMuted);
+  }
+
   /// Dismisses the stage introduction and starts the first level.
   void hideIntro() {
     if (!state.starting) return;
@@ -112,10 +116,12 @@ class LearnStageController(final LearnStage _stage) extends Notifier<LearnStageS
       }
       return;
     }
-    state = LearnStageState(
-      stage: _stage,
+
+    state = state.copyWith(
       levelIndex: index,
       level: LearnLevelState.initial(_stage.levels[index]),
+      starting: false,
+      stageCompleted: false,
     );
     _startLevel();
   }
@@ -162,6 +168,7 @@ class LearnStageController(final LearnStage _stage) extends Notifier<LearnStageS
   }
 
   void _play(Sound sound) {
+    if (state.isSoundMuted) return;
     ref.read(soundServiceProvider).play(sound, volume: sound == Sound.learnTake ? 0.4 : 1.0);
   }
 }
@@ -178,6 +185,9 @@ sealed class const LearnStageState._() with _$LearnStageState {
 
     /// Whether the last level of the stage was completed.
     @Default(false) bool stageCompleted,
+
+    // Whether the sound is muted for this stage.
+    @Default(false) bool isSoundMuted,
   }) = _LearnStageState;
 
   bool get isLastLevel => levelIndex == stage.levels.length - 1;
