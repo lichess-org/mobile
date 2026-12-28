@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:ui';
 
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/init.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
+import 'package:lichess_mobile/src/model/auth/auth_storage.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/lobby/game_seek.dart';
 import 'package:lichess_mobile/src/model/settings/board_preferences.dart';
@@ -55,14 +57,11 @@ BoardTheme _boardTheme(ProviderContainer container) =>
 Future<void> _setBoardTheme(ProviderContainer container, BoardTheme theme) =>
     container.read(boardPreferencesProvider.notifier).setBoardTheme(theme);
 
-Future<void> _setSeparate(ProviderContainer container, bool separate) =>
-    container.read(devicePreferencesProvider.notifier).setSeparateAccountSettings(separate);
-
 void main() {
   TestLichessBinding.ensureInitialized();
 
-  group('by default', () {
-    test('the preferences are kept when signing in, switching accounts and signing out', () async {
+  group('with a single account', () {
+    test('the preferences are kept when signing in and signing out', () async {
       final container = await lichessClientContainer(_client);
       final auth = container.read(authControllerProvider.notifier);
       const seek = GameSeek(days: 3, rated: false);
@@ -73,9 +72,6 @@ void main() {
       await auth.switchAccount(fakeAuthUser);
       expect(_boardTheme(container), BoardTheme.blue);
       expect(container.read(recentGameSeekProvider).seeks, [seek]);
-
-      await auth.switchAccount(_otherAuthUser);
-      expect(_boardTheme(container), BoardTheme.blue);
 
       await _setBoardTheme(container, BoardTheme.green);
       await auth.signOutOfAllAccounts();
@@ -98,44 +94,41 @@ void main() {
     });
   });
 
-  group('with separate settings', () {
-    test('each account has its own, starting from the shared ones', () async {
+  group('with several accounts', () {
+    test('a change only applies to the active account', () async {
       final container = await lichessClientContainer(_client, authUser: fakeAuthUser);
       final auth = container.read(authControllerProvider.notifier);
       await _setBoardTheme(container, BoardTheme.blue);
-
-      await _setSeparate(container, true);
-      expect(_boardTheme(container), BoardTheme.blue);
-      await _setBoardTheme(container, BoardTheme.green);
 
       await auth.switchAccount(_otherAuthUser);
       expect(_boardTheme(container), BoardTheme.blue);
       await _setBoardTheme(container, BoardTheme.brown);
 
       await auth.switchAccount(fakeAuthUser);
-      expect(_boardTheme(container), BoardTheme.green);
+      expect(_boardTheme(container), BoardTheme.blue);
+      await _setBoardTheme(container, BoardTheme.green);
+
+      await auth.switchAccount(_otherAuthUser);
+      expect(_boardTheme(container), BoardTheme.brown);
     });
 
-    test('turning them off shares the ones of the active account', () async {
+    test('an account keeps its own preferences once it is the only one', () async {
       final container = await lichessClientContainer(_client, authUser: fakeAuthUser);
       final auth = container.read(authControllerProvider.notifier);
-      await _setSeparate(container, true);
-      await _setBoardTheme(container, BoardTheme.green);
-      await auth.switchAccount(_otherAuthUser);
       await _setBoardTheme(container, BoardTheme.blue);
-
-      await _setSeparate(container, false);
-      expect(_boardTheme(container), BoardTheme.blue);
-      await auth.switchAccount(fakeAuthUser);
-      expect(_boardTheme(container), BoardTheme.blue);
-
-      // Turning them on again keeps the settings of the active account, and gives back the ones the
-      // other account had.
-      await _setBoardTheme(container, BoardTheme.brown);
-      await _setSeparate(container, true);
-      expect(_boardTheme(container), BoardTheme.brown);
       await auth.switchAccount(_otherAuthUser);
+      await _setBoardTheme(container, BoardTheme.green);
+
+      await container.read(authStorageProvider).writeOthers(const IListConst([]));
+      container.invalidate(boardPreferencesProvider);
+      expect(_boardTheme(container), BoardTheme.green);
+      await _setBoardTheme(container, BoardTheme.brown);
+
+      // The signed out user has the shared ones, and the account gets its own back.
+      await auth.signOutOfAllAccounts();
       expect(_boardTheme(container), BoardTheme.blue);
+      await auth.switchAccount(_otherAuthUser);
+      expect(_boardTheme(container), BoardTheme.brown);
     });
   });
 
@@ -155,11 +148,7 @@ void main() {
       'first_run': false,
       PrefCategory.general.storageKey: jsonEncode(_sharedGeneralPrefs),
     });
-    const expected = DevicePrefs(
-      locale: Locale('fr'),
-      socketRouting: .cdn,
-      separateAccountSettings: false,
-    );
+    const expected = DevicePrefs(locale: Locale('fr'), socketRouting: .cdn);
 
     await initializePreferences();
     expect(container.read(devicePreferencesProvider), expected);

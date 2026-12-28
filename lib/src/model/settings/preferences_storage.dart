@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/binding/binding.dart';
 import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
-import 'package:lichess_mobile/src/model/settings/device_preferences.dart';
+import 'package:lichess_mobile/src/model/auth/auth_storage.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
 import 'package:logging/logging.dart';
 
@@ -17,11 +17,11 @@ abstract class Serializable() {
 enum PrefCategory(
   final String storageKey, {
 
-  /// Whether all accounts share this [SessionPreferencesStorage] category, as long as the user has
-  /// not turned on [DevicePrefs.separateAccountSettings].
+  /// Whether the accounts share this [SessionPreferencesStorage] category until one of them changes
+  /// it while the user is signed in to several accounts.
   ///
-  /// The shared value is stored under the bare [storageKey]. With separate settings, it is the one
-  /// of the accounts that have not stored their own yet.
+  /// The shared value is stored under the bare [storageKey]. It is the one of the signed out user,
+  /// and of the accounts that have not stored their own.
   final bool sharedByDefault = false,
 }) {
   device('preferences.device'),
@@ -86,8 +86,9 @@ mixin PreferencesStorage<T extends Serializable> on Notifier<T> {
 
 /// A [Notifier] mixin to provide a way to store and retrieve preferences per authUser.
 ///
-/// The [PrefCategory.sharedByDefault] categories are only stored per authUser when the user turned
-/// on [DevicePrefs.separateAccountSettings].
+/// The [PrefCategory.sharedByDefault] categories are only stored per authUser once they are changed
+/// while the user is signed in to several accounts. An account then keeps its own preferences, even
+/// if it becomes the only one.
 mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
   T fromJson(Map<String, dynamic> json);
   T defaults({LightUser? user});
@@ -95,13 +96,12 @@ mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
   PrefCategory get prefCategory;
 
   Future<void> save(T value) async {
-    final isShared =
-        prefCategory.sharedByDefault &&
-        !ref.read(devicePreferencesProvider).separateAccountSettings;
+    final authUser = ref.read(authControllerProvider);
+    final storageKey = await _isSharedFor(authUser)
+        ? prefCategory.storageKey
+        : key(prefCategory.storageKey, authUser);
     await LichessBinding.instance.sharedPreferences.setString(
-      isShared
-          ? prefCategory.storageKey
-          : key(prefCategory.storageKey, ref.read(authControllerProvider)),
+      storageKey,
       jsonEncode(value.toJson()),
     );
 
@@ -111,15 +111,13 @@ mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
   }
 
   T fetch() {
-    final isShared =
-        prefCategory.sharedByDefault &&
-        !ref.watch(devicePreferencesProvider.select((prefs) => prefs.separateAccountSettings));
-    // Shared preferences do not depend on the account, so they must not be read again with it.
-    final authUser = isShared ? null : ref.watch(authControllerProvider);
+    final authUser = ref.watch(authControllerProvider);
     final prefs = LichessBinding.instance.sharedPreferences;
-    final stored =
-        (isShared ? null : prefs.getString(key(prefCategory.storageKey, authUser))) ??
-        (prefCategory.sharedByDefault ? prefs.getString(prefCategory.storageKey) : null);
+    final PrefCategory(:storageKey, :sharedByDefault) = prefCategory;
+    final stored = sharedByDefault
+        ? (authUser != null ? prefs.getString(key(storageKey, authUser)) : null) ??
+              prefs.getString(storageKey)
+        : prefs.getString(key(storageKey, authUser));
     if (stored == null) {
       return defaults(user: authUser?.user);
     }
@@ -131,30 +129,20 @@ mixin SessionPreferencesStorage<T extends Serializable> on Notifier<T> {
     }
   }
 
-  /// Copies the shared preferences to the ones of [authUser], replacing them.
-  static Future<void> copySharedToAccount(AuthUser? authUser) async {
+  /// Whether the preferences changed by [authUser] must be stored as the shared ones.
+  Future<bool> _isSharedFor(AuthUser? authUser) async {
+    if (!prefCategory.sharedByDefault) return false;
+    if (authUser == null) return true;
     final prefs = LichessBinding.instance.sharedPreferences;
-    for (final PrefCategory(:storageKey) in _sharedByDefault) {
-      if (prefs.getString(storageKey) case final shared?) {
-        await prefs.setString(key(storageKey, authUser), shared);
-      } else {
-        await prefs.remove(key(storageKey, authUser));
-      }
+    if (prefs.getString(key(prefCategory.storageKey, authUser)) != null) return false;
+    try {
+      return (await ref.read(authStorageProvider).readOthers()).isEmpty;
+    } catch (e, st) {
+      // The preferences must still be saved when the secure storage fails.
+      _logger.warning('Could not read the other accounts, sharing $prefCategory:', e, st);
+      return true;
     }
   }
-
-  /// Copies the preferences that [authUser] has stored to the shared ones, replacing them.
-  static Future<void> copyAccountToShared(AuthUser? authUser) async {
-    final prefs = LichessBinding.instance.sharedPreferences;
-    for (final PrefCategory(:storageKey) in _sharedByDefault) {
-      if (prefs.getString(key(storageKey, authUser)) case final stored?) {
-        await prefs.setString(storageKey, stored);
-      }
-    }
-  }
-
-  static Iterable<PrefCategory> get _sharedByDefault =>
-      PrefCategory.values.where((category) => category.sharedByDefault);
 
   static String key(String key, AuthUser? authUser) => '$key.${authUser?.user.id ?? '**anon**'}';
 }
