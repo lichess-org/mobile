@@ -29,6 +29,11 @@ workflows:
     '.github/workflows/test.yml':
         - 'actions/checkout@v7.0.1'
         - 'subosito/flutter-action@v2.23.0'
+    '.github/workflows/upload_fdroid_apks.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-java@v6.3.0'
+        - 'aws-actions/configure-aws-credentials@v6.3.0'
+        - 'subosito/flutter-action@v2.23.0'
 dependencies:
     'actions/cache@v5':
         ref: 'v5'
@@ -55,6 +60,11 @@ dependencies:
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
+    'aws-actions/configure-aws-credentials@v6.3.0':
+        ref: 'v6.3.0'
+        commit: 'sha1-e1253824e5c10ff9df46874f81ed3ec929e19cfd'
+        owner_id: 57468012
+        repo_id: 220391287
     'crowdin/github-action@v3.6.0':
         ref: 'v3.6.0'
         commit: 'sha1-d651c77756acbe11a31d77a6fb79d8a239e1e05a'
