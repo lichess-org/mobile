@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
+import 'package:lichess_mobile/src/model/common/speed.dart';
 import 'package:lichess_mobile/src/model/tournament/tournament.dart';
 import 'package:lichess_mobile/src/model/tournament/tournament_providers.dart';
 import 'package:lichess_mobile/src/styles/icon_extensions.dart';
@@ -17,6 +18,8 @@ import 'package:lichess_mobile/src/view/tournament/tournament_screen.dart';
 import 'package:lichess_mobile/src/widgets/haptic_refresh_indicator.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
+import 'package:lichess_mobile/src/widgets/platform_choice_chip.dart';
+import 'package:lichess_mobile/src/widgets/platform_search_bar.dart';
 import 'package:lichess_mobile/src/widgets/platform_tab_bar.dart';
 import 'package:lichess_mobile/src/widgets/shimmer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,6 +54,17 @@ class _TournamentListScreenState()
     extends ConsumerState<TournamentListScreen>
     with TickerProviderStateMixin {
   late final TabController _tabController;
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+  Speed? _speed;
+
+  static const _speeds = [
+    Speed.bullet,
+    Speed.blitz,
+    Speed.rapid,
+    Speed.classical,
+    Speed.ultraBullet,
+  ];
 
   @override
   void initState() {
@@ -61,6 +75,7 @@ class _TournamentListScreenState()
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -81,6 +96,8 @@ class _TournamentListScreenState()
         ref.invalidate(tournamentsProvider);
       },
       child: PlatformScaffold(
+        // The fixed search and filter controls should stay below the app bar.
+        extendBodyBehindAppBar: false,
         plainList: true,
         appBar: PlatformAppBar(
           title: Text(context.l10n.arenaArenaTournaments),
@@ -97,12 +114,57 @@ class _TournamentListScreenState()
           ),
         ),
         body: switch (tournamentAsync) {
-          AsyncData(:final value) => TabBarView(
-            controller: _tabController,
-            children: <Widget>[
-              _TournamentListBody(tournaments: value.finished, viewMode: _ViewMode.completed),
-              _TournamentListBody(tournaments: value.started, viewMode: _ViewMode.ongoing),
-              _TournamentListBody(tournaments: value.created, viewMode: _ViewMode.upcoming),
+          AsyncData(:final value) => Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                child: PlatformSearchBar(
+                  controller: _searchController,
+                  hintText: context.l10n.searchSearch,
+                  onChanged: (term) => setState(() => _searchQuery = term.trim().toLowerCase()),
+                  onClear: () {
+                    _searchController.clear();
+                    setState(() => _searchQuery = '');
+                  },
+                ),
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Row(
+                    spacing: 8.0,
+                    children: [
+                      for (final speed in [null, ..._speeds])
+                        PlatformChoiceChip(
+                          label: Text(speed?.label(context.l10n) ?? 'All'),
+                          selected: _speed == speed,
+                          onSelected: (selected) =>
+                              setState(() => _speed = selected ? speed : null),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    for (final mode in _ViewMode.values)
+                      _TournamentListBody(
+                        tournaments: switch (mode) {
+                          _ViewMode.completed => value.finished,
+                          _ViewMode.ongoing => value.started,
+                          _ViewMode.upcoming => value.created,
+                        },
+                        viewMode: mode,
+                        speed: _speed,
+                        searchQuery: _searchQuery,
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
           AsyncError(:final error) => Center(child: Text('Could not load tournaments: $error')),
@@ -156,6 +218,8 @@ class const FeaturedTournamentsWidget({
 class const _TournamentListBody({
   required final IList<LightTournament> tournaments,
   required final _ViewMode viewMode,
+  required final Speed? speed,
+  required final String searchQuery,
 }) extends ConsumerStatefulWidget {
   @override
   ConsumerState<_TournamentListBody> createState() => _TournamentListBodyState();
@@ -169,13 +233,18 @@ class _TournamentListBodyState() extends ConsumerState<_TournamentListBody> {
     final List<LightTournament> systemTours = [];
     final List<LightTournament> userTours = [];
 
-    widget.tournaments.where((tournament) => tournament.isSupportedInApp).forEach((tournament) {
+    for (final tournament in widget.tournaments) {
+      if (!tournament.isSupportedInApp ||
+          (widget.speed != null && tournament.meta.timeIncrement.speed != widget.speed) ||
+          !tournament.meta.fullName.toLowerCase().contains(widget.searchQuery)) {
+        continue;
+      }
       if (tournament.isSystemTournament) {
         systemTours.add(tournament);
       } else {
         userTours.add(tournament);
       }
-    });
+    }
 
     Comparator<LightTournament> makeComparator<T extends Comparable<T>>(
       T Function(LightTournament) p,
@@ -216,12 +285,16 @@ class _TournamentListBodyState() extends ConsumerState<_TournamentListBody> {
     final tournamentListItems = [
       ...sortedSystemTours.map((tournament) => _TournamentListItem(tournament: tournament)),
       ...userTours.map((tournament) => _TournamentListItem(tournament: tournament)),
+      if (sortedSystemTours.isEmpty && userTours.isEmpty)
+        ListTile(title: Text(context.l10n.mobileNoSearchResults)),
     ];
 
     return HapticRefreshIndicator(
       key: _refreshIndicatorKey,
       onRefresh: () async => await ref.refresh(tournamentsProvider),
       child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         shrinkWrap: true,
         itemCount: tournamentListItems.length,
         separatorBuilder: (context, index) => Theme.of(context).platform == TargetPlatform.iOS

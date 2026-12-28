@@ -1,14 +1,16 @@
+import 'package:flutter/widgets.dart' show EditableText;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_list_screen.dart';
 
+import '../../network/fake_http_client_factory.dart';
 import '../../test_helpers.dart';
 import '../../test_provider_scope.dart';
 
 void main() {
   group('Tournament list screen', () {
-    final mockClient = MockClient((request) {
+    MockClient mockClient() => MockClient((request) {
       if (request.url.path == '/api/tournament') {
         return mockResponse(kTournamentApiResponse, 200);
       }
@@ -20,15 +22,15 @@ void main() {
         tester,
         home: const TournamentListScreen(),
         overrides: {
-          lichessClientProvider: lichessClientProvider.overrideWith((ref) {
-            return LichessClient(mockClient, ref);
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(mockClient);
           }),
         },
       );
       await tester.pumpWidget(app);
 
       // Wait for tournament list to load
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       // Should display ongoing tournaments by default
       expect(find.text('<=2000 SuperBlitz Arena'), findsOneWidget);
@@ -49,6 +51,82 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Hourly UltraBullet Arena'), findsOneWidget);
     });
+
+    testWidgets('Filters by time control across tabs and includes variant tournaments', (
+      WidgetTester tester,
+    ) async {
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const TournamentListScreen(),
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(mockClient);
+          }),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Bullet').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('<=2000 SuperBlitz Arena'), findsNothing);
+      expect(find.text('Hourly Crazyhouse Arena'), findsOneWidget);
+      expect(find.text('Team Battle Arena'), findsOneWidget);
+
+      await tester.tap(find.text('Upcoming').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Hourly UltraBullet Arena'), findsNothing);
+      expect(find.text('<=1300 Rapid Arena'), findsNothing);
+      expect(find.text('No results'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Rapid'));
+      await tester.tap(find.text('Rapid').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('<=1300 Rapid Arena'), findsOneWidget);
+      expect(find.text('Hourly UltraBullet Arena'), findsNothing);
+
+      await tester.ensureVisible(find.text('All'));
+      await tester.tap(find.text('All').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Hourly UltraBullet Arena'), findsOneWidget);
+      expect(find.text('<=1300 Rapid Arena'), findsOneWidget);
+
+      await tester.enterText(find.byType(EditableText), '1300');
+      await tester.pumpAndSettle();
+      expect(find.text('<=1300 Rapid Arena'), findsOneWidget);
+      expect(find.text('Hourly UltraBullet Arena'), findsNothing);
+    }, variant: kPlatformVariant);
+
+    testWidgets('Combines name search with speed and clears search independently', (
+      WidgetTester tester,
+    ) async {
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const TournamentListScreen(),
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith((ref) {
+            return FakeHttpClientFactory(mockClient);
+          }),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(EditableText), '  TEAM battle  ');
+      await tester.pumpAndSettle();
+      expect(find.text('Team Battle Arena'), findsOneWidget);
+      expect(find.text('Hourly Crazyhouse Arena'), findsNothing);
+
+      await tester.tap(find.text('Blitz').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('No results'), findsOneWidget);
+      expect(find.text('Team Battle Arena'), findsNothing);
+
+      await tester.tap(find.byTooltip('Clear').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('<=2000 SuperBlitz Arena'), findsOneWidget);
+      expect(find.text('Team Battle Arena'), findsNothing);
+    }, variant: kPlatformVariant);
   });
 }
 
@@ -87,6 +165,23 @@ const kTournamentApiResponse = '''
         "freq": "hourly",
         "speed": "ultraBullet"
       }
+    },
+    {
+      "id": "rapid123",
+      "createdBy": "lichess",
+      "system": "arena",
+      "minutes": 57,
+      "clock": {"limit": 600, "increment": 0},
+      "rated": true,
+      "fullName": "<=1300 Rapid Arena",
+      "nbPlayers": 10,
+      "variant": {"key": "standard", "short": "Std", "name": "Standard"},
+      "startsAt": 1741599000000,
+      "finishesAt": 1741602420000,
+      "status": 10,
+      "perf": {"key": "rapid", "name": "Rapid", "position": 2},
+      "maxRating": {"rating": 1300},
+      "schedule": {"freq": "hourly", "speed": "rapid"}
     }
   ],
   "started": [
