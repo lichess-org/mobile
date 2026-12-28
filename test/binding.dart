@@ -322,20 +322,15 @@ class FakeFirebaseMessaging() extends Fake implements FirebaseMessaging {
     return null;
   }
 
-  // assume the token is initially available
-  String? _token = 'test-token';
+  /// The installation ID provided by [onRegistered] when [register] is called.
+  static const installationId = 'test-installation-id';
 
-  void setToken(String token) {
-    _token = token;
-    _tokenController.add(token);
-  }
-
-  final StreamController<String> _tokenController = StreamController<String>.broadcast();
+  final StreamController<String> _registeredController = StreamController<String>.broadcast();
 
   @override
-  Future<String?> getToken({String? serviceWorkerScriptPath, String? vapidKey}) async {
+  Future<void> register({String? serviceWorkerScriptPath, String? vapidKey}) async {
     assert(vapidKey == null);
-    return _token;
+    _registeredController.add(installationId);
   }
 
   @override
@@ -344,7 +339,7 @@ class FakeFirebaseMessaging() extends Fake implements FirebaseMessaging {
   }
 
   @override
-  Stream<String> get onTokenRefresh => _tokenController.stream;
+  Stream<String> get onRegistered => _registeredController.stream;
 
   /// Controller for [onMessage].
   ///

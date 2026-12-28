@@ -49,8 +49,8 @@ typedef ParsedLocalNotification = (NotificationResponse response, LocalNotificat
 /// It also listens for notification interaction responses and dispatches them to the [responseStream].
 @pragma('vm:entry-point')
 class NotificationService(final Ref _ref) {
-  /// The Firebase Cloud Messaging token refresh subscription.
-  StreamSubscription<String>? _fcmTokenRefreshSubscription;
+  /// The Firebase Cloud Messaging registration subscription.
+  StreamSubscription<String>? _fcmRegistrationSubscription;
 
   /// The connectivity changes stream subscription.
   ProviderSubscription<AsyncValue<ConnectivityStatus>>? _connectivitySubscription;
@@ -79,6 +79,9 @@ class NotificationService(final Ref _ref) {
   /// The stream subscription for authentication events.
   StreamSubscription<AuthEvent>? _authEventsSubscription;
 
+  /// The Firebase installation ID (FID) the server sends notifications to, once registered with FCM.
+  String? _installationId;
+
   /// Whether the device has been registered for push notifications.
   bool _registeredDevice = false;
 
@@ -96,6 +99,15 @@ class NotificationService(final Ref _ref) {
   /// This method should be called once the app is ready to receive notifications,
   /// and after [LichessBinding.initializeNotifications] has been called.
   Future<void> start() async {
+    // Listen before anything can trigger a registration with FCM, because it only provides the
+    // installation ID through this stream.
+    _fcmRegistrationSubscription = LichessBinding.instance.firebaseMessaging.onRegistered.listen((
+      String installationId,
+    ) {
+      _installationId = installationId;
+      _registerInstallationId(installationId);
+    });
+
     // Firebase auto-init is disabled at build time (`FirebaseMessagingAutoInitEnabled` in
     // Info.plist, `firebase_messaging_auto_init_enabled` in AndroidManifest.xml) so that nothing
     // is registered with Firebase before the app actually starts its notification service.
@@ -112,7 +124,6 @@ class NotificationService(final Ref _ref) {
           unawaited(
             registerDevice().catchError((Object e, StackTrace st) {
               _logger.severe('Could not register device after sign-in:', e, st);
-              return false;
             }),
           );
         case AuthEvent.signOut:
@@ -146,26 +157,13 @@ class NotificationService(final Ref _ref) {
       provisional: false,
     );
 
-    // Listen for token refresh and update the token on the server accordingly.
-    //
-    // The server sends notifications to FCM registration tokens, not to the Firebase installation
-    // IDs that `register()` and `onRegistered` replace them with.
-    // TODO: remove this when server-side support for Firebase installation IDs is added
-    // ignore: deprecated_member_use
-    _fcmTokenRefreshSubscription = LichessBinding.instance.firebaseMessaging.onTokenRefresh.listen((
-      String token,
-    ) {
-      _registerToken(token);
-    });
-
     // listen for connectivity changes to register device once the app is online
     // This needs to be done *after* via have gotten permission, otherwise on iOS
     // getAPNSToken() might still return null.
     _connectivitySubscription = _ref.listen(connectivityChangesProvider, (prev, current) async {
       if (current.value?.isOnline == true && !_registeredDevice) {
         try {
-          final success = await registerDevice();
-          if (success) _registeredDevice = true;
+          await registerDevice();
         } catch (e, st) {
           _logger.severe('Could not setup push notifications:', e, st);
         }
@@ -211,7 +209,7 @@ class NotificationService(final Ref _ref) {
   }
 
   void _dispose() {
-    _fcmTokenRefreshSubscription?.cancel();
+    _fcmRegistrationSubscription?.cancel();
     _connectivitySubscription?.close();
     _responseStreamSubscription?.cancel();
     _authEventsSubscription?.cancel();
@@ -351,25 +349,22 @@ class NotificationService(final Ref _ref) {
 
   /// Register the device for push notifications.
   ///
-  /// Returns true if the device was successfully registered, false otherwise.
-  Future<bool> registerDevice() async {
+  /// The first call registers the app with FCM, which then provides the installation ID to send to
+  /// the server. The next ones send the same installation ID again.
+  Future<void> registerDevice() async {
     // For apple platforms, make sure the APNS token is available before making any FCM plugin API calls
     if (Platform.isIOS) {
       final apnsToken = await LichessBinding.instance.firebaseMessaging.getAPNSToken();
       if (apnsToken == null) {
         _logger.warning('APNS token is null');
-        return false;
+        return;
       }
     }
-    // The server sends notifications to FCM registration tokens (see `onTokenRefresh` above).
-    // TODO: remove this when server-side support for Firebase installation IDs is added
-    // ignore: deprecated_member_use
-    final token = await LichessBinding.instance.firebaseMessaging.getToken();
-    if (token == null) {
-      _logger.warning('FCM token is null');
-      return false;
+    if (_installationId case final installationId?) {
+      await _registerInstallationId(installationId);
+    } else {
+      await LichessBinding.instance.firebaseMessaging.register();
     }
-    return await _registerToken(token);
   }
 
   /// Unregister the device from push notifications.
@@ -386,22 +381,24 @@ class NotificationService(final Ref _ref) {
     }
   }
 
-  Future<bool> _registerToken(String token) async {
+  /// Sends the [installationId] to the server, if the user is signed in and allows notifications.
+  Future<void> _registerInstallationId(String installationId) async {
     final settings = await LichessBinding.instance.firebaseMessaging.getNotificationSettings();
     if (settings.authorizationStatus == AuthorizationStatus.denied) {
-      return false;
+      return;
     }
-    _logger.info('will register fcmToken: $token');
+    _logger.info('will register Firebase installation ID: $installationId');
     final authUser = _ref.read(authControllerProvider);
     if (authUser == null) {
-      return false;
+      return;
     }
     try {
-      await _ref.withClient((client) => client.post(Uri(path: '/mobile/register/firebase/$token')));
-      return true;
+      await _ref.withClient(
+        (client) => client.post(Uri(path: '/mobile/register/firebase/$installationId')),
+      );
+      _registeredDevice = true;
     } catch (e, st) {
       _logger.severe('could not register device:', e, st);
-      return false;
     }
   }
 

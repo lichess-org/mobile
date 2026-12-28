@@ -47,7 +47,7 @@ void main() {
   });
 
   final registerMockClient = MockClient((request) {
-    if (request.url.path == '/mobile/register/firebase/test-token') {
+    if (request.url.path == '/mobile/register/firebase/test-installation-id') {
       registerDeviceCalls++;
       return mockResponse('{"ok": true}', 200);
     }
@@ -120,29 +120,26 @@ void main() {
       );
     });
 
-    test(
-      'register device when online, token exists and permissions are granted and a authUser exists',
-      () async {
-        final container = await makeContainer(
-          authUser: fakeAuthUser,
-          overrides: {
-            lichessClientProvider: lichessClientProvider.overrideWith(
-              (ref) => LichessClient(registerMockClient, ref),
-            ),
-          },
-        );
+    test('register device when online, installation ID is received and permissions are granted and a authUser exists', () async {
+      final container = await makeContainer(
+        authUser: fakeAuthUser,
+        overrides: {
+          lichessClientProvider: lichessClientProvider.overrideWith(
+            (ref) => LichessClient(registerMockClient, ref),
+          ),
+        },
+      );
 
-        final notificationService = container.read(notificationServiceProvider);
+      final notificationService = container.read(notificationServiceProvider);
 
-        FakeAsync().run((async) {
-          notificationService.start();
+      FakeAsync().run((async) {
+        notificationService.start();
 
-          async.flushMicrotasks();
+        async.flushMicrotasks();
 
-          expect(registerDeviceCalls, 1);
-        });
-      },
-    );
+        expect(registerDeviceCalls, 1);
+      });
+    });
 
     test("don't try to register device when permissions are not granted", () async {
       final container = await makeContainer(
