@@ -40,6 +40,12 @@ const kLichessExternalEngineEndpoint = String.fromEnvironment(
   defaultValue: 'https://engine.lichess.ovh',
 );
 
+const kLichessVapidPublicKey = String.fromEnvironment(
+  'LICHESS_VAPID_PUBLIC_KEY',
+  defaultValue:
+      'BKLo08qJgT9tmfl1dgFpvh5l-Dd17cpuqJ_ZWP-_mcfPjPns89Zjg3W49rrQR_AQJYzn4arFPiSb4_k0HM7NACA',
+);
+
 const kLichessCustomUriSchemeName = 'org.lichess.mobile';
 
 const kLichessClientId = 'lichess_mobile';

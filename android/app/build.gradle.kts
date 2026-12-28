@@ -86,6 +86,26 @@ flutter {
 }
 
 dependencies {
+    // Replace UnifiedPush's tink dependency with tink-android to avoid duplicate classes.
+    //
+    // Unlike the documented workaround, this is scoped to the UnifiedPush connector to preserve
+    // the app's normal dependency resolution.
+    //
+    // See https://pub.dev/packages/unifiedpush#the-build-fails-because-of-duplicate-classes
+    components {
+        withModule("org.unifiedpush.android:connector") {
+            allVariants {
+                withDependencies {
+                    val tink = find { it.group == "com.google.crypto.tink" && it.name == "tink" }
+                    if (tink != null) {
+                        val version = tink.versionConstraint.requiredVersion
+                        remove(tink)
+                        add("com.google.crypto.tink:tink-android:$version")
+                    }
+                }
+            }
+        }
+    }
     // Dependency required by flutter_local_notifications package
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     implementation("androidx.core:core-splashscreen:1.0.1")
