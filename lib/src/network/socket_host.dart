@@ -175,7 +175,11 @@ class SocketHostResolver(final Ref _ref) {
           .timeout(_kFetchTimeout);
       if (response.statusCode != 200) throw Exception('status ${response.statusCode}');
       final json = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-      _domains = SocketDomains.fromJson(json);
+      final newDomains = SocketDomains.fromJson(json);
+      if (newDomains.main.isEmpty && newDomains.alt.isEmpty) {
+        throw const FormatException('Socket domains response contains no domains');
+      }
+      _domains = newDomains;
       final maxAge = cacheMaxAge(response.headers);
       _expiresAt = maxAge != null ? clock.now().add(maxAge) : null;
     } catch (e) {
