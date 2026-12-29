@@ -285,7 +285,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Team Battle Arena'), findsOneWidget);
       expect(find.text('Hourly Crazyhouse Arena'), findsOneWidget);
-      final saved = TournamentFilterStorage.load();
+      const storage = TournamentFilterStorage();
+      final saved = storage.load();
       expect(saved.speeds.contains(Speed.bullet), isTrue);
       expect(saved.ratingLimits.contains(null), isTrue);
       expect(saved.variants.contains(Variant.standard), isTrue);
@@ -297,13 +298,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Team Battle Arena'), findsNothing);
       expect(find.text('Hourly Crazyhouse Arena'), findsOneWidget);
-      expect(TournamentFilterStorage.load().variants.contains(Variant.standard), isFalse);
+      expect(storage.load().variants.contains(Variant.standard), isFalse);
 
       await tester.ensureVisible(find.text('Variants'));
       await tester.tap(find.text('Variants').hitTestable());
       await tester.pumpAndSettle();
       expect(find.text('Team Battle Arena'), findsOneWidget);
-      expect(TournamentFilterStorage.load().variants, isEmpty);
+      expect(storage.load().variants, isEmpty);
     }, variant: kPlatformVariant);
   });
 }

@@ -59,6 +59,7 @@ class _TournamentListScreenState()
     with TickerProviderStateMixin {
   late final TabController _tabController;
   final _searchController = TextEditingController();
+  final _filterStorage = const TournamentFilterStorage();
   String _searchQuery = '';
   ISet<Speed> _selectedSpeeds = const ISetConst({});
   // An empty selection accepts every tournament; null represents no maximum rating.
@@ -77,7 +78,7 @@ class _TournamentListScreenState()
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, initialIndex: 1, vsync: this);
-    final prefs = TournamentFilterStorage.load();
+    final prefs = _filterStorage.load();
     _selectedSpeeds = prefs.speeds;
     _selectedRatingLimits = prefs.ratingLimits;
     _selectedVariants = prefs.variants;
@@ -95,7 +96,7 @@ class _TournamentListScreenState()
   void _updateFilters(VoidCallback update) {
     setState(update);
     unawaited(
-      TournamentFilterStorage.save((
+      _filterStorage.save((
         speeds: _selectedSpeeds,
         ratingLimits: _selectedRatingLimits,
         variants: _selectedVariants,

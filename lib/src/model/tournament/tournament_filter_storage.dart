@@ -14,7 +14,7 @@ typedef TournamentFilterPrefs = ({
 });
 
 /// Local device-wide preferences for the arena tournament list.
-abstract final class TournamentFilterStorage {
+class const TournamentFilterStorage() {
   static const storageKey = 'preferences.tournamentFilters';
   static final _logger = Logger('TournamentFilterStorage');
 
@@ -25,7 +25,7 @@ abstract final class TournamentFilterStorage {
     search: '',
   );
 
-  static TournamentFilterPrefs load() {
+  TournamentFilterPrefs load() {
     try {
       final stored = LichessBinding.instance.sharedPreferences.getString(storageKey);
       if (stored == null) return defaults;
@@ -61,7 +61,7 @@ abstract final class TournamentFilterStorage {
     }
   }
 
-  static Future<void> save(TournamentFilterPrefs prefs) async {
+  Future<void> save(TournamentFilterPrefs prefs) async {
     try {
       await LichessBinding.instance.sharedPreferences.setString(
         storageKey,
