@@ -147,6 +147,8 @@ class _TournamentListScreenState()
             ),
           ],
           bottom: PlatformTabBar(
+            // Keep the segmented control flat because the header does not float over content.
+            glass: false,
             controller: _tabController,
             tabs: [for (final mode in _ViewMode.values) mode.l10n(context)],
           ),
