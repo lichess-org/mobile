@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/common/chess.dart';
+import 'package:lichess_mobile/src/model/common/speed.dart';
 import 'package:lichess_mobile/src/model/tournament/tournament.dart';
+import 'package:lichess_mobile/src/model/tournament/tournament_filter_storage.dart';
 import 'package:lichess_mobile/src/model/tournament/tournament_providers.dart';
 import 'package:lichess_mobile/src/styles/icon_extensions.dart';
 import 'package:lichess_mobile/src/styles/lichess_colors.dart';
@@ -14,9 +18,12 @@ import 'package:lichess_mobile/src/utils/l10n_context.dart';
 import 'package:lichess_mobile/src/utils/navigation.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_faq.dart';
 import 'package:lichess_mobile/src/view/tournament/tournament_screen.dart';
+import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:lichess_mobile/src/widgets/haptic_refresh_indicator.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart';
+import 'package:lichess_mobile/src/widgets/platform_choice_chip.dart';
+import 'package:lichess_mobile/src/widgets/platform_search_bar.dart';
 import 'package:lichess_mobile/src/widgets/platform_tab_bar.dart';
 import 'package:lichess_mobile/src/widgets/shimmer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,17 +58,51 @@ class _TournamentListScreenState()
     extends ConsumerState<TournamentListScreen>
     with TickerProviderStateMixin {
   late final TabController _tabController;
+  final _searchController = TextEditingController();
+  final _filterStorage = const TournamentFilterStorage();
+  String _searchQuery = '';
+  ISet<Speed> _selectedSpeeds = const ISetConst({});
+  // An empty selection accepts every tournament; null represents no maximum rating.
+  ISet<int?> _selectedRatingLimits = const ISetConst({});
+  ISet<Variant> _selectedVariants = const ISetConst({});
+
+  static const _speeds = [
+    Speed.bullet,
+    Speed.blitz,
+    Speed.rapid,
+    Speed.classical,
+    Speed.ultraBullet,
+  ];
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, initialIndex: 1, vsync: this);
+    final prefs = _filterStorage.load();
+    _selectedSpeeds = prefs.speeds;
+    _selectedRatingLimits = prefs.ratingLimits;
+    _selectedVariants = prefs.variants;
+    _searchController.text = prefs.search;
+    _searchQuery = prefs.search.trim().toLowerCase();
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  void _updateFilters(VoidCallback update) {
+    setState(update);
+    unawaited(
+      _filterStorage.save((
+        speeds: _selectedSpeeds,
+        ratingLimits: _selectedRatingLimits,
+        variants: _selectedVariants,
+        search: _searchController.text,
+      )),
+    );
   }
 
   void setViewMode(_ViewMode mode) {
@@ -75,12 +116,26 @@ class _TournamentListScreenState()
   @override
   Widget build(BuildContext context) {
     final tournamentAsync = ref.watch(tournamentsProvider);
+    final tournaments = tournamentAsync.value;
+    final ratingLimits = <int>{
+      ..._selectedRatingLimits.whereType<int>(),
+      if (tournaments != null)
+        for (final tournament in [
+          ...tournaments.finished,
+          ...tournaments.started,
+          ...tournaments.created,
+        ])
+          if (tournament.isSupportedInApp && tournament.meta.maxRating != null)
+            tournament.meta.maxRating!,
+    }.toList()..sort();
 
     return FocusDetector(
       onFocusRegained: () {
         ref.invalidate(tournamentsProvider);
       },
       child: PlatformScaffold(
+        // The fixed search and filter controls should stay below the app bar.
+        extendBodyBehindAppBar: false,
         plainList: true,
         appBar: PlatformAppBar(
           title: Text(context.l10n.arenaArenaTournaments),
@@ -92,20 +147,147 @@ class _TournamentListScreenState()
             ),
           ],
           bottom: PlatformTabBar(
+            // Keep the segmented control flat because the header does not float over content.
+            glass: false,
             controller: _tabController,
             tabs: [for (final mode in _ViewMode.values) mode.l10n(context)],
           ),
         ),
         body: switch (tournamentAsync) {
-          AsyncData(:final value) => TabBarView(
-            controller: _tabController,
-            children: <Widget>[
-              _TournamentListBody(tournaments: value.finished, viewMode: _ViewMode.completed),
-              _TournamentListBody(tournaments: value.started, viewMode: _ViewMode.ongoing),
-              _TournamentListBody(tournaments: value.created, viewMode: _ViewMode.upcoming),
+          AsyncData(:final value) => Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                child: PlatformSearchBar(
+                  controller: _searchController,
+                  hintText: context.l10n.searchSearch,
+                  onChanged: (term) =>
+                      _updateFilters(() => _searchQuery = term.trim().toLowerCase()),
+                  onClear: () {
+                    _searchController.clear();
+                    _updateFilters(() => _searchQuery = '');
+                  },
+                ),
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Row(
+                    spacing: 8.0,
+                    children: [
+                      PlatformChoiceChip(
+                        label: Text(context.l10n.timeControl),
+                        tooltip: context.l10n.reset,
+                        multiple: true,
+                        selected: _selectedSpeeds.isEmpty,
+                        onSelected: (_) =>
+                            _updateFilters(() => _selectedSpeeds = const ISetConst({})),
+                      ),
+                      for (final speed in _speeds)
+                        PlatformChoiceChip(
+                          label: Text(speed.label(context.l10n)),
+                          multiple: true,
+                          selected: _selectedSpeeds.contains(speed),
+                          onSelected: (selected) => _updateFilters(() {
+                            _selectedSpeeds = selected
+                                ? _selectedSpeeds.add(speed)
+                                : _selectedSpeeds.remove(speed);
+                          }),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Row(
+                    spacing: 8.0,
+                    children: [
+                      PlatformChoiceChip(
+                        label: Text(context.l10n.ratingFilter),
+                        tooltip: context.l10n.reset,
+                        multiple: true,
+                        selected: _selectedRatingLimits.isEmpty,
+                        onSelected: (_) =>
+                            _updateFilters(() => _selectedRatingLimits = const ISetConst({})),
+                      ),
+                      for (final limit in [null, ...ratingLimits])
+                        PlatformChoiceChip(
+                          label: Text(limit == null ? context.l10n.unlimited : '≤$limit'),
+                          tooltip: limit == null ? null : context.l10n.maxRatingX(limit.toString()),
+                          multiple: true,
+                          selected: _selectedRatingLimits.contains(limit),
+                          onSelected: (selected) => _updateFilters(() {
+                            _selectedRatingLimits = selected
+                                ? _selectedRatingLimits.add(limit)
+                                : _selectedRatingLimits.remove(limit);
+                          }),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Row(
+                    spacing: 8.0,
+                    children: [
+                      PlatformChoiceChip(
+                        label: Text(context.l10n.variants),
+                        tooltip: context.l10n.reset,
+                        multiple: true,
+                        selected: _selectedVariants.isEmpty,
+                        onSelected: (_) =>
+                            _updateFilters(() => _selectedVariants = const ISetConst({})),
+                      ),
+                      for (final variant in playSupportedVariants)
+                        PlatformChoiceChip(
+                          label: Text(variant.label(context.l10n)),
+                          multiple: true,
+                          selected: _selectedVariants.contains(variant),
+                          onSelected: (selected) => _updateFilters(() {
+                            _selectedVariants = selected
+                                ? _selectedVariants.add(variant)
+                                : _selectedVariants.remove(variant);
+                          }),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    for (final mode in _ViewMode.values)
+                      _TournamentListBody(
+                        tournaments: switch (mode) {
+                          _ViewMode.completed => value.finished,
+                          _ViewMode.ongoing => value.started,
+                          _ViewMode.upcoming => value.created,
+                        },
+                        viewMode: mode,
+                        speeds: _selectedSpeeds,
+                        ratingLimits: _selectedRatingLimits,
+                        variants: _selectedVariants,
+                        searchQuery: _searchQuery,
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
-          AsyncError(:final error) => Center(child: Text('Could not load tournaments: $error')),
+          AsyncError() => FullScreenRetryRequest(
+            onRetry: () => ref.invalidate(tournamentsProvider),
+          ),
           _ => const Center(child: CircularProgressIndicator.adaptive()),
         },
       ),
@@ -156,6 +338,10 @@ class const FeaturedTournamentsWidget({
 class const _TournamentListBody({
   required final IList<LightTournament> tournaments,
   required final _ViewMode viewMode,
+  required final ISet<Speed> speeds,
+  required final ISet<int?> ratingLimits,
+  required final ISet<Variant> variants,
+  required final String searchQuery,
 }) extends ConsumerStatefulWidget {
   @override
   ConsumerState<_TournamentListBody> createState() => _TournamentListBodyState();
@@ -169,13 +355,22 @@ class _TournamentListBodyState() extends ConsumerState<_TournamentListBody> {
     final List<LightTournament> systemTours = [];
     final List<LightTournament> userTours = [];
 
-    widget.tournaments.where((tournament) => tournament.isSupportedInApp).forEach((tournament) {
+    for (final tournament in widget.tournaments) {
+      if (!tournament.isSupportedInApp ||
+          (widget.speeds.isNotEmpty &&
+              !widget.speeds.contains(tournament.meta.timeIncrement.speed)) ||
+          (widget.ratingLimits.isNotEmpty &&
+              !widget.ratingLimits.contains(tournament.meta.maxRating)) ||
+          (widget.variants.isNotEmpty && !widget.variants.contains(tournament.meta.variant)) ||
+          !tournament.meta.fullName.toLowerCase().contains(widget.searchQuery)) {
+        continue;
+      }
       if (tournament.isSystemTournament) {
         systemTours.add(tournament);
       } else {
         userTours.add(tournament);
       }
-    });
+    }
 
     Comparator<LightTournament> makeComparator<T extends Comparable<T>>(
       T Function(LightTournament) p,
@@ -216,12 +411,16 @@ class _TournamentListBodyState() extends ConsumerState<_TournamentListBody> {
     final tournamentListItems = [
       ...sortedSystemTours.map((tournament) => _TournamentListItem(tournament: tournament)),
       ...userTours.map((tournament) => _TournamentListItem(tournament: tournament)),
+      if (sortedSystemTours.isEmpty && userTours.isEmpty)
+        ListTile(title: Text(context.l10n.mobileNoSearchResults)),
     ];
 
     return HapticRefreshIndicator(
       key: _refreshIndicatorKey,
       onRefresh: () async => await ref.refresh(tournamentsProvider),
       child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         shrinkWrap: true,
         itemCount: tournamentListItems.length,
         separatorBuilder: (context, index) => Theme.of(context).platform == TargetPlatform.iOS
