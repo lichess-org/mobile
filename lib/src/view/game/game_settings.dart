@@ -6,7 +6,6 @@ import 'package:lichess_mobile/src/model/game/game_controller.dart';
 import 'package:lichess_mobile/src/model/game/game_preferences.dart';
 import 'package:lichess_mobile/src/model/settings/general_preferences.dart';
 import 'package:lichess_mobile/src/utils/l10n_context.dart';
-import 'package:lichess_mobile/src/view/game/game_screen_providers.dart';
 import 'package:lichess_mobile/src/view/settings/board_settings_screen.dart';
 import 'package:lichess_mobile/src/widgets/adaptive_bottom_sheet.dart';
 import 'package:lichess_mobile/src/widgets/list.dart';
@@ -17,8 +16,21 @@ class const GameSettings({required final GameFullId id, super.key}) extends Cons
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final gamePrefs = ref.watch(gamePreferencesProvider);
-    final userPrefsAsync = ref.watch(userGamePrefsProvider(id));
-    final isSoundEnabled = ref.watch(generalPreferencesProvider).isSoundEnabled;
+    final isSoundEnabled = ref.watch(
+      generalPreferencesProvider.select((prefs) => prefs.isSoundEnabled),
+    );
+    final userPrefs = ref.watch(
+      gameControllerProvider(id).select((s) {
+        final gameState = s.value;
+        if (gameState == null) return null;
+        return (
+          prefs: gameState.game.prefs,
+          shouldConfirmMove: gameState.shouldConfirmMove,
+          isZenModeEnabled: gameState.isZenModeEnabled,
+          canAutoQueen: gameState.canAutoQueen,
+        );
+      }),
+    );
 
     return BottomSheetScrollableContainer(
       padding: const EdgeInsets.only(bottom: 16),
@@ -34,36 +46,31 @@ class const GameSettings({required final GameFullId id, super.key}) extends Cons
                 ref.read(generalPreferencesProvider.notifier).toggleSoundEnabled();
               },
             ),
-            ...userPrefsAsync.maybeWhen(
-              data: (data) {
-                return [
-                  if (data.prefs?.submitMove == true)
-                    SwitchSettingTile(
-                      title: Text(context.l10n.preferencesMoveConfirmation),
-                      value: data.shouldConfirmMove,
-                      onChanged: (value) {
-                        ref.read(gameControllerProvider(id).notifier).toggleMoveConfirmation();
-                      },
-                    ),
-                  if (data.prefs?.autoQueen == AutoQueen.always)
-                    SwitchSettingTile(
-                      title: Text(context.l10n.preferencesPromoteToQueenAutomatically),
-                      value: data.canAutoQueen,
-                      onChanged: (value) {
-                        ref.read(gameControllerProvider(id).notifier).toggleAutoQueen();
-                      },
-                    ),
-                  SwitchSettingTile(
-                    title: Text(context.l10n.preferencesZenMode),
-                    value: data.isZenModeEnabled,
-                    onChanged: (value) {
-                      ref.read(gameControllerProvider(id).notifier).toggleZenMode();
-                    },
-                  ),
-                ];
-              },
-              orElse: () => [],
-            ),
+            if (userPrefs != null) ...[
+              if (userPrefs.prefs?.submitMove == true)
+                SwitchSettingTile(
+                  title: Text(context.l10n.preferencesMoveConfirmation),
+                  value: userPrefs.shouldConfirmMove,
+                  onChanged: (value) {
+                    ref.read(gameControllerProvider(id).notifier).toggleMoveConfirmation();
+                  },
+                ),
+              if (userPrefs.prefs?.autoQueen == AutoQueen.always)
+                SwitchSettingTile(
+                  title: Text(context.l10n.preferencesPromoteToQueenAutomatically),
+                  value: userPrefs.canAutoQueen,
+                  onChanged: (value) {
+                    ref.read(gameControllerProvider(id).notifier).toggleAutoQueen();
+                  },
+                ),
+              SwitchSettingTile(
+                title: Text(context.l10n.preferencesZenMode),
+                value: userPrefs.isZenModeEnabled,
+                onChanged: (value) {
+                  ref.read(gameControllerProvider(id).notifier).toggleZenMode();
+                },
+              ),
+            ],
             SwitchSettingTile(
               title: Text(context.l10n.toggleTheChat),
               value: gamePrefs.enableChat ?? false,
