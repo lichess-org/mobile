@@ -197,6 +197,8 @@ class const IconStatCard({
 /// A row of a stats card: an icon, a label with an optional [subtitle] below it, and a value with
 /// an optional [valueCaption] below it.
 ///
+/// The value goes below the label when both don't fit on one line, e.g. with a big font.
+///
 /// Rows are meant to be stacked in a [Card], separated by dividers.
 class const IconStatRow({
   required final IconData icon,
@@ -215,24 +217,31 @@ class const IconStatRow({
         children: [
           Icon(icon, color: textShade(context, _shadeOpacity)),
           Expanded(
-            child: Column(
-              crossAxisAlignment: .start,
+            child: Wrap(
+              alignment: .spaceBetween,
+              crossAxisAlignment: .center,
+              spacing: 12.0,
               children: [
-                Text(label, style: TextStyle(color: textShade(context, _shadeOpacity))),
-                ?subtitle,
+                Column(
+                  crossAxisAlignment: .start,
+                  children: [
+                    Text(label, style: TextStyle(color: textShade(context, _shadeOpacity))),
+                    ?subtitle,
+                  ],
+                ),
+                Column(
+                  crossAxisAlignment: .end,
+                  children: [
+                    Text(value, style: Styles.sectionTitle),
+                    if (valueCaption != null)
+                      Text(
+                        valueCaption!,
+                        style: TextStyle(fontSize: 12.0, color: textShade(context, _shadeOpacity)),
+                      ),
+                  ],
+                ),
               ],
             ),
-          ),
-          Column(
-            crossAxisAlignment: .end,
-            children: [
-              Text(value, style: Styles.sectionTitle),
-              if (valueCaption != null)
-                Text(
-                  valueCaption!,
-                  style: TextStyle(fontSize: 12.0, color: textShade(context, _shadeOpacity)),
-                ),
-            ],
           ),
         ],
       ),
