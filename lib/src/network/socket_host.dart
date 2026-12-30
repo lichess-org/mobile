@@ -159,12 +159,26 @@ class SocketHostResolver(final Ref _ref) {
 
   /// The host a failure moved the sockets to, unless it was more than [_kFailoverDuration] ago.
   String? _failoverHost() {
-    final stored = LichessBinding.instance.sharedPreferences.getStringList(_kFailoverStorageKey);
-    if (stored == null || stored.length != 2) return null;
+    final prefs = LichessBinding.instance.sharedPreferences;
+    final stored = prefs.getStringList(_kFailoverStorageKey);
+    if (stored == null) return null;
+    String? clearAndReturnNull() {
+      prefs.remove(_kFailoverStorageKey);
+      return null;
+    }
+
+    if (stored.length != 2 || stored[0].trim().isEmpty) {
+      return clearAndReturnNull();
+    }
     final failedAt = int.tryParse(stored[1]);
-    if (failedAt == null) return null;
+    if (failedAt == null) {
+      return clearAndReturnNull();
+    }
     final elapsed = clock.now().difference(DateTime.fromMillisecondsSinceEpoch(failedAt));
-    return elapsed < _kFailoverDuration ? stored[0] : null;
+    if (elapsed.isNegative || elapsed >= _kFailoverDuration) {
+      return clearAndReturnNull();
+    }
+    return stored[0];
   }
 
   Future<SocketDomains?> _fetch() async {
