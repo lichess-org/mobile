@@ -128,6 +128,9 @@ class const _Body({required final Variant? initialVariant, final String? initial
 class _BodyState() extends ConsumerState<_Body> {
   final _boardKey = GlobalKey(debugLabel: 'boardOnOfflineComputerScreen');
 
+  /// The custom position offered in the new game dialog, until a game is started from it.
+  late String? _initialFen = widget.initialFen;
+
   @override
   void initState() {
     super.initState();
@@ -295,20 +298,24 @@ class _BodyState() extends ConsumerState<_Body> {
     );
   }
 
-  void _showNewGameDialog({required Variant? initialVariant}) {
+  Future<void> _showNewGameDialog({required Variant? initialVariant}) async {
+    final initialFen = _initialFen;
     // Draggable, so that it is dismissed by dragging it down: it is too tall to leave much room to
     // tap outside of it.
-    showAdaptiveDraggableBottomSheet<void>(
+    final gameStarted = await showAdaptiveDraggableBottomSheet<bool>(
       context: context,
       initialChildSize: 0.9,
       maxChildSize: 0.9,
       snap: true,
       builder: (context, scrollController) => _NewGameSheet(
         initialVariant: initialVariant,
-        initialFen: widget.initialFen,
+        initialFen: initialFen,
         scrollController: scrollController,
       ),
     );
+    if (gameStarted == true) {
+      _initialFen = null;
+    }
   }
 
   ISet<Shape>? _buildBoardShapes(
@@ -1123,7 +1130,7 @@ class _NewGameSheetState() extends ConsumerState<_NewGameSheet> {
                           initialFen: effectiveFen,
                           timeIncrement: _timeIncrement,
                         );
-                    Navigator.pop(context);
+                    Navigator.pop(context, true);
                   }
                 : null,
             child: Text(context.l10n.play),

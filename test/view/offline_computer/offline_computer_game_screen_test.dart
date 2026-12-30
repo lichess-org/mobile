@@ -1733,6 +1733,66 @@ void main() {
       expect(gameState.game.initialFen, null);
     });
 
+    testWidgets('A new game does not reuse the custom FEN of the previous one', (tester) async {
+      const customFen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+      await initOfflineComputerGame(tester, fen: customFen);
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(OfflineComputerGameScreen)),
+      );
+      expect(container.read(offlineComputerGameControllerProvider).game.initialFen, customFen);
+
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New game'));
+      await tester.pumpAndSettle();
+
+      // The position of the previous game is not previewed anymore
+      expect(find.byType(StaticChessboard), findsNothing);
+
+      await selectSide(tester, Side.black);
+      await tester.ensureVisible(find.text('Play'));
+      await tester.tap(find.text('Play'));
+      await tester.pumpAndSettle();
+
+      final game = container.read(offlineComputerGameControllerProvider).game;
+      expect(game.meta.variant, Variant.standard);
+      expect(game.initialFen, null);
+      expect(game.playerSide, Side.black);
+    });
+
+    testWidgets('The custom FEN is still offered if no game was started from it', (tester) async {
+      const customFen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+      final gameStorage = MockOfflineComputerGameStorage();
+      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const OfflineComputerGameScreen(initialFen: customFen),
+        overrides: {
+          offlineComputerGameStorageProvider: offlineComputerGameStorageProvider.overrideWith(
+            (_) => gameStorage,
+          ),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OpponentSettings), findsOneWidget);
+
+      // Dismiss the dialog without starting a game
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(OpponentSettings), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New game'));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<StaticChessboard>(find.byType(StaticChessboard)).fen, customFen);
+    });
+
     testWidgets('Side defaults to "Next to play" when initialFen is provided', (tester) async {
       final gameStorage = MockOfflineComputerGameStorage();
       when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
