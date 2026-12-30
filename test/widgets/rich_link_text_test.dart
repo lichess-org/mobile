@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lichess_mobile/src/service/app_links_service.dart';
 import 'package:lichess_mobile/src/widgets/network_image.dart';
 import 'package:lichess_mobile/src/widgets/rich_link_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,6 +77,42 @@ void main() {
       final result = linkify('visit www.example.com now');
       final url = result.firstWhere((e) => e is UrlElement) as UrlElement;
       expect(url.url, 'http://www.example.com');
+    });
+
+    test('detects URLs without a protocol, like lila', () {
+      const urls = {
+        'lichess.org': 'http://lichess.org',
+        'lichess.org/team/coders': 'http://lichess.org/team/coders',
+        'lichess.org/@/thibault': 'http://lichess.org/@/thibault',
+        'en.wikipedia.org/wiki/Chess': 'http://en.wikipedia.org/wiki/Chess',
+      };
+      for (final MapEntry(key: text, value: url) in urls.entries) {
+        final result = linkify(
+          'see ($text) or not',
+          linkifiers: AppLinksService.kLichessLinkifiers,
+        );
+        expect(result.map((e) => e.text).join(), 'see ($text) or not');
+        final link = result.whereType<LinkableElement>().single;
+        expect((link.text, link.url), (text, url));
+      }
+    });
+
+    test('ignores words with a dot that are not URLs', () {
+      for (final text in [
+        '1.e4 e5 2.Nf3',
+        'hello.World',
+        'example.community',
+        'ftp://example.com',
+      ]) {
+        expect(linkify(text).single, isA<TextElement>(), reason: text);
+      }
+    });
+
+    test('does not take the domain of an email address for a URL', () {
+      for (final email in ['john.doe@example.com', 'john@mail.example.com', 'j.com@example.org']) {
+        expect(linkify('write to $email').whereType<UrlElement>(), isEmpty, reason: email);
+        expect(linkify('write to $email').whereType<EmailElement>().single.text, email);
+      }
     });
 
     test('humanizes URL display text', () {

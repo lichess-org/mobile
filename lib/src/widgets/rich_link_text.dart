@@ -195,7 +195,14 @@ abstract class const Linkifier() {
   List<LinkifyElement> parse(List<LinkifyElement> elements);
 }
 
-final _urlRegex = RegExp(r'^(.*?)(https?:\/\/\S+|www\.\S+)', caseSensitive: false, dotAll: true);
+// The last alternative links bare domains such as "lichess.org/team", with the same rule as lila's
+// RawHtml.urlPattern.
+final _urlRegex = RegExp(
+  r'^(.*?)(https?:\/\/\S+|www\.\S+|'
+  r'(?<![\w/@.-])[a-z]\w{1,15}\.(?:\w{1,15}\.){0,2}(?:com|org|edu)(?:[/?#]\S*)?(?![\w/~$&*+=#@%]))',
+  caseSensitive: false,
+  dotAll: true,
+);
 
 final _protocolRegex = RegExp(r'^https?:\/\/', caseSensitive: false);
 
