@@ -769,6 +769,13 @@ class _NewGameSheetState() extends ConsumerState<_NewGameSheet> {
     SideChoice.nextToPlay => 'Next to play',
   };
 
+  bool get _hasCustomPosition =>
+      widget.initialFen != null || _selectedVariant == Variant.fromPosition;
+
+  /// The side choice to show: without a custom position, [SideChoice.nextToPlay] is a random side.
+  SideChoice get _displayedSideChoice =>
+      _selectedSideChoice == .nextToPlay && !_hasCustomPosition ? .random : _selectedSideChoice;
+
   @override
   void initState() {
     super.initState();
@@ -1066,14 +1073,14 @@ class _NewGameSheetState() extends ConsumerState<_NewGameSheet> {
               ),
             SettingsListTile(
               settingsLabel: Text(context.l10n.side),
-              settingsValue: _sideChoiceLabel(context, _selectedSideChoice),
+              settingsValue: _sideChoiceLabel(context, _displayedSideChoice),
               onTap: () {
                 showChoicePicker(
                   context,
-                  choices: (widget.initialFen != null || _selectedVariant == Variant.fromPosition)
+                  choices: _hasCustomPosition
                       ? SideChoice.values
                       : SideChoice.values.where((c) => c != SideChoice.nextToPlay).toList(),
-                  selectedItem: _selectedSideChoice,
+                  selectedItem: _displayedSideChoice,
                   labelBuilder: (SideChoice choice) => Text(_sideChoiceLabel(context, choice)),
                   onSelectedItemChanged: (SideChoice choice) {
                     setState(() => _selectedSideChoice = choice);

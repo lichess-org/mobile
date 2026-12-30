@@ -1851,6 +1851,87 @@ void main() {
       // "Next to play" should not be in the picker
       expect(find.text('Next to play'), findsNothing);
     });
+
+    testWidgets('A saved "Next to play" is shown as random without a custom position', (
+      tester,
+    ) async {
+      final gameStorage = MockOfflineComputerGameStorage();
+      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const OfflineComputerGameScreen(),
+        defaultPreferences: {
+          PrefCategory.offlineComputerGame.storageKey: jsonEncode(
+            OfflineComputerGamePrefs.defaults.copyWith(sideChoice: SideChoice.nextToPlay).toJson(),
+          ),
+        },
+        overrides: {
+          offlineComputerGameStorageProvider: offlineComputerGameStorageProvider.overrideWith(
+            (_) => gameStorage,
+          ),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Next to play'), findsNothing);
+      expect(find.text('Random side'), findsOneWidget);
+    });
+
+    testWidgets('"Next to play" is shown as random after leaving the "From position" variant', (
+      tester,
+    ) async {
+      final gameStorage = MockOfflineComputerGameStorage();
+      when(() => gameStorage.fetchGame()).thenAnswer((_) async => null);
+
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: const OfflineComputerGameScreen(),
+        overrides: {
+          offlineComputerGameStorageProvider: offlineComputerGameStorageProvider.overrideWith(
+            (_) => gameStorage,
+          ),
+        },
+      );
+      await tester.pumpWidget(app);
+      await tester.pumpAndSettle();
+
+      Future<void> selectVariant(Variant variant) async {
+        await tester.ensureVisible(find.text('Variant'));
+        await tester.tap(find.text('Variant'));
+        await tester.pumpAndSettle();
+        final choice = find.byWidgetPredicate(
+          (widget) => widget is RadioListTile<Variant> && widget.value == variant,
+        );
+        await tester.scrollUntilVisible(
+          choice,
+          100,
+          scrollable: find
+              .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+              .last,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(choice);
+        await tester.pumpAndSettle();
+      }
+
+      await selectVariant(Variant.fromPosition);
+      await tester.ensureVisible(find.text('Side'));
+      await tester.tap(find.text('Side'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next to play'));
+      await tester.pumpAndSettle();
+      expect(find.text('Next to play'), findsOneWidget);
+
+      await selectVariant(Variant.standard);
+      expect(find.text('Next to play'), findsNothing);
+      expect(find.text('Random side'), findsOneWidget);
+
+      // The choice is kept for when there is a custom position again
+      await selectVariant(Variant.fromPosition);
+      expect(find.text('Next to play'), findsOneWidget);
+    });
   });
 
   group('Practice comment card', () {
