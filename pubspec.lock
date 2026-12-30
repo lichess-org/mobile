@@ -752,10 +752,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_slidable
-      sha256: "373a94a50169bc4732267539af312b3cc6c5ab5b5b240364163255ff4c9a8adc"
+      sha256: "4469d9b1ea0a0c9b059f201a735e79cf2a06bf1b4492b3c0e33c0e00de9be61a"
       url: "https://pub.dev"
     source: hosted
-    version: "5.2.0"
+    version: "5.3.0"
   flutter_spinkit:
     dependency: "direct main"
     description:
