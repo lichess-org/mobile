@@ -328,7 +328,7 @@ void main() {
         expect(find.text('Or let your opponent scan this QR code'), findsOneWidget);
         expect(find.byType(QrImageView), findsOneWidget);
         expect(
-          find.textContaining('https://$kLichessHost/game/${challenge.id.value}'),
+          find.textContaining('https://$kLichessHost/challenge/${challenge.id.value}'),
           findsOneWidget,
         );
         expect(
@@ -365,10 +365,12 @@ void main() {
           .thenAnswer((_) => Completer<ChallengeResponse>().future);
 
       Rect? shareOrigin;
+      String? sharedText;
       const shareChannel = MethodChannel('dev.fluttercommunity.plus/share');
       final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(shareChannel, (methodCall) async {
         final arguments = methodCall.arguments as Map<Object?, Object?>;
+        sharedText = arguments['text'] as String?;
         shareOrigin = Rect.fromLTWH(
           arguments['originX']! as double,
           arguments['originY']! as double,
@@ -396,6 +398,7 @@ void main() {
       await tester.pump();
 
       expect(shareOrigin, tester.getRect(shareButton));
+      expect(sharedText, 'https://$kLichessHost/challenge/${challenge.id.value}');
     }, variant: kPlatformVariant);
   });
 
