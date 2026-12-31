@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:deep_pick/deep_pick.dart';
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lichess_mobile/src/model/account/account_repository.dart';
 import 'package:lichess_mobile/src/model/challenge/challenge.dart';
@@ -8,11 +9,15 @@ import 'package:lichess_mobile/src/model/challenge/challenge_repository.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/common/preloaded_data.dart';
 import 'package:lichess_mobile/src/model/common/socket.dart';
+import 'package:lichess_mobile/src/model/game/game_repository.dart';
 import 'package:lichess_mobile/src/model/lobby/game_seek.dart';
 import 'package:lichess_mobile/src/model/lobby/lobby_repository.dart';
 import 'package:lichess_mobile/src/network/http.dart';
 import 'package:lichess_mobile/src/network/socket.dart';
 import 'package:logging/logging.dart';
+
+/// The game outlived its challenge, but the server could not identify our player seat.
+final class const ChallengePlayerUnavailable() implements Exception;
 
 /// A provider for the [CreateGameService].
 final createGameServiceProvider = Provider.autoDispose<CreateGameService>((Ref ref) {
@@ -137,29 +142,76 @@ class CreateGameService(final Logger _log, {required final Ref ref, required fin
 
   /// Wait for a response to a [challenge].
   ///
-  /// Will listen to the challenge socket and await the response from the destinated user.
-  Future<ChallengeResponse> waitForChallengeResponse(Challenge challenge) {
+  /// Listen to the challenge socket until the challenge is accepted, declined, or cancelled.
+  Future<ChallengeResponse> waitForChallengeResponse(Challenge challenge) async {
     assert(challenge.isOpenOrRealTime);
-    if (_challengeConnection != null) {
-      throw StateError('Already creating a challenge.');
+    if (_challengeConnection case (final id, _, _, final waiting)) {
+      if (!waiting.isCompleted && id == challenge.id) return await waiting.future;
+      if (!waiting.isCompleted) waiting.complete(const ChallengeResponseCancelled());
+      _closeChallengeConnection();
     }
 
     final keepAlive = ref.keepAlive();
 
-    // ensure the pending connection is closed in any case
-    final completer = Completer<ChallengeResponse>()
-      ..future.whenComplete(() {
-        keepAlive.close();
-        dispose();
-      });
+    final completer = Completer<ChallengeResponse>();
+
+    Future<void> recoverExpiredChallenge() async {
+      final id = GameId(challenge.id.value);
+      try {
+        final games = await ref.read(gameRepositoryProvider).getGamesByIds(ISet({id}));
+        if (completer.isCompleted) return;
+        final game = games.firstOrNull;
+        if (game == null) {
+          completer.complete(const ChallengeResponseCancelled());
+        } else if (game.fullId case final fullId?) {
+          completer.complete(ChallengeResponseAccepted(gameFullId: fullId));
+        } else {
+          completer.completeError(const ChallengePlayerUnavailable());
+        }
+      } on Exception catch (error, stackTrace) {
+        // Leave the wait active so a later socket reload or reconnect can retry.
+        _log.warning('Failed to look up game for expired challenge', error, stackTrace);
+      }
+    }
+
+    Future<void> refreshChallenge() async {
+      if (completer.isCompleted) return;
+      try {
+        final updated = await challengeRepository.show(challenge.id);
+        if (completer.isCompleted) return;
+        switch (updated.status) {
+          case .created || .offline:
+            break;
+          case .accepted:
+            if (updated.gameFullId case final fullId?) {
+              completer.complete(ChallengeResponseAccepted(gameFullId: fullId));
+            }
+          case .declined:
+            completer.complete(
+              ChallengeResponseDeclined(challenge: challenge, declineReason: updated.declineReason),
+            );
+          case .canceled:
+            completer.complete(const ChallengeResponseCancelled());
+        }
+      } on ServerException catch (error, stackTrace) {
+        if (error.statusCode == 404 && challenge.isWaitingForOpponent && !completer.isCompleted) {
+          await recoverExpiredChallenge();
+        } else {
+          _log.warning('Failed to reload challenge', error, stackTrace);
+        }
+      } catch (error, stackTrace) {
+        _log.warning('Failed to reload challenge', error, stackTrace);
+      }
+    }
 
     try {
       final socketPool = ref.read(socketPoolProvider);
       final socketClient = socketPool.open(
         Uri(
           path: '/challenge/${challenge.id}/socket/v5',
-          queryParameters: {'v': challenge.socketVersion.toString()},
+          queryParameters: {if (challenge.socketVersion case final version?) 'v': '$version'},
         ),
+        forceReconnect: challenge.isWaitingForOpponent,
       );
 
       _challengeConnection = (
@@ -173,27 +225,11 @@ class CreateGameService(final Logger _log, {required final Ref ref, required fin
             // the listener above sends a fresh one as soon as it is back up.
             (_) => socketClient.send('ping', null, noRetry: true),
           );
+          // A game can start before this socket connects or while the app is disconnected.
+          if (challenge.isWaitingForOpponent) unawaited(refreshChallenge());
         }),
-        socketClient.stream.listen((event) async {
-          if (event.topic == 'reload') {
-            try {
-              final updatedChallenge = await challengeRepository.show(challenge.id);
-              if (updatedChallenge.gameFullId != null) {
-                completer.complete(
-                  ChallengeResponseAccepted(gameFullId: updatedChallenge.gameFullId!),
-                );
-              } else if (updatedChallenge.status == ChallengeStatus.declined) {
-                completer.complete(
-                  ChallengeResponseDeclined(
-                    challenge: challenge,
-                    declineReason: updatedChallenge.declineReason,
-                  ),
-                );
-              }
-            } catch (e, st) {
-              _log.warning('Failed to reload challenge', e, st);
-            }
-          }
+        socketClient.stream.listen((event) {
+          if (event.topic == 'reload') unawaited(refreshChallenge());
         }),
         completer,
       );
@@ -205,7 +241,12 @@ class CreateGameService(final Logger _log, {required final Ref ref, required fin
       }
     }
 
-    return completer.future;
+    try {
+      return await completer.future;
+    } finally {
+      if (_challengeConnection?.$4 == completer) _closeChallengeConnection();
+      keepAlive.close();
+    }
   }
 
   /// Create a new correspondence challenge.
@@ -307,13 +348,12 @@ class CreateGameService(final Logger _log, {required final Ref ref, required fin
 
   /// Cancel the current real-time challenge creation.
   Future<void> cancelChallenge() async {
-    final id = _challengeConnection?.$1;
-    if (id != null) {
+    if (_challengeConnection case (final id, _, _, final waiting)) {
       try {
         _log.info('Cancelling challenge');
         await challengeRepository.cancel(id);
-        if (_challengeConnection != null && _challengeConnection!.$4.isCompleted == false) {
-          _challengeConnection!.$4.complete(const ChallengeResponseCancelled());
+        if (!waiting.isCompleted) {
+          waiting.complete(const ChallengeResponseCancelled());
         }
       } catch (e, st) {
         _log.warning('Failed to cancel challenge: $e', e, st);
@@ -322,14 +362,18 @@ class CreateGameService(final Logger _log, {required final Ref ref, required fin
     }
   }
 
-  /// Dispose the service.
-  void dispose() {
-    _lobbyConnection?.$1.cancel();
-    _lobbyConnection = null;
+  void _closeChallengeConnection() {
     _challengePingTimer?.cancel();
     _challengeConnection?.$2.cancel();
     _challengeConnection?.$3.cancel();
     _challengeConnection = null;
+  }
+
+  /// Dispose the service.
+  void dispose() {
+    _lobbyConnection?.$1.cancel();
+    _lobbyConnection = null;
+    _closeChallengeConnection();
     _correspondenceChallengeConnection?.$2.cancel();
     _correspondenceChallengeConnection?.$3.cancel();
     _correspondenceChallengeConnection = null;

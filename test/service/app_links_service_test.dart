@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lichess_mobile/l10n/l10n.dart';
+import 'package:lichess_mobile/src/binding/binding.dart';
 import 'package:lichess_mobile/src/constants.dart';
 import 'package:lichess_mobile/src/model/account/account_repository.dart';
 import 'package:lichess_mobile/src/model/account/ongoing_game.dart';
@@ -41,6 +42,8 @@ import 'package:lichess_mobile/src/view/board_editor/board_editor_screen.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_game_screen.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_player_results_screen.dart';
 import 'package:lichess_mobile/src/view/broadcast/broadcast_round_screen.dart';
+import 'package:lichess_mobile/src/view/game/game_body.dart';
+import 'package:lichess_mobile/src/view/game/game_loading_board.dart';
 import 'package:lichess_mobile/src/view/game/game_screen.dart';
 import 'package:lichess_mobile/src/view/game/game_screen_providers.dart';
 import 'package:lichess_mobile/src/view/practice/practice_screen.dart';
@@ -213,17 +216,20 @@ http.Response challengeResponse({
   required String status,
   required String direction,
   String? fullId,
+  bool directed = false,
+  String color = 'white',
 }) => http.Response('''
       {
         "id": "abcdefgh",
         "status": "$status",
+        ${directed ? '"destUser": {"id": "second", "name": "Second"},' : ''}
         ${fullId != null ? '"fullId": "$fullId",' : ''}
         "challenger": {"id": "thibault", "name": "Thibault", "rating": 3000},
         "variant": {"key": "standard"},
         "rated": false,
         "speed": "blitz",
         "timeControl": {"type": "clock", "limit": 300, "increment": 0},
-        "color": "white",
+        "color": "$color",
         "direction": "$direction"
       }
       ''', 200);
@@ -1233,6 +1239,137 @@ void main() {
       expect(launchedUrls, [url]);
     });
 
+    for (final (label, path, alreadyJoined, startsBeforeConnect) in [
+      ('joins and waits', '/challenge/abcdefgh?color=white', false, false),
+      ('reopens while waiting', '/challenge/abcdefgh', true, false),
+      ('reopens the old share link while waiting', '/game/abcdefgh', true, false),
+      ('connects after the opponent joins', '/challenge/abcdefgh', true, true),
+    ]) {
+      testWidgets('first player $label for an open challenge', (WidgetTester tester) async {
+        var joined = alreadyJoined;
+        var accepted = false;
+        var acceptRequests = 0;
+        const gameFullId = GameFullId('abcdefgh1234');
+        final navigatorKey = GlobalKey<NavigatorState>();
+        final app = await makeTestProviderScopeApp(
+          tester,
+          home: Navigator(
+            key: navigatorKey,
+            onGenerateRoute: (_) => MaterialPageRoute<void>(
+              builder: (_) =>
+                  Scaffold(body: _TestWidget(uri: Uri.parse('https://lichess.org$path'))),
+            ),
+          ),
+          overrides: {
+            currentNavigatorKeyProvider: currentNavigatorKeyProvider.overrideWith(
+              (_) => navigatorKey,
+            ),
+            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+              (_) => FakeHttpClientFactory(
+                () => MockClient((request) async {
+                  if (request.url.path == '/api/challenge/abcdefgh/accept') {
+                    expect(request.url.queryParameters['color'], 'white');
+                    acceptRequests++;
+                    joined = true;
+                    return http.Response('{"ok": true}', 200);
+                  }
+                  if (request.url.path == '/api/challenge/abcdefgh/show') {
+                    final response = challengeResponse(
+                      status: accepted ? 'accepted' : 'created',
+                      direction: joined ? 'out' : 'in',
+                      color: joined ? 'white' : 'random',
+                      fullId: accepted ? gameFullId.value : null,
+                    );
+                    if (startsBeforeConnect) accepted = true;
+                    return response;
+                  }
+                  return http.Response('', 404);
+                }),
+              ),
+            ),
+          },
+        );
+        await tester.pumpWidget(app);
+        await tester.tap(find.text('test link'));
+        if (startsBeforeConnect) {
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 350));
+        } else {
+          await tester.pumpAndSettle();
+          if (!alreadyJoined) {
+            await tester.tap(find.text('Accept'));
+            await tester.pumpAndSettle();
+          }
+          expect(find.byType(OpenChallengeLoadingContent), findsOneWidget);
+          expect(find.text('Failed to accept challenge'), findsNothing);
+
+          accepted = true;
+          sendServerSocketMessages(Uri(path: '/challenge/abcdefgh/socket/v5'), ['{"t":"reload"}']);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 350));
+        }
+
+        expect(acceptRequests, alreadyJoined ? 0 : 1);
+        expect(find.byType(OpenChallengeLoadingContent), findsNothing);
+        expect(tester.widget<GameBody>(find.byType(GameBody)).gameId, gameFullId);
+        expect(
+          LichessBinding.instance.sharedPreferences.getString('challenge.anonymous_game'),
+          gameFullId.value,
+        );
+      });
+    }
+
+    for (final (label, exists, playerId) in [
+      ('restores the player board', true, const GameFullId('abcdefgh1234')),
+      ('explains that the seat is unavailable', true, null),
+      ('reports cancellation when no game exists', false, null),
+    ]) {
+      testWidgets('expired challenge $label', (tester) async {
+        const id = GameId('abcdefgh');
+        var expired = false;
+        final games = MockGameRepository();
+        when(() => games.getGamesByIds(ISet(const {id}))).thenAnswer(
+          (_) async => IList([if (exists) finishedGame.data.copyWith(id: id, fullId: playerId)]),
+        );
+        await triggerAppLink(
+          tester,
+          Uri.parse('https://lichess.org/challenge/abcdefgh'),
+          authUser: playerId == null ? null : fakeAuthUser,
+          overrides: {
+            gameRepositoryProvider: gameRepositoryProvider.overrideWith((_) => games),
+            httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+              (_) => FakeHttpClientFactory(
+                () => MockClient((request) async {
+                  if (!expired && request.url.path == '/api/challenge/abcdefgh/show') {
+                    return challengeResponse(status: 'created', direction: 'out');
+                  }
+                  return http.Response('', 404);
+                }),
+              ),
+            ),
+          },
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(OpenChallengeLoadingContent), findsOneWidget);
+        expired = true;
+        sendServerSocketMessages(Uri(path: '/challenge/abcdefgh/socket/v5'), ['{"t":"reload"}']);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        verify(() => games.getGamesByIds(ISet(const {id}))).called(1);
+        if (playerId != null) {
+          expect(tester.widget<GameBody>(find.byType(GameBody)).gameId, playerId);
+        } else {
+          expect(
+            tester.widget<LoadGameError>(find.byType(LoadGameError)).errorMessage,
+            exists
+                ? 'The game started, but your player seat could not be recovered.'
+                : 'The challenge was cancelled.',
+          );
+        }
+      });
+    }
+
     testWidgets('does not resolve legacy /challengeId link', (WidgetTester tester) async {
       const challengeId = ChallengeId('abcdefgh');
       final uri = Uri.parse('https://lichess.org/${challengeId.value}');
@@ -1446,7 +1583,10 @@ void main() {
     for (final (label, response) in [
       ('canceled', challengeResponse(status: 'canceled', direction: 'in')),
       ('declined', challengeResponse(status: 'declined', direction: 'in')),
-      ('outgoing', challengeResponse(status: 'created', direction: 'out')),
+      (
+        'outgoing to a specific player',
+        challengeResponse(status: 'created', direction: 'out', directed: true),
+      ),
       ('missing', http.Response('', 404)),
     ]) {
       testWidgets('does not relaunch a link to a challenge that is $label', (tester) async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:lichess_mobile/src/model/challenge/challenge.dart';
@@ -5,6 +7,7 @@ import 'package:lichess_mobile/src/model/common/id.dart';
 import 'package:lichess_mobile/src/model/game/game.dart';
 import 'package:lichess_mobile/src/model/game/game_controller.dart';
 import 'package:lichess_mobile/src/model/lobby/game_seek.dart';
+import 'package:lichess_mobile/src/service/challenge_service.dart';
 import 'package:lichess_mobile/src/service/create_game_service.dart';
 import 'package:lichess_mobile/src/view/game/game_screen.dart';
 
@@ -98,6 +101,14 @@ sealed class const UserChallengeSource._() with _$UserChallengeSource implements
   const factory(ChallengeRequest challengeRequest) = _UserChallengeSource;
 }
 
+/// An open challenge the current player has already joined.
+@freezed
+sealed class const JoinedChallengeSource._()
+    with _$JoinedChallengeSource
+    implements GameScreenSource {
+  const factory(Challenge challenge) = _JoinedChallengeSource;
+}
+
 /// A provider that loads or creates a game for the [GameScreen].
 final gameScreenLoaderProvider = AsyncNotifierProvider.autoDispose
     .family<GameScreenLoaderNotifier, GameScreenState, GameScreenSource>(
@@ -124,23 +135,45 @@ class GameScreenLoaderNotifier(final GameScreenSource source)
       case UserChallengeSource(:final challengeRequest):
         {
           final challenge = await service.newOpenOrRealTimeChallenge(challengeRequest);
-          service.waitForChallengeResponse(challenge).then((data) {
-            if (!ref.mounted) return;
-            state = AsyncValue.data(switch (data) {
-              ChallengeResponseAccepted(:final gameFullId) => GameCreatedState(gameFullId),
-              ChallengeResponseDeclined() => ChallengeDeclinedState(data),
-              ChallengeResponseCancelled() => const ChallengeCancelledState(),
-            });
-          });
+          _watchChallenge(service, challenge);
           return await Future.value(
             challenge.destUser != null
                 ? UserChallengeCreatedState(challenge)
                 : OpenChallengeCreatedState(challenge),
           );
         }
+      case JoinedChallengeSource(:final challenge):
+        _watchChallenge(service, challenge);
+        return OpenChallengeCreatedState(challenge);
       case ExistingGameSource(:final id):
         return await Future.value(GameCreatedState(id));
     }
+  }
+
+  void _watchChallenge(CreateGameService service, Challenge challenge) {
+    if (!ref.mounted) return;
+    unawaited(
+      service
+          .waitForChallengeResponse(challenge)
+          .then(
+            (data) {
+              if (!ref.mounted) return;
+              if (challenge.isWaitingForOpponent && data is ChallengeResponseAccepted) {
+                unawaited(
+                  ref.read(challengeServiceProvider).rememberAnonymousGame(data.gameFullId),
+                );
+              }
+              state = AsyncValue.data(switch (data) {
+                ChallengeResponseAccepted(:final gameFullId) => GameCreatedState(gameFullId),
+                ChallengeResponseDeclined() => ChallengeDeclinedState(data),
+                ChallengeResponseCancelled() => const ChallengeCancelledState(),
+              });
+            },
+            onError: (Object error, StackTrace stackTrace) {
+              if (ref.mounted) state = AsyncValue.error(error, stackTrace);
+            },
+          ),
+    );
   }
 
   /// Search for a new opponent (lobby only).

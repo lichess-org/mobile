@@ -69,7 +69,7 @@ class ChallengeService(final Ref ref) {
         case CorresChallengeCreatedNotification(:final challengeId):
           _onChallengeBackgroundNotificationResponse(challengeId);
         case CorresChallengeAcceptedNotification(:final fullId):
-          _onChallengeAccepted(fullId);
+          _onChallengeAccepted(ExistingGameSource(fullId));
         case _:
           break;
       }
@@ -161,7 +161,7 @@ class ChallengeService(final Ref ref) {
     showConfirmDialog(context, challenge);
   }
 
-  void _onChallengeAccepted(GameFullId fullId) {
+  void _onChallengeAccepted(GameScreenSource source) {
     final context = ref.read(currentNavigatorKeyProvider).currentContext;
     if (context == null || !context.mounted) return;
 
@@ -170,10 +170,7 @@ class ChallengeService(final Ref ref) {
       rootNavState.popUntil((route) => route.isFirst);
     }
 
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(GameScreen.buildRoute(source: ExistingGameSource(fullId)));
+    Navigator.of(context, rootNavigator: true).push(GameScreen.buildRoute(source: source));
   }
 
   /// Accept a challenge and open the GameScreen for the created game.
@@ -188,24 +185,36 @@ class ChallengeService(final Ref ref) {
 
     final challengeRepo = ref.read(challengeRepositoryProvider);
     await challengeRepo.accept(id, side: side);
-    final fullId = await challengeRepo.show(id).then((challenge) => challenge.gameFullId);
-    if (fullId != null && ref.read(authControllerProvider) == null) {
-      await LichessBinding.instance.sharedPreferences.setString(
-        _kAnonymousGameStorageKey,
-        fullId.value,
-      );
-    }
+    final challenge = await challengeRepo.show(id);
+    final fullId = challenge.gameFullId;
+    if (fullId != null) await rememberAnonymousGame(fullId);
 
     final context = ref.read(currentNavigatorKeyProvider).currentContext;
     if (context == null || !context.mounted) return;
 
     if (fullId == null) {
+      if (challenge.isWaitingForOpponent) {
+        return _onChallengeAccepted(JoinedChallengeSource(challenge));
+      }
       return showSnackBar(context, 'Failed to accept challenge', type: SnackBarType.error);
     }
 
     ref.invalidate(ongoingGamesProvider);
 
-    _onChallengeAccepted(fullId);
+    _onChallengeAccepted(ExistingGameSource(fullId));
+  }
+
+  /// Keep the player seat available after the challenge record expires.
+  Future<void> rememberAnonymousGame(GameFullId fullId) async {
+    if (ref.read(authControllerProvider) != null) return;
+    try {
+      await LichessBinding.instance.sharedPreferences.setString(
+        _kAnonymousGameStorageKey,
+        fullId.value,
+      );
+    } catch (error, stackTrace) {
+      _logger.warning('Could not remember anonymous game', error, stackTrace);
+    }
   }
 
   /// The full id of the game [id] if the signed-out user plays in it, or null.

@@ -329,7 +329,11 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
     }
   }
 
-  Future<bool> _tryResolveChallengeLink(BuildContext context, Uri appLinkUri) async {
+  Future<bool> _tryResolveChallengeLink(
+    BuildContext context,
+    Uri appLinkUri, {
+    required bool animated,
+  }) async {
     final challengeId = switch (appLinkUri.pathSegments) {
       ['challenge' || 'game', final id] ||
       ['game', final id, 'white' || 'black'] => ChallengeId(id),
@@ -338,8 +342,16 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
     if (challengeId == null || !challengeId.isValid) return false;
     try {
       final challenge = await ref.read(challengeRepositoryProvider).show(challengeId);
-      if (!context.mounted ||
-          challenge.direction == .outward ||
+      if (!context.mounted) return false;
+      if (challenge.isWaitingForOpponent && challenge.variant.isPlaySupported) {
+        _pushDeepLinkRoute(
+          Navigator.of(context, rootNavigator: true),
+          GameScreen.buildRoute(source: JoinedChallengeSource(challenge)),
+          animated: animated,
+        );
+        return true;
+      }
+      if (challenge.direction == .outward ||
           (challenge.status != .created && challenge.status != .offline)) {
         return false;
       }
@@ -445,7 +457,7 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
   }) async {
     // Older invitations use the game URL, so for those check for a challenge after the game.
     final isChallengeUrl = uri.pathSegments.firstOrNull == 'challenge';
-    if (isChallengeUrl && await _tryResolveChallengeLink(context, uri)) return;
+    if (isChallengeUrl && await _tryResolveChallengeLink(context, uri, animated: animated)) return;
     if (!context.mounted) return;
 
     final routes = await resolveAppLinkUri(context, uri);
@@ -457,7 +469,9 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
         _pushDeepLinkRoute(navigator, route, animated: animated);
       }
     } else {
-      if (!isChallengeUrl && await _tryResolveChallengeLink(context, uri)) return;
+      if (!isChallengeUrl && await _tryResolveChallengeLink(context, uri, animated: animated)) {
+        return;
+      }
 
       if (allowBrowserFallback) {
         launchUrl(uri);
