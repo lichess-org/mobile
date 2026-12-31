@@ -16,10 +16,11 @@ import 'package:lichess_mobile/src/model/study/study.dart';
 import 'package:lichess_mobile/src/model/study/study_preferences.dart';
 import 'package:lichess_mobile/src/model/study/study_repository.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
+import 'package:lichess_mobile/src/styles/styles.dart';
 import 'package:lichess_mobile/src/view/study/study_screen.dart';
 import 'package:lichess_mobile/src/widgets/variations_bar.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show GlassNavigationShell;
-import 'package:material_ui/material_ui.dart' show TabBarView, TextButton;
+import 'package:material_ui/material_ui.dart' show TabBarView, TextButton, Theme;
 import 'package:mocktail/mocktail.dart';
 
 import '../../test_helpers.dart';
@@ -694,6 +695,19 @@ void main() {
       await tester.pump(); // Wait for hint to be shown
       expect(find.text('Hint 1'), findsOneWidget);
       expect(find.text('Get a hint'), findsNothing);
+
+      // The hint has its own colored background, distinct from the comment text
+      final hintTextFinder = find.text('Hint 1');
+      final colorScheme = Theme.of(tester.element(hintTextFinder)).colorScheme;
+      expect(tester.widget<Text>(hintTextFinder).style?.color, colorScheme.onPrimary);
+      final hintDecoration = tester
+          .widgetList<Container>(
+            find.ancestor(of: hintTextFinder, matching: find.byType(Container)),
+          )
+          .map((container) => container.decoration)
+          .whereType<BoxDecoration>()
+          .firstWhere((decoration) => decoration.color == colorScheme.primary);
+      expect(hintDecoration.borderRadius, Styles.cardBorderRadius);
 
       await playMove(tester, 'e2', 'e3');
       expect(find.text('Shown if any move other than d4 is played'), findsOneWidget);
