@@ -255,12 +255,10 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
           );
           return [];
         }
-      // This might be a challenge or a game link. There's currently no API endpoint that resolves
-      // both games and challenges at the same time, so check if it's a game link first, and if
-      // that fails, we later check if it's a challenge link.
-      case 'game':
-        final gameRoutes = await _tryResolveGameLink(context, appLinkUri);
-        if (gameRoutes != null) return gameRoutes;
+      // A game has the same id as the challenge it comes from, and either link can lead to it.
+      // Links to a pending challenge are handled in [handleAppLink].
+      case 'game' || 'challenge':
+        return await _tryResolveGameLink(context, appLinkUri);
       // Legacy /gameid link, which lila still redirects to /game/gameid. It comes after the other
       // cases so that a known route such as /training/white is never taken for a game.
       case _ when _isLegacyGameLink(appLinkUri):
@@ -332,14 +330,26 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
   }
 
   Future<bool> _tryResolveChallengeLink(BuildContext context, Uri appLinkUri) async {
-    if (appLinkUri.pathSegments.firstOrNull != 'game') return false;
+    final challengeId = switch (appLinkUri.pathSegments) {
+      ['challenge' || 'game', final id] ||
+      ['game', final id, 'white' || 'black'] => ChallengeId(id),
+      _ => null,
+    };
+    if (challengeId == null || !challengeId.isValid) return false;
     try {
-      final challengeId = ChallengeId(appLinkUri.pathSegments[1]);
-      if (!challengeId.isValid) return false;
       final challenge = await ref.read(challengeRepositoryProvider).show(challengeId);
-      if (!context.mounted) return false;
+      if (!context.mounted ||
+          challenge.direction == .outward ||
+          (challenge.status != .created && challenge.status != .offline)) {
+        return false;
+      }
 
-      ref.read(challengeServiceProvider).showConfirmDialog(context, challenge, fromLink: true);
+      final color = appLinkUri.queryParameters['color'];
+      // A forwarded link may request the seat the challenger has already taken.
+      final side = color == challenge.sideChoice.name ? null : Side.values.asNameMap()[color];
+      ref
+          .read(challengeServiceProvider)
+          .showConfirmDialog(context, challenge, fromLink: true, side: side);
 
       return true;
     } catch (e, st) {
@@ -363,7 +373,7 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
       final authUser = ref.read(authControllerProvider);
       if (authUser != null) {
         try {
-          final ongoingGames = await ref.read(accountRepositoryProvider).getOngoingGames(nb: 3);
+          final ongoingGames = await ref.read(accountRepositoryProvider).getOngoingGames(nb: 50);
           final ongoing = ongoingGames.firstWhereOrNull((g) => g.id == gameId);
           if (ongoing != null) {
             ref.invalidate(ongoingGamesProvider);
@@ -387,7 +397,10 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
       if (!context.mounted) return null;
 
       final game = await ref.read(gameRepositoryProvider).getGame(gameId);
-      final orientation = appLinkUri.pathSegments.getOrNull(2) == 'black' ? Side.black : Side.white;
+      final color = appLinkUri.pathSegments.first == 'challenge'
+          ? appLinkUri.queryParameters['color']
+          : appLinkUri.pathSegments.getOrNull(2);
+      final orientation = color == 'black' ? Side.black : Side.white;
       final int ply = int.tryParse(appLinkUri.fragment) ?? 0;
 
       if (!context.mounted) return null;
@@ -402,6 +415,14 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
             ),
           ),
         ];
+      }
+
+      if (authUser == null && game.source == .friend) {
+        final fullId = await ref.read(challengeServiceProvider).anonymousGameFullId(gameId);
+        if (!context.mounted) return null;
+        if (fullId != null) {
+          return [GameScreen.buildRoute(source: ExistingGameSource(fullId))];
+        }
       }
 
       final user = game.playerOf(orientation).user;
@@ -422,6 +443,11 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
     bool animated = true,
     bool allowBrowserFallback = true,
   }) async {
+    // Older invitations use the game URL, so for those check for a challenge after the game.
+    final isChallengeUrl = uri.pathSegments.firstOrNull == 'challenge';
+    if (isChallengeUrl && await _tryResolveChallengeLink(context, uri)) return;
+    if (!context.mounted) return;
+
     final routes = await resolveAppLinkUri(context, uri);
     if (!context.mounted) return;
 
@@ -431,8 +457,7 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
         _pushDeepLinkRoute(navigator, route, animated: animated);
       }
     } else {
-      final isChallengeLink = await _tryResolveChallengeLink(context, uri);
-      if (isChallengeLink) return;
+      if (!isChallengeUrl && await _tryResolveChallengeLink(context, uri)) return;
 
       if (allowBrowserFallback) {
         launchUrl(uri);

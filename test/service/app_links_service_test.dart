@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,11 +125,13 @@ Future<void> triggerAppLink(
   Uri appLinkUri, {
   Map<ProviderOrFamily, Override>? overrides,
   AuthUser? authUser,
+  Map<String, Object>? defaultPreferences,
 }) async {
   final app = await makeTestProviderScopeApp(
     tester,
     overrides: overrides,
     authUser: authUser,
+    defaultPreferences: defaultPreferences,
     home: Scaffold(body: _TestWidget(uri: appLinkUri)),
   );
   await tester.pumpWidget(app);
@@ -169,6 +172,61 @@ Future<void> triggerLinkifyOpen(WidgetTester tester, String url) async {
   await tester.pumpWidget(app);
   await tester.tap(find.text('test linkify'));
 }
+
+/// Records the URLs passed to `launchUrl` during the test.
+List<String> recordLaunchedUrls(WidgetTester tester) {
+  const channel = MethodChannel('plugins.flutter.io/url_launcher');
+  final urls = <String>[];
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method == 'launch') {
+      urls.add((call.arguments as Map<Object?, Object?>)['url']! as String);
+    }
+    return true;
+  });
+  addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+  return urls;
+}
+
+/// Serves [response] for the challenge `abcdefgh`, and 404 for anything else, recording in
+/// [requests] each request for that challenge or its game.
+Override challengeHttpOverride(
+  http.Response response,
+  List<Uri> requests, {
+  http.Response? acceptResponse,
+}) {
+  return httpClientFactoryProvider.overrideWith(
+    (_) => FakeHttpClientFactory(
+      () => MockClient((request) async {
+        if (request.url.path.contains('abcdefgh')) requests.add(request.url);
+        if (request.url.path == '/api/challenge/abcdefgh/accept' && acceptResponse != null) {
+          return acceptResponse;
+        }
+        return request.url.path.startsWith('/api/challenge/abcdefgh/')
+            ? response
+            : http.Response('', 404);
+      }),
+    ),
+  );
+}
+
+http.Response challengeResponse({
+  required String status,
+  required String direction,
+  String? fullId,
+}) => http.Response('''
+      {
+        "id": "abcdefgh",
+        "status": "$status",
+        ${fullId != null ? '"fullId": "$fullId",' : ''}
+        "challenger": {"id": "thibault", "name": "Thibault", "rating": 3000},
+        "variant": {"key": "standard"},
+        "rated": false,
+        "speed": "blitz",
+        "timeControl": {"type": "clock", "limit": 300, "increment": 0},
+        "color": "white",
+        "direction": "$direction"
+      }
+      ''', 200);
 
 void main() {
   group('handleDailyPuzzleLink', () {
@@ -633,6 +691,33 @@ void main() {
       );
     });
 
+    testWidgets('opens the finished game from an expired challenge link', (
+      WidgetTester tester,
+    ) async {
+      final uri = Uri.parse('https://lichess.org/challenge/${finishedGame.id.value}?color=black');
+      final mockGameRepository = MockGameRepository();
+      when(() => mockGameRepository.getGame(finishedGame.id)).thenAnswer((_) async => finishedGame);
+
+      await triggerAppLink(
+        tester,
+        uri,
+        overrides: {
+          httpClientFactoryProvider: httpClientFactoryProvider.overrideWith(
+            (_) => FakeHttpClientFactory(() => MockClient((_) async => http.Response('', 404))),
+          ),
+          gameRepositoryProvider: gameRepositoryProvider.overrideWith((_) => mockGameRepository),
+        },
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<AnalysisScreen>(find.byType(AnalysisScreen)).options,
+        isA<ArchivedGame>()
+            .having((options) => options.gameId, 'game ID', finishedGame.id)
+            .having((options) => options.orientation, 'orientation', Side.black),
+      );
+    });
+
     testWidgets('resolves /game/gameid link for finished game with ply fragment', (
       WidgetTester tester,
     ) async {
@@ -854,7 +939,7 @@ void main() {
         ),
       );
       when(() => mockGameRepository.getGame(ongoingGame.id)).thenAnswer((_) async => ongoingGame);
-      when(() => mockAccountRepository.getOngoingGames(nb: 3)).thenAnswer(
+      when(() => mockAccountRepository.getOngoingGames(nb: 50)).thenAnswer(
         (_) async => [
           OngoingGame(
             id: ongoingGame.id,
@@ -904,6 +989,50 @@ void main() {
       );
       expect(find.byType(TvScreen), findsNothing);
     });
+
+    for (final (label, direction, acceptedGame, isPlayer) in [
+      ('challenger', 'out', null, true),
+      ('player who accepted on this device', 'in', 'abcdefgh1234', true),
+      ('player of another game', 'in', 'otherone1234', false),
+      ('spectator', 'in', null, false),
+    ]) {
+      testWidgets('reopens an accepted challenge as a signed-out $label', (tester) async {
+        final mockGameRepository = MockGameRepository();
+        final ongoingGame = generateExportedGames(count: 1).first.copyWith(
+          id: const GameId('abcdefgh'),
+          status: .started,
+          source: .friend,
+          white: const Player(
+            user: LightUser(id: UserId('white'), name: 'White'),
+          ),
+        );
+        when(() => mockGameRepository.getGame(ongoingGame.id)).thenAnswer((_) async => ongoingGame);
+
+        await triggerAppLink(
+          tester,
+          Uri.parse('https://lichess.org/challenge/abcdefgh'),
+          defaultPreferences: {'challenge.anonymous_game': ?acceptedGame},
+          overrides: {
+            gameRepositoryProvider: gameRepositoryProvider.overrideWith((_) => mockGameRepository),
+            httpClientFactoryProvider: challengeHttpOverride(
+              challengeResponse(status: 'accepted', direction: direction, fullId: 'abcdefgh1234'),
+              [],
+            ),
+          },
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        expect(find.byType(TvScreen), isPlayer ? findsNothing : findsOneWidget);
+        expect(find.byType(GameScreen), isPlayer ? findsOneWidget : findsNothing);
+        if (isPlayer) {
+          expect(
+            tester.widget<GameScreen>(find.byType(GameScreen)).source,
+            const ExistingGameSource(GameFullId('abcdefgh1234')),
+          );
+        }
+      });
+    }
 
     testWidgets('replaces existing screen instead of stacking a duplicate', (tester) async {
       AppLinksService? capturedService;
@@ -983,6 +1112,125 @@ void main() {
       expect(find.text('Accept'), findsOneWidget);
       // challenges from link cannot be declined
       expect(find.text('Cancel'), findsOneWidget);
+    });
+
+    for (final color in ['white', 'black']) {
+      testWidgets('resolves /game/challengeId/$color link for open challenge', (
+        WidgetTester tester,
+      ) async {
+        final requests = <Uri>[];
+        await triggerAppLink(
+          tester,
+          Uri.parse('https://lichess.org/game/abcdefgh/$color'),
+          overrides: {
+            httpClientFactoryProvider: challengeHttpOverride(
+              challengeResponse(status: 'created', direction: 'in'),
+              requests,
+            ),
+          },
+        );
+        await tester.pumpAndSettle();
+
+        expect(requests.map((uri) => uri.path), [
+          '/game/export/abcdefgh',
+          '/api/challenge/abcdefgh/show',
+        ]);
+        expect(find.text('Thibault challenges you: ♚ Black • Casual • 5+0'), findsOneWidget);
+        expect(find.text('Accept'), findsOneWidget);
+      });
+    }
+
+    testWidgets('accepts an invitation from /challenge/challengeId with the color of the link', (
+      WidgetTester tester,
+    ) async {
+      final requests = <Uri>[];
+      await triggerAppLink(
+        tester,
+        Uri.parse('https://lichess.org/challenge/abcdefgh?color=black'),
+        overrides: {
+          httpClientFactoryProvider: challengeHttpOverride(
+            challengeResponse(status: 'created', direction: 'in'),
+            requests,
+          ),
+        },
+      );
+      await tester.pumpAndSettle();
+
+      // The game is not looked up first.
+      expect(requests.map((uri) => uri.path), ['/api/challenge/abcdefgh/show']);
+      expect(find.text('Thibault challenges you: ♚ Black • Casual • 5+0'), findsOneWidget);
+
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+
+      final accept = requests.singleWhere((uri) => uri.path == '/api/challenge/abcdefgh/accept');
+      expect(accept.queryParameters, {'color': 'black'});
+    });
+
+    testWidgets('accepts a forwarded game link without requesting the occupied seat', (
+      tester,
+    ) async {
+      final requests = <Uri>[];
+      await triggerAppLink(
+        tester,
+        Uri.parse('https://lichess.org/game/abcdefgh?color=white'),
+        overrides: {
+          httpClientFactoryProvider: challengeHttpOverride(
+            challengeResponse(status: 'created', direction: 'in'),
+            requests,
+          ),
+        },
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Thibault challenges you: ♚ Black • Casual • 5+0'), findsOneWidget);
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      final accept = requests.singleWhere((uri) => uri.path == '/api/challenge/abcdefgh/accept');
+      expect(accept.queryParameters, isEmpty);
+    });
+
+    testWidgets('shows feedback if the server rejects an invitation acceptance', (tester) async {
+      await triggerAppLink(
+        tester,
+        Uri.parse('https://lichess.org/challenge/abcdefgh?color=black'),
+        overrides: {
+          httpClientFactoryProvider: challengeHttpOverride(
+            challengeResponse(status: 'created', direction: 'in'),
+            [],
+            acceptResponse: http.Response('{"error":"This color has already been chosen"}', 400),
+          ),
+        },
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      expect(find.text('Failed to accept challenge'), findsOneWidget);
+    });
+
+    testWidgets('opens the browser when a tapped challenge link cannot be opened in the app', (
+      WidgetTester tester,
+    ) async {
+      final launchedUrls = recordLaunchedUrls(tester);
+      final requests = <Uri>[];
+      const url = 'https://lichess.org/challenge/abcdefgh';
+
+      await triggerAppLink(
+        tester,
+        Uri.parse(url),
+        overrides: {
+          httpClientFactoryProvider: challengeHttpOverride(
+            challengeResponse(status: 'canceled', direction: 'in'),
+            requests,
+          ),
+        },
+      );
+      await tester.pumpAndSettle();
+
+      expect(requests.map((uri) => uri.path), [
+        '/api/challenge/abcdefgh/show',
+        '/game/export/abcdefgh',
+      ]);
+      expect(launchedUrls, [url]);
     });
 
     testWidgets('does not resolve legacy /challengeId link', (WidgetTester tester) async {
@@ -1193,6 +1441,53 @@ void main() {
   });
 
   group('start (deep link subscription)', () {
+    // Android sends /challenge/{id} links to the app, so launching one that the app cannot open
+    // would send it straight back, in an endless loop.
+    for (final (label, response) in [
+      ('canceled', challengeResponse(status: 'canceled', direction: 'in')),
+      ('declined', challengeResponse(status: 'declined', direction: 'in')),
+      ('outgoing', challengeResponse(status: 'created', direction: 'out')),
+      ('missing', http.Response('', 404)),
+    ]) {
+      testWidgets('does not relaunch a link to a challenge that is $label', (tester) async {
+        final launchedUrls = recordLaunchedUrls(tester);
+        final requests = <Uri>[];
+        final navigatorKey = GlobalKey<NavigatorState>();
+        final mockAppLinks = MockAppLinks();
+        when(() => mockAppLinks.uriLinkStream)
+            .thenAnswer((_) => Stream.value(Uri.parse('https://lichess.org/challenge/abcdefgh')));
+
+        final app = await makeTestProviderScope(
+          tester,
+          overrides: {
+            httpClientFactoryProvider: challengeHttpOverride(response, requests),
+            currentNavigatorKeyProvider: currentNavigatorKeyProvider.overrideWithValue(
+              navigatorKey,
+            ),
+            appLinksServiceProvider: appLinksServiceProvider.overrideWith((ref) {
+              final service = AppLinksService(ref, appLinks: mockAppLinks);
+              ref.onDispose(service.dispose);
+              return service;
+            }),
+          },
+          child: MaterialApp(
+            navigatorKey: navigatorKey,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: const _ColdStartLauncher(),
+          ),
+        );
+        await tester.pumpWidget(app);
+        await tester.pumpAndSettle();
+
+        expect(requests.map((uri) => uri.path), [
+          '/api/challenge/abcdefgh/show',
+          '/game/export/abcdefgh',
+        ]);
+        expect(launchedUrls, isEmpty);
+        expect(find.text('Accept'), findsNothing);
+      });
+    }
+
     testWidgets('a cold-start link is handled exactly once', (tester) async {
       // An invalid-FEN editor link shows a snackbar, and snackbars queue rather
       // than dedup, so a double-handled link surfaces as a duplicate.
