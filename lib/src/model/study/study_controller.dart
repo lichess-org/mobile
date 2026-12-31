@@ -220,8 +220,9 @@ class StudyController(final StudyOptions options)
       for (final node in _root.mainline) {
         final lichessCommentIndex = (node.comments ?? []).indexWhere((c) => c.eval != null);
         if (lichessCommentIndex != -1) {
-          node.lichessAnalysisComments = [node.comments![lichessCommentIndex]];
-          node.comments!.removeAt(lichessCommentIndex);
+          final lichessComment = node.comments![lichessCommentIndex];
+          node.lichessAnalysisComments = [lichessComment];
+          node.comments = List.of(node.comments!)..removeAt(lichessCommentIndex);
         }
       }
     }

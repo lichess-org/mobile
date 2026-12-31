@@ -850,6 +850,140 @@ void main() {
     });
   });
 
+  group('ViewNode cache', () {
+    test('reuses cached views and rebuilds only invalidated paths', () {
+      final root = Root.fromPgnMoves('e4 e5');
+      final first = root.view;
+      expect(identical(root.view, first), isTrue);
+
+      final e4Path = UciPath.fromId(UciCharPair.fromUci('e2e4'));
+      final e4 = root.branchAt(e4Path)!;
+      e4.isCollapsed = true;
+
+      final second = root.view;
+      expect(identical(second, first), isFalse);
+      expect(second.children.first.isCollapsed, isTrue);
+      // The unchanged child below e4 is reused from the first view.
+      expect(
+        identical(second.children.first.children.first, first.children.first.children.first),
+        isTrue,
+      );
+    });
+
+    test('updateAt and structural changes invalidate the cache', () {
+      final root = Root.fromPgnMoves('e4 e5');
+      final e4Path = UciPath.fromId(UciCharPair.fromUci('e2e4'));
+      final initialView = root.view;
+      expect(identical(root.view, initialView), isTrue);
+
+      root.updateAt(e4Path, (node) {
+        (node as Branch).isCollapsed = true;
+      });
+      expect(identical(root.view, initialView), isFalse);
+      expect(root.view.children.first.isCollapsed, isTrue);
+
+      final (newPath, _) = root.addMoveAt(e4Path, Move.parse('d7d5')!);
+      expect(newPath, isNotNull);
+      expect(root.view.children.first.children.length, equals(2));
+
+      root.promoteAt(newPath!, toMainline: true);
+      expect(root.view.children.first.children.first.id, equals(UciCharPair.fromUci('d7d5')));
+
+      root.deleteAt(newPath);
+      expect(root.view.children.first.children.length, equals(1));
+    });
+
+    test('auto-invalidating setters refresh cached views', () {
+      final root = Root.fromPgnMoves('e4 e5');
+      final e4Path = UciPath.fromId(UciCharPair.fromUci('e2e4'));
+      final e4 = root.branchAt(e4Path)!;
+      final initialView = root.view;
+      final eval = LocalEval(
+        position: e4.position,
+        depth: 10,
+        nodes: 1000,
+        pvs: IList<PvData>(),
+        millis: 1000,
+        searchTime: const Duration(seconds: 1),
+        cp: 42,
+        threatMode: false,
+      );
+
+      e4.eval = eval;
+      var view = root.view;
+      expect(identical(view, initialView), isFalse);
+      expect(view.children.first.eval, equals(eval));
+
+      // Setting the same eval again leaves the cached view intact.
+      e4.eval = eval;
+      expect(identical(root.view, view), isTrue);
+
+      const opening = LightOpening(eco: 'C20', name: "King's Pawn Game");
+      e4.opening = opening;
+      view = root.view;
+      expect(view.children.first.opening, equals(opening));
+
+      e4.comments = [const PgnComment(text: 'note')];
+      e4.startingComments = [const PgnComment(text: 'before')];
+      e4.lichessAnalysisComments = [const PgnComment(text: 'analysis')];
+      e4.nags = [1];
+      view = root.view;
+      expect(view.children.first.comments?.single.text, equals('note'));
+      expect(view.children.first.startingComments?.single.text, equals('before'));
+      expect(view.children.first.lichessAnalysisComments?.single.text, equals('analysis'));
+      expect(view.children.first.nags?.single, equals(1));
+    });
+
+    test('prepend, replace and merge invalidate cached views', () {
+      final root = Root.fromPgnMoves('e4 e5');
+      final e4Path = UciPath.fromId(UciCharPair.fromUci('e2e4'));
+      final initialView = root.view;
+
+      final e4Again = Branch(
+        sanMove: SanMove('e4', Move.parse('e2e4')!),
+        position: Chess.initial.playUnchecked(Move.parse('e2e4')!),
+      );
+      root.prependChild(e4Again);
+      var view = root.view;
+      expect(identical(view, initialView), isFalse);
+      expect(view.children.length, equals(2));
+      expect(view.children.first.id, equals(UciCharPair.fromUci('e2e4')));
+      expect(view.children[1].id, isNot(equals(UciCharPair.fromUci('e2e4'))));
+
+      final e4 = root.branchAt(e4Path)!;
+      final replacement = Branch(
+        sanMove: SanMove('d5', Move.parse('d7d5')!),
+        position: e4.position.playUnchecked(Move.parse('d7d5')!),
+      );
+      root.addNodeAt(e4Path, replacement, replace: true);
+      view = root.view;
+      expect(view.children.first.children.single.sanMove.san, equals('d5'));
+
+      final other = Root.fromPgnMoves('e4 e5');
+      other.branchAt(e4Path)!.comments = [const PgnComment(text: 'merged')];
+      root.merge(other);
+      final mergedView = root.view;
+      expect(identical(mergedView, view), isFalse);
+      expect(mergedView.children.first.comments?.single.text, equals('merged'));
+
+      final eval = LocalEval(
+        position: root.position,
+        depth: 10,
+        nodes: 1000,
+        pvs: IList<PvData>(),
+        millis: 1000,
+        searchTime: const Duration(seconds: 1),
+        cp: 10,
+        threatMode: false,
+      );
+      root.updateAll((node) => node.eval = eval);
+      final updatedView = root.view;
+      expect(updatedView.eval, equals(eval));
+      expect(updatedView.children.first.eval, equals(eval));
+      expect(updatedView.children.first.children.first.eval, equals(eval));
+    });
+  });
+
   group('ViewNode', () {
     test('mainline', () {
       const pgn = '1. e4 e5 (1... d5 2. a4) 2. a4';

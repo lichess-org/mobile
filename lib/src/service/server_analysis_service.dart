@@ -258,15 +258,13 @@ class ServerAnalysisService(final Ref ref) {
     final pgnComment = pgnEval != null ? PgnComment(eval: pgnEval, text: comment) : null;
     if (n1 is Branch) {
       if (pgnComment != null) {
-        if (n1.lichessAnalysisComments == null) {
-          n1.lichessAnalysisComments = [pgnComment];
-        } else {
-          n1.lichessAnalysisComments!.removeWhere((c) => c.eval != null);
-          n1.lichessAnalysisComments!.add(pgnComment);
-        }
+        final comments = [...?n1.lichessAnalysisComments]
+          ..removeWhere((c) => c.eval != null)
+          ..add(pgnComment);
+        n1.lichessAnalysisComments = comments;
       }
-      if (glyph != null) {
-        n1.nags ??= [glyph['id'] as int];
+      if (glyph != null && n1.nags == null) {
+        n1.nags = [glyph['id'] as int];
       }
     }
     for (final c in children) {
