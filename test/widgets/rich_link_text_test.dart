@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lichess_mobile/src/service/app_links_service.dart';
 import 'package:lichess_mobile/src/widgets/network_image.dart';
 import 'package:lichess_mobile/src/widgets/rich_link_text.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,6 +77,67 @@ void main() {
       final result = linkify('visit www.example.com now');
       final url = result.firstWhere((e) => e is UrlElement) as UrlElement;
       expect(url.url, 'http://www.example.com');
+    });
+
+    test('detects URLs without a protocol, like lila', () {
+      const urls = {
+        'lichess.org': 'http://lichess.org',
+        'lichess.org/team/coders': 'http://lichess.org/team/coders',
+        'lichess.org/@/thibault': 'http://lichess.org/@/thibault',
+        'example.org:8080/page': 'http://example.org:8080/page',
+        'en.wikipedia.org/wiki/Chess': 'http://en.wikipedia.org/wiki/Chess',
+      };
+      for (final MapEntry(key: text, value: url) in urls.entries) {
+        final result = linkify(
+          'see ($text) or not',
+          linkifiers: AppLinksService.kLichessLinkifiers,
+        );
+        expect(result.map((e) => e.text).join(), 'see ($text) or not');
+        final link = result.whereType<LinkableElement>().single;
+        expect((link.text, link.url), (text, url));
+      }
+    });
+
+    test('ignores words with a dot that are not URLs', () {
+      for (final text in [
+        '1.e4 e5 2.Nf3',
+        'hello.World',
+        'example.community',
+        'example.com.tr/yazi',
+        'ftp://example.com',
+      ]) {
+        expect(linkify(text).single, isA<TextElement>(), reason: text);
+      }
+    });
+
+    test('does not take the domain of an email address for a URL', () {
+      for (final email in ['john.doe@example.com', 'john@mail.example.com', 'j.com@example.org']) {
+        expect(linkify('write to $email').whereType<UrlElement>(), isEmpty, reason: email);
+        expect(linkify('write to $email').whereType<EmailElement>().single.text, email);
+      }
+    });
+
+    test('keeps a domain-like prefix in the email address', () {
+      const email = 'chess.com.news@gmail.com';
+      final link = linkify(email).single as EmailElement;
+      expect(link.url, 'mailto:$email');
+    });
+
+    test('keeps a hyphenated domain-like prefix in the email address', () {
+      const email = 'chess.com-support@gmail.com';
+      final link = linkify(email).single as EmailElement;
+      expect(link.url, 'mailto:$email');
+    });
+
+    test('does not link a bare domain prefix before a hyphen', () {
+      const text = 'chess.com-trainer.org/news';
+      expect(linkify(text).single, isA<TextElement>());
+    });
+
+    test('leaves the sentence period outside a bare domain', () {
+      final result = linkify('example.com.');
+      expect(result.whereType<UrlElement>().single.url, 'http://example.com');
+      expect(result.whereType<TextElement>().single.text, '.');
     });
 
     test('humanizes URL display text', () {
@@ -462,6 +524,31 @@ void main() {
         embeddedImageUrl('https://i.ibb.co/abc/photo.webp'),
         'https://i.ibb.co/abc/photo.webp',
       );
+    });
+
+    test('shows images hosted on lichess.org', () {
+      const banner = 'lichess.org/files/assets/banners/lichess-org-profile-banner.png';
+      expect(embeddedImageUrl('https://$banner'), 'https://$banner');
+      expect(
+        embeddedImageUrl('https://lichess.org/assets/images/a_b/photo.webp'),
+        'https://lichess.org/assets/images/a_b/photo.webp',
+      );
+      // A link written without a protocol gets http.
+      expect(embeddedImageUrl((linkify(banner).single as UrlElement).url), 'https://$banner');
+    });
+
+    test('ignores lichess.org links that are not images', () {
+      for (final path in [
+        'team/coders',
+        'photo.png',
+        'files/photo.svg',
+        'files/photo.png?x=1',
+        'dgt#.png',
+        '/example.com/files/photo.png',
+      ]) {
+        expect(embeddedImageUrl('https://lichess.org/$path'), isNull, reason: path);
+      }
+      expect(embeddedImageUrl('https://lichess.org.evil.com/files/photo.png'), isNull);
     });
 
     test('ignores other links', () {

@@ -19,8 +19,8 @@ class const RichLinkText({
   final TextOverflow overflow = TextOverflow.clip,
   final TextScaler? textScaler,
 
-  /// Whether links to images hosted on imgur, giphy, postimg or ibb are shown as the image they
-  /// point to instead of as a link, as lichess.org does (see [embeddedImageUrl]).
+  /// Whether links to images hosted on lichess.org, imgur, giphy, postimg or ibb are shown as the
+  /// image they point to instead of as a link, as lichess.org does (see [embeddedImageUrl]).
   final bool embedImages = false,
 
   /// Appended after the text, inside the same paragraph. For a caller that overlays something on
@@ -141,6 +141,9 @@ class _RichLinkTextState() extends State<RichLinkText> {
 const double _kEmbeddedImageMaxHeight = 300;
 
 // Same rules as lila's RawHtml.imgUrl.
+final _lichessRegex = RegExp(
+  r'^https?://(lichess\.org/(?:assets|files)/[\w/-]+\.(?:webp|jpe?g|png|gif))$',
+);
 final _imgurRegex = RegExp(r'^https?://(?:i\.)?imgur\.com/(\w+)(?:\.jpe?g|\.png|\.gif)?$');
 final _giphyRegex = RegExp(
   r'^https://(?:media\.giphy\.com/media/|giphy\.com/gifs/(?:\w+-)*)(\w+)(?:/giphy\.gif)?$',
@@ -149,8 +152,11 @@ final _postimgRegex = RegExp(r'^https://(?:i\.)?postimg\.cc/([\w/-]+)(?:\.jpe?g|
 final _ibbRegex = RegExp(r'^https?://i\.ibb\.co/\w+/\w+\.(?:jpe?g|png|gif|webp)$');
 
 /// The URL of the image to show in place of a link to [url], or `null` if [url] is not a link to an
-/// image on a host that lichess.org embeds (imgur, giphy, postimg and ibb).
+/// image on a host that lichess.org embeds (lichess.org itself, imgur, giphy, postimg and ibb).
 String? embeddedImageUrl(String url) {
+  if (_lichessRegex.firstMatch(url) case final match?) {
+    return 'https://${match.group(1)}';
+  }
   if (_imgurRegex.firstMatch(url) case final match?) {
     return 'https://i.imgur.com/${match.group(1)}.jpg';
   }
@@ -195,7 +201,15 @@ abstract class const Linkifier() {
   List<LinkifyElement> parse(List<LinkifyElement> elements);
 }
 
-final _urlRegex = RegExp(r'^(.*?)(https?:\/\/\S+|www\.\S+)', caseSensitive: false, dotAll: true);
+// The last alternative links bare domains such as "lichess.org/team". A dot followed by another
+// label continues the address, whereas a sentence-ending period stays outside the link.
+final _urlRegex = RegExp(
+  r'^(.*?)(https?:\/\/\S+|www\.\S+|'
+  r'(?<![\w/@.-])[a-z]\w{1,15}\.(?:\w{1,15}\.){0,2}(?:com|org|edu)(?!\.\w|-)'
+  r'(?::\d+)?(?:[/?#]\S*)?(?![\w/~$&*+=#@%]|:\d))',
+  caseSensitive: false,
+  dotAll: true,
+);
 
 final _protocolRegex = RegExp(r'^https?:\/\/', caseSensitive: false);
 
