@@ -640,6 +640,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.byType(GameScreen), findsOneWidget);
+
+      // The player is signed out, so the game is remembered to come back to it.
+      final container = ProviderScope.containerOf(tester.element(find.byType(GameScreen)));
+      expect(
+        await container
+            .read(challengeServiceProvider)
+            .anonymousGameFullId(const GameId('H9fIRZUk')),
+        const GameFullId('H9fIRZUkabcd'),
+      );
     }, variant: kPlatformVariant);
   });
 }

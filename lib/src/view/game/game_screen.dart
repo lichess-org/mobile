@@ -99,9 +99,7 @@ class _GameScreenState() extends ConsumerState<GameScreen> {
     switch (widget.source) {
       case LobbySource():
         await ref.read(createGameServiceProvider).cancelSeek();
-      case UserChallengeSource():
-        break;
-      case ExistingGameSource():
+      case UserChallengeSource() || JoinedChallengeSource() || ExistingGameSource():
         break;
     }
   }
@@ -128,9 +126,12 @@ class _GameScreenState() extends ConsumerState<GameScreen> {
           extendBodyBehindAppBar: false,
           resizeToAvoidBottomInset: false,
           appBar: PlatformAppBar(
-            title: _GameTitle(
-              _ChallengeTitleVariant((widget.source as UserChallengeSource).challengeRequest),
-            ),
+            title: switch (widget.source) {
+              UserChallengeSource(:final challengeRequest) => _GameTitle(
+                _ChallengeTitleVariant(challengeRequest),
+              ),
+              _ => null,
+            },
           ),
           body: const LoadGameError('The challenge was cancelled.', showBottomBar: false),
         );
@@ -142,11 +143,7 @@ class _GameScreenState() extends ConsumerState<GameScreen> {
         return PlatformScaffold(
           extendBodyBehindAppBar: false,
           resizeToAvoidBottomInset: false,
-          appBar: PlatformAppBar(
-            title: _GameTitle(
-              _ChallengeTitleVariant((widget.source as UserChallengeSource).challengeRequest),
-            ),
-          ),
+          appBar: PlatformAppBar(title: _GameTitle(_ChallengeTitleVariant(challenge))),
           body: ChallengeDeclinedBoard(
             challenge: challenge,
             declineReason: declineReason != null
@@ -288,21 +285,22 @@ class _GameScreenState() extends ConsumerState<GameScreen> {
               : body,
         );
       case AsyncData(value: OpenChallengeCreatedState(:final challenge)):
+        final waitingChallenge = switch (widget.source) {
+          UserChallengeSource(:final challengeRequest) => challengeRequest,
+          _ => challenge,
+        };
         return PlatformScaffold(
           extendBodyBehindAppBar: false,
           resizeToAvoidBottomInset: false,
           appBar: PlatformAppBar(
             leading: const AppBarIndicator(child: SocketPingRatingIcon()),
-            title: _GameTitle(
-              _ChallengeTitleVariant((widget.source as UserChallengeSource).challengeRequest),
-              monitorSocket: true,
-            ),
+            title: _GameTitle(_ChallengeTitleVariant(waitingChallenge), monitorSocket: true),
           ),
           body: PopScope(
             canPop: false,
             child: OpenChallengeLoadingContent(
               id: challenge.id,
-              challengeRequest: (widget.source as UserChallengeSource).challengeRequest,
+              challengeRequest: waitingChallenge,
               cancelChallenge: ref.read(createGameServiceProvider).cancelChallenge,
             ),
           ),
@@ -311,9 +309,15 @@ class _GameScreenState() extends ConsumerState<GameScreen> {
         debugPrint('SEVERE: [GameScreen] could not create game; $e\n$s');
 
         // lichess sends a 400 response if user has not allowed challenges
-        final message = e is ServerException && (e.statusCode == 400 || e.statusCode == 403)
-            ? LoadGameError('Could not create the game: ${e.jsonError?['error']}')
-            : const LoadGameError('Sorry, we could not create the game. Please try again later.');
+        final message = switch (e) {
+          ChallengePlayerUnavailable() => const LoadGameError(
+            'The game started, but your player seat could not be recovered.',
+          ),
+          ServerException(statusCode: 400 || 403) => LoadGameError(
+            'Could not create the game: ${e.jsonError?['error']}',
+          ),
+          _ => const LoadGameError('Sorry, we could not create the game. Please try again later.'),
+        };
 
         return PlatformScaffold(
           extendBodyBehindAppBar: false,
@@ -341,7 +345,7 @@ class _GameScreenState() extends ConsumerState<GameScreen> {
             challengeRequest,
             () => ref.read(createGameServiceProvider).cancelChallenge(),
           ),
-          ExistingGameSource() => StandaloneGameLoadingContent(
+          ExistingGameSource() || JoinedChallengeSource() => StandaloneGameLoadingContent(
             loadingParam: widget.loadingPosition,
             userActionsBar: const BottomBar.empty(cupertinoGlass: true),
           ),
@@ -369,8 +373,7 @@ sealed class const _GameTitleVariant();
 
 final class const _LobbyTitleVariant(final GameSeek seek) extends _GameTitleVariant;
 
-final class const _ChallengeTitleVariant(final ChallengeRequest challenge)
-    extends _GameTitleVariant;
+final class const _ChallengeTitleVariant(final BaseChallenge challenge) extends _GameTitleVariant;
 
 final class const _StandaloneTitleVariant({
   required final GameFullId id,
@@ -415,7 +418,7 @@ class const _GameTitle(
     );
   }
 
-  static Widget _buildChallengeContent(BuildContext context, ChallengeRequest challenge) {
+  static Widget _buildChallengeContent(BuildContext context, BaseChallenge challenge) {
     final mode = challenge.rated ? ' • ${context.l10n.rated}' : ' • ${context.l10n.casual}';
     return Row(
       mainAxisSize: .min,

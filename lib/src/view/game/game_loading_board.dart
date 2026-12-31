@@ -197,7 +197,7 @@ class _UserChallengeLoadingContentState() extends State<UserChallengeLoadingCont
 
 class const OpenChallengeLoadingContent({
   required final ChallengeId id,
-  required final ChallengeRequest challengeRequest,
+  required final BaseChallenge challengeRequest,
   required final Future<void> Function() cancelChallenge,
 }) extends ConsumerStatefulWidget {
   @override
@@ -264,7 +264,8 @@ class _OpenChallengeLoadingContentState() extends ConsumerState<OpenChallengeLoa
 
                     Text(context.l10n.theFirstPersonToComeOnThisUrlWillPlayWithYou),
 
-                    if (authUser != null)
+                    if (widget.challengeRequest case final ChallengeRequest challengeRequest
+                        when authUser != null)
                       FilledButton.tonalIcon(
                         onPressed: () => Navigator.of(context).push(
                           PickPlayerScreen.buildRoute(
@@ -272,12 +273,11 @@ class _OpenChallengeLoadingContentState() extends ConsumerState<OpenChallengeLoa
                             onUserTap: (user) async {
                               // Capture everything that needs BuildContext before the async gap.
                               final navigator = Navigator.of(context);
-                              final directedChallengeReq = widget.challengeRequest.copyWith(
+                              final directedChallengeReq = challengeRequest.copyWith(
                                 destUser: user,
                               );
                               final directedChallengeRoute =
-                                  widget.challengeRequest.timeControl ==
-                                      ChallengeTimeControlType.clock
+                                  challengeRequest.timeControl == ChallengeTimeControlType.clock
                                   ? GameScreen.buildRoute(
                                       source: UserChallengeSource(directedChallengeReq),
                                     )
@@ -405,7 +405,7 @@ class _GameParamsDisplay extends StatelessWidget {
 
   new seek(GameSeek seek) : perf = seek.perf, timeIncrement = seek.timeIncrement, days = seek.days;
 
-  new challengeRequest(ChallengeRequest challenge)
+  new challengeRequest(BaseChallenge challenge)
     : perf = challenge.perf,
       timeIncrement = challenge.timeIncrement,
       days = challenge.days;

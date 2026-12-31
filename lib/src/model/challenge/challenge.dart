@@ -104,6 +104,9 @@ sealed class const Challenge._() with _$Challenge, BaseChallenge implements Base
   }
 
   bool get isOpenOrRealTime => timeControl == ChallengeTimeControlType.clock || destUser == null;
+
+  bool get isWaitingForOpponent =>
+      direction == .outward && destUser == null && (status == .created || status == .offline);
 }
 
 /// A challenge request to play a game with another user.

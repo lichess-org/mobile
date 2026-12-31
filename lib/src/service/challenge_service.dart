@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
+import 'package:dartchess/dartchess.dart';
 import 'package:deep_pick/deep_pick.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lichess_mobile/src/binding/binding.dart';
 import 'package:lichess_mobile/src/model/account/ongoing_games_notifier.dart';
+import 'package:lichess_mobile/src/model/auth/auth_controller.dart';
 import 'package:lichess_mobile/src/model/challenge/challenge.dart';
 import 'package:lichess_mobile/src/model/challenge/challenge_repository.dart';
 import 'package:lichess_mobile/src/model/common/id.dart';
@@ -24,6 +27,9 @@ import 'package:lichess_mobile/src/widgets/feedback.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stream_transform/stream_transform.dart';
+
+/// Storage key for the last game that a signed-out player joined by accepting a challenge.
+const _kAnonymousGameStorageKey = 'challenge.anonymous_game';
 
 /// A provider for [ChallengeService].
 final challengeServiceProvider = Provider<ChallengeService>((Ref ref) {
@@ -63,7 +69,7 @@ class ChallengeService(final Ref ref) {
         case CorresChallengeCreatedNotification(:final challengeId):
           _onChallengeBackgroundNotificationResponse(challengeId);
         case CorresChallengeAcceptedNotification(:final fullId):
-          _onChallengeAccepted(fullId);
+          _onChallengeAccepted(ExistingGameSource(fullId));
         case _:
           break;
       }
@@ -155,7 +161,7 @@ class ChallengeService(final Ref ref) {
     showConfirmDialog(context, challenge);
   }
 
-  void _onChallengeAccepted(GameFullId fullId) {
+  void _onChallengeAccepted(GameScreenSource source) {
     final context = ref.read(currentNavigatorKeyProvider).currentContext;
     if (context == null || !context.mounted) return;
 
@@ -164,14 +170,11 @@ class ChallengeService(final Ref ref) {
       rootNavState.popUntil((route) => route.isFirst);
     }
 
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(GameScreen.buildRoute(source: ExistingGameSource(fullId)));
+    Navigator.of(context, rootNavigator: true).push(GameScreen.buildRoute(source: source));
   }
 
   /// Accept a challenge and open the GameScreen for the created game.
-  Future<void> acceptChallenge(ChallengeId id) async {
+  Future<void> acceptChallenge(ChallengeId id, {Side? side}) async {
     // Cancel any pending lobby seek before accepting, to prevent being matched into a new game
     // while accepting a challenge.
     try {
@@ -181,19 +184,53 @@ class ChallengeService(final Ref ref) {
     }
 
     final challengeRepo = ref.read(challengeRepositoryProvider);
-    await challengeRepo.accept(id);
-    final fullId = await challengeRepo.show(id).then((challenge) => challenge.gameFullId);
+    await challengeRepo.accept(id, side: side);
+    final challenge = await challengeRepo.show(id);
+    final fullId = challenge.gameFullId;
+    if (fullId != null) await rememberAnonymousGame(fullId);
 
     final context = ref.read(currentNavigatorKeyProvider).currentContext;
     if (context == null || !context.mounted) return;
 
     if (fullId == null) {
+      if (challenge.isWaitingForOpponent) {
+        return _onChallengeAccepted(JoinedChallengeSource(challenge));
+      }
       return showSnackBar(context, 'Failed to accept challenge', type: SnackBarType.error);
     }
 
     ref.invalidate(ongoingGamesProvider);
 
-    _onChallengeAccepted(fullId);
+    _onChallengeAccepted(ExistingGameSource(fullId));
+  }
+
+  /// Keep the player seat available after the challenge record expires.
+  Future<void> rememberAnonymousGame(GameFullId fullId) async {
+    if (ref.read(authControllerProvider) != null) return;
+    try {
+      await LichessBinding.instance.sharedPreferences.setString(
+        _kAnonymousGameStorageKey,
+        fullId.value,
+      );
+    } catch (error, stackTrace) {
+      _logger.warning('Could not remember anonymous game', error, stackTrace);
+    }
+  }
+
+  /// The full id of the game [id] if the signed-out user plays in it, or null.
+  ///
+  /// Like on the website, they must either have accepted the challenge on this device, or be
+  /// recognized as the challenger by the server.
+  Future<GameFullId?> anonymousGameFullId(GameId id) async {
+    final stored = LichessBinding.instance.sharedPreferences.getString(_kAnonymousGameStorageKey);
+    if (stored != null && GameFullId(stored).gameId == id) return GameFullId(stored);
+    try {
+      final challenge = await ref.read(challengeRepositoryProvider).show(ChallengeId(id.value));
+      return challenge.direction == .outward ? challenge.gameFullId : null;
+    } catch (e, st) {
+      _logger.info('No challenge found for game $id:', e, st);
+      return null;
+    }
   }
 
   void showDeclineDialog(BuildContext context, ChallengeId id) {
@@ -220,6 +257,7 @@ class ChallengeService(final Ref ref) {
     Challenge challenge, {
     String? title,
     bool fromLink = false,
+    Side? side,
   }) {
     showAdaptiveActionSheet<void>(
       context: context,
@@ -235,7 +273,17 @@ class ChallengeService(final Ref ref) {
             makeLabel: (context) => Text(context.l10n.accept),
             leading: Icon(Icons.check, color: context.lichessColors.green),
             isDefaultAction: true,
-            onPressed: () async => await acceptChallenge(challenge.id),
+            onPressed: () async {
+              final feedback = SnackBarPresenter.of(context);
+              try {
+                await acceptChallenge(challenge.id, side: side);
+              } on Exception catch (error, stackTrace) {
+                _logger.warning('Failed to accept challenge', error, stackTrace);
+                if (feedback.mounted) {
+                  feedback.show('Failed to accept challenge', type: SnackBarType.error);
+                }
+              }
+            },
           ),
         if (fromLink && Theme.of(context).platform != TargetPlatform.iOS)
           BottomSheetAction(
