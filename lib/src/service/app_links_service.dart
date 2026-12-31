@@ -344,7 +344,9 @@ class AppLinksService(final Ref ref, {AppLinks? appLinks}) {
         return false;
       }
 
-      final side = Side.values.asNameMap()[appLinkUri.queryParameters['color']];
+      final color = appLinkUri.queryParameters['color'];
+      // A forwarded link may request the seat the challenger has already taken.
+      final side = color == challenge.sideChoice.name ? null : Side.values.asNameMap()[color];
       ref
           .read(challengeServiceProvider)
           .showConfirmDialog(context, challenge, fromLink: true, side: side);

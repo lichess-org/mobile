@@ -189,11 +189,18 @@ List<String> recordLaunchedUrls(WidgetTester tester) {
 
 /// Serves [response] for the challenge `abcdefgh`, and 404 for anything else, recording in
 /// [requests] each request for that challenge or its game.
-Override challengeHttpOverride(http.Response response, List<Uri> requests) {
+Override challengeHttpOverride(
+  http.Response response,
+  List<Uri> requests, {
+  http.Response? acceptResponse,
+}) {
   return httpClientFactoryProvider.overrideWith(
     (_) => FakeHttpClientFactory(
       () => MockClient((request) async {
         if (request.url.path.contains('abcdefgh')) requests.add(request.url);
+        if (request.url.path == '/api/challenge/abcdefgh/accept' && acceptResponse != null) {
+          return acceptResponse;
+        }
         return request.url.path.startsWith('/api/challenge/abcdefgh/')
             ? response
             : http.Response('', 404);
@@ -1158,6 +1165,46 @@ void main() {
 
       final accept = requests.singleWhere((uri) => uri.path == '/api/challenge/abcdefgh/accept');
       expect(accept.queryParameters, {'color': 'black'});
+    });
+
+    testWidgets('accepts a forwarded game link without requesting the occupied seat', (
+      tester,
+    ) async {
+      final requests = <Uri>[];
+      await triggerAppLink(
+        tester,
+        Uri.parse('https://lichess.org/game/abcdefgh?color=white'),
+        overrides: {
+          httpClientFactoryProvider: challengeHttpOverride(
+            challengeResponse(status: 'created', direction: 'in'),
+            requests,
+          ),
+        },
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Thibault challenges you: ♚ Black • Casual • 5+0'), findsOneWidget);
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      final accept = requests.singleWhere((uri) => uri.path == '/api/challenge/abcdefgh/accept');
+      expect(accept.queryParameters, isEmpty);
+    });
+
+    testWidgets('shows feedback if the server rejects an invitation acceptance', (tester) async {
+      await triggerAppLink(
+        tester,
+        Uri.parse('https://lichess.org/challenge/abcdefgh?color=black'),
+        overrides: {
+          httpClientFactoryProvider: challengeHttpOverride(
+            challengeResponse(status: 'created', direction: 'in'),
+            [],
+            acceptResponse: http.Response('{"error":"This color has already been chosen"}', 400),
+          ),
+        },
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Accept'));
+      await tester.pumpAndSettle();
+      expect(find.text('Failed to accept challenge'), findsOneWidget);
     });
 
     testWidgets('opens the browser when a tapped challenge link cannot be opened in the app', (

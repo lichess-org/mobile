@@ -264,7 +264,17 @@ class ChallengeService(final Ref ref) {
             makeLabel: (context) => Text(context.l10n.accept),
             leading: Icon(Icons.check, color: context.lichessColors.green),
             isDefaultAction: true,
-            onPressed: () async => await acceptChallenge(challenge.id, side: side),
+            onPressed: () async {
+              final feedback = SnackBarPresenter.of(context);
+              try {
+                await acceptChallenge(challenge.id, side: side);
+              } on Exception catch (error, stackTrace) {
+                _logger.warning('Failed to accept challenge', error, stackTrace);
+                if (feedback.mounted) {
+                  feedback.show('Failed to accept challenge', type: SnackBarType.error);
+                }
+              }
+            },
           ),
         if (fromLink && Theme.of(context).platform != TargetPlatform.iOS)
           BottomSheetAction(
