@@ -456,14 +456,6 @@ class _PgnTreeUpdatePlan({
     return changed;
   }
 
-  static int? _chunkIndexForDepth(List<(int, int)> ranges, int depth) {
-    for (var i = 0; i < ranges.length; i++) {
-      final (start, end) = ranges[i];
-      if (depth >= start && depth <= end) return i;
-    }
-    return null;
-  }
-
   static int _commonPrefix(UciPath a, UciPath b) {
     var i = 0;
     final max = a.size < b.size ? a.size : b.size;
@@ -482,11 +474,11 @@ class _PgnTreeUpdatePlan({
     UciPath mainlinePath, {
     required bool inlineNotation,
   }) {
-    final ranges = <(int, int)>[];
-    var depth = 0;
+    final chunkEnds = <int>[];
+    var total = 0;
     for (final chunk in parts) {
-      ranges.add((depth, depth + chunk.length - 1));
-      depth += chunk.length;
+      total += chunk.length;
+      chunkEnds.add(total);
     }
     final mainlineChanged = <int>{};
     final sidelinesChanged = <int>{};
@@ -497,8 +489,8 @@ class _PgnTreeUpdatePlan({
           : onMainline
           ? path.size - 1
           : _commonPrefix(path, mainlinePath);
-      final index = _chunkIndexForDepth(ranges, targetDepth);
-      if (index == null) return null;
+      final index = chunkEnds.indexWhere((end) => targetDepth < end);
+      if (index == -1) return null;
       if (onMainline) {
         mainlineChanged.add(index);
       } else {

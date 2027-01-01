@@ -30,31 +30,30 @@ abstract class Node({required final Position position, ClientEval? eval, Opening
   /// Cached immutable view of this node; cleared by [_invalidateViewCache].
   ViewNode? _cachedView;
 
-  /// The local evaluation of the position.
-  ///
-  /// Updating this invalidates the cached view of this node and its ancestors.
+  /// The local evaluation of the position. Updating this invalidates cached views.
   ClientEval? get eval => _eval;
-  set eval(ClientEval? value) {
-    if (_eval == value) return;
-    _eval = value;
-    _invalidateViewCache();
-  }
+  set eval(ClientEval? value) => _set(_eval, value, (v) => _eval = v);
 
-  /// The opening associated with this node.
-  ///
-  /// Updating this invalidates the cached view of this node and its ancestors.
+  /// The opening associated with this node. Updating this invalidates cached views.
   Opening? get opening => _opening;
-  set opening(Opening? value) {
-    if (_opening == value) return;
-    _opening = value;
+  set opening(Opening? value) => _set(_opening, value, (v) => _opening = v);
+
+  /// Immutable view of this node, cached until this node or a descendant changes.
+  ViewNode get view;
+
+  void _set<T>(T current, T next, void Function(T) assign) {
+    if (current == next) return;
+    assign(next);
     _invalidateViewCache();
   }
 
-  /// Immutable view of this node.
-  ///
-  /// The view is cached and rebuilt only when this node or one of its
-  /// descendants is invalidated.
-  ViewNode get view;
+  T _cached<T extends ViewNode>(T Function() create) {
+    final cached = _cachedView;
+    if (cached is T) return cached;
+    final created = create();
+    _cachedView = created;
+    return created;
+  }
 
   /// Invalidates the cached immutable view of this node and its ancestors.
   void _invalidateViewCache() {
@@ -500,59 +499,35 @@ class Branch({
   /// The id of the branch, using a concise notation of associated move.
   UciCharPair get id => _id ?? UciCharPair.fromMove(sanMove.move);
 
-  set id(UciCharPair value) {
-    if (id == value) return;
-    _id = value;
-    _invalidateViewCache();
-  }
+  set id(UciCharPair value) => _set(id, value, (v) => _id = v);
 
   /// Whether the branch should be hidden in the tree view.
   bool get isCollapsed => _isCollapsed;
-  set isCollapsed(bool value) {
-    if (_isCollapsed == value) return;
-    _isCollapsed = value;
-    _invalidateViewCache();
-  }
+  set isCollapsed(bool value) => _set(_isCollapsed, value, (v) => _isCollapsed = v);
 
   /// Lichess analysis comments.
   ///
   /// These are standard PGN comments, but get a special treatment.
   List<PgnComment>? get lichessAnalysisComments => _lichessAnalysisComments;
-  set lichessAnalysisComments(List<PgnComment>? value) {
-    if (identical(_lichessAnalysisComments, value)) return;
-    _lichessAnalysisComments = value;
-    _invalidateViewCache();
-  }
+  set lichessAnalysisComments(List<PgnComment>? value) =>
+      _set(_lichessAnalysisComments, value, (v) => _lichessAnalysisComments = v);
 
   /// PGN comments before the move.
   List<PgnComment>? get startingComments => _startingComments;
-  set startingComments(List<PgnComment>? value) {
-    if (identical(_startingComments, value)) return;
-    _startingComments = value;
-    _invalidateViewCache();
-  }
+  set startingComments(List<PgnComment>? value) =>
+      _set(_startingComments, value, (v) => _startingComments = v);
 
   /// PGN comments after the move.
   List<PgnComment>? get comments => _comments;
-  set comments(List<PgnComment>? value) {
-    if (identical(_comments, value)) return;
-    _comments = value;
-    _invalidateViewCache();
-  }
+  set comments(List<PgnComment>? value) => _set(_comments, value, (v) => _comments = v);
 
   /// Numeric Annotation Glyphs for the move.
   List<int>? get nags => _nags;
-  set nags(List<int>? value) {
-    if (identical(_nags, value)) return;
-    _nags = value;
-    _invalidateViewCache();
-  }
+  set nags(List<int>? value) => _set(_nags, value, (v) => _nags = v);
 
   @override
-  ViewBranch get view {
-    final cached = _cachedView;
-    if (cached is ViewBranch) return cached;
-    final computed = ViewBranch(
+  ViewBranch get view => _cached(
+    () => ViewBranch(
       id: id,
       position: position,
       sanMove: sanMove,
@@ -566,10 +541,8 @@ class Branch({
       startingComments: startingComments?.lock,
       comments: comments?.lock,
       nags: nags?.lock,
-    );
-    _cachedView = computed;
-    return computed;
-  }
+    ),
+  );
 
   /// Gets the branch at the given path
   @override
@@ -630,17 +603,13 @@ class Branch({
 /// Represents the initial position, where no move has been played yet.
 class Root({required super.position, super.eval}) extends Node {
   @override
-  ViewRoot get view {
-    final cached = _cachedView;
-    if (cached is ViewRoot) return cached;
-    final computed = ViewRoot(
+  ViewRoot get view => _cached(
+    () => ViewRoot(
       position: position,
       eval: eval,
       children: IList(children.map((child) => child.view)),
-    );
-    _cachedView = computed;
-    return computed;
-  }
+    ),
+  );
 
   /// Creates a flat game tree from a PGN string.
   ///
