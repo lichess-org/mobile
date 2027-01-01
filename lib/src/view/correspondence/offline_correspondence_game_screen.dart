@@ -72,7 +72,7 @@ class const _Title(final OfflineCorrespondenceGame game) extends StatelessWidget
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(game.perf.icon, color: DefaultTextStyle.of(context).style.color),
+        Icon(game.perf.iconFor(game.variant), color: DefaultTextStyle.of(context).style.color),
         const SizedBox(width: 4.0),
         if (game.daysPerTurn != null)
           Text('${context.l10n.nbDays(game.daysPerTurn!)}$mode')

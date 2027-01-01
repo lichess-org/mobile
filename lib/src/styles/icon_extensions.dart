@@ -42,6 +42,12 @@ extension PerfIcon on Perf {
     .storm => LichessIcons.storm,
     .streak => LichessIcons.streak,
   };
+
+  /// The icon of a game of this perf played with [variant].
+  ///
+  /// A from position game has the perf of its speed, but like the website it is shown with the from
+  /// position icon.
+  IconData iconFor(Variant variant) => variant == .fromPosition ? variant.icon : icon;
 }
 
 /// Presentation icons for the [Speed] enum, kept out of the model layer.
