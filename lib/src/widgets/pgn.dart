@@ -299,7 +299,9 @@ typedef _PgnTreeViewParams = ({
 
 /// Filter node children when computer analysis is disabled
 IList<ViewBranch> _filteredChildren(ViewNode node, bool shouldShowComputerAnalysis) {
-  return node.children.where((c) => shouldShowComputerAnalysis || !c.isComputerVariation).toIList();
+  return shouldShowComputerAnalysis
+      ? node.children
+      : node.children.where((c) => !c.isComputerVariation).toIList();
 }
 
 /// Whether to display the sideline inline.
@@ -327,10 +329,11 @@ bool _hasNonInlineSideLine(ViewNode node, _PgnTreeViewParams params, {required b
 /// Splits the mainline into parts, where each part is a sequence of moves that are displayed on the same line.
 ///
 /// A part ends when a mainline node has a sideline that should not be displayed inline.
-Iterable<List<ViewNode>> _mainlineParts(ViewNode root, _PgnTreeViewParams params) =>
+List<List<ViewNode>> _mainlineParts(ViewNode root, _PgnTreeViewParams params) =>
     [root, ...root.mainline]
         .splitAfter((n) => _hasNonInlineSideLine(n, params, isMainline: true))
-        .takeWhile((nodes) => nodes.firstOrNull?.children.isNotEmpty == true);
+        .takeWhile((nodes) => nodes.firstOrNull?.children.isNotEmpty == true)
+        .toList(growable: false);
 
 class const _PgnTreeView({
   /// Root of the PGN tree
@@ -361,7 +364,7 @@ typedef _CachedRenderedSubtree = ({
 class _PgnTreeViewState() extends State<_PgnTreeView> {
   /// Caches the result of [_mainlineParts], it only needs to be recalculated when the root changes,
   /// but not when `params.pathToCurrentMove` changes.
-  Iterable<List<ViewNode>> mainlineParts = [];
+  List<List<ViewNode>> mainlineParts = [];
 
   /// Cache of the top-level subtrees obtained from the last `build()` method.
   ///
@@ -380,7 +383,149 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
     return path;
   }
 
-  List<_CachedRenderedSubtree> _buildChangedSubtrees({required bool fullRebuild}) {
+  bool _sameMainlineShape(List<List<ViewNode>> oldParts, List<List<ViewNode>> newParts) {
+    if (oldParts.length != newParts.length) return false;
+    for (var i = 0; i < oldParts.length; i++) {
+      final oldChunk = oldParts[i];
+      final newChunk = newParts[i];
+      if (oldChunk.length != newChunk.length) return false;
+      for (var j = 0; j < oldChunk.length; j++) {
+        if (oldChunk[j].id != newChunk[j].id) return false;
+      }
+    }
+    return true;
+  }
+
+  /// Compares only the fields rendered for a node; child changes are traversed separately.
+  bool _nodeOwnFieldsChanged(ViewNode oldNode, ViewNode newNode) {
+    if (oldNode.runtimeType != newNode.runtimeType) return true;
+    if (!identical(oldNode.position, newNode.position) && oldNode.position != newNode.position) {
+      return true;
+    }
+    if (oldNode.eval != newNode.eval) return true;
+    if (oldNode.opening != newNode.opening) return true;
+    if (oldNode.id != newNode.id) return true;
+    if (oldNode.sanMove != newNode.sanMove) return true;
+    if (oldNode.lichessAnalysisComments != newNode.lichessAnalysisComments) return true;
+    if (oldNode.startingComments != newNode.startingComments) return true;
+    if (oldNode.comments != newNode.comments) return true;
+    if (oldNode.nags != newNode.nags) return true;
+    if (oldNode is ViewBranch && newNode is ViewBranch) {
+      if (oldNode.isCollapsed != newNode.isCollapsed ||
+          oldNode.isComputerVariation != newNode.isComputerVariation ||
+          oldNode.isUserAdded != newNode.isUserAdded) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Returns the paths of nodes whose own data changed, or null when the tree
+  /// structure changed and a full rebuild is required.
+  Set<UciPath>? _changedPaths(ViewNode oldRoot, ViewNode newRoot) {
+    final changed = <UciPath>{};
+    final stack = <(ViewNode, ViewNode, UciPath)>[(oldRoot, newRoot, UciPath.empty)];
+    while (stack.isNotEmpty) {
+      final (oldNode, newNode, path) = stack.removeLast();
+      if (identical(oldNode, newNode)) continue;
+      if (oldNode.runtimeType != newNode.runtimeType) return null;
+      if (_nodeOwnFieldsChanged(oldNode, newNode)) {
+        changed.add(path);
+      }
+      final oldChildren = oldNode.children;
+      final newChildren = newNode.children;
+      if (oldChildren.length != newChildren.length) return null;
+      for (var i = oldChildren.length - 1; i >= 0; i--) {
+        final oldChild = oldChildren[i];
+        final newChild = newChildren[i];
+        if (oldChild.id != newChild.id) return null;
+        if (!identical(oldChild, newChild)) {
+          stack.add((oldChild, newChild, path + newChild.id));
+        }
+      }
+    }
+    return changed;
+  }
+
+  int? _chunkIndexForDepth(List<(int, int)> ranges, int depth) {
+    for (var i = 0; i < ranges.length; i++) {
+      final (start, end) = ranges[i];
+      if (depth >= start && depth <= end) return i;
+    }
+    return null;
+  }
+
+  /// Maps changed node paths to the mainline chunks whose widgets must rebuild.
+  ///
+  /// Returns null if a changed path cannot be mapped, falling back to a full rebuild.
+  ({Set<int> mainline, Set<int> sidelines})? _mapChangedPaths(
+    Set<UciPath> changedPaths,
+    List<List<ViewNode>> parts,
+    UciPath mainlinePath,
+  ) {
+    if (changedPaths.isEmpty) {
+      return (mainline: const <int>{}, sidelines: const <int>{});
+    }
+    final ranges = <(int, int)>[];
+    var depth = 0;
+    for (final chunk in parts) {
+      ranges.add((depth, depth + chunk.length - 1));
+      depth += chunk.length;
+    }
+    final mainlineChanged = <int>{};
+    final sidelinesChanged = <int>{};
+    final inlineNotation = widget.params.displayMode == PgnTreeDisplayMode.inlineNotation;
+    for (final path in changedPaths) {
+      final int targetDepth;
+      final bool onMainline;
+      if (path.isEmpty) {
+        targetDepth = 0;
+        onMainline = true;
+      } else if (mainlinePath.contains(path)) {
+        targetDepth = path.size - 1;
+        onMainline = true;
+      } else {
+        var common = 0;
+        final max = path.size < mainlinePath.size ? path.size : mainlinePath.size;
+        while (common < max && path[common] == mainlinePath[common]) {
+          common += 1;
+        }
+        targetDepth = common;
+        onMainline = false;
+      }
+      final index = _chunkIndexForDepth(ranges, targetDepth);
+      if (index == null) return null;
+      if (onMainline) {
+        mainlineChanged.add(index);
+      } else {
+        sidelinesChanged.add(index);
+        if (inlineNotation) mainlineChanged.add(index);
+      }
+    }
+    return (mainline: mainlineChanged, sidelines: sidelinesChanged);
+  }
+
+  /// Computes which cached parts can be reused for a new root.
+  ///
+  /// Returns null when the structure changed and the whole tree must be rebuilt.
+  ({Set<int> mainline, Set<int> sidelines})? _changedPartsForReuse(
+    ViewNode oldRoot,
+    ViewNode newRoot,
+    List<List<ViewNode>> oldParts,
+    List<List<ViewNode>> newParts,
+  ) {
+    if (!_sameMainlineShape(oldParts, newParts)) return null;
+    final changedPaths = _changedPaths(oldRoot, newRoot);
+    if (changedPaths == null) return null;
+    final mainlinePath = UciPath.fromIds(newRoot.mainline.map((branch) => branch.id));
+    return _mapChangedPaths(changedPaths, newParts, mainlinePath);
+  }
+
+  List<_CachedRenderedSubtree> _buildChangedSubtrees({
+    required bool fullRebuild,
+    Set<int>? changedMainlineParts,
+    Set<int>? changedSidelineParts,
+  }) {
     // Depends only on the root and the current path, so it must not be recomputed per part:
     // each call walks the whole mainline and allocates a few strings per node.
     final mainlinePartOfCurrentPath = _mainlinePartOfCurrentPath();
@@ -409,44 +554,77 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
               : mainlinePartOfCurrentPath.size >= mainlineInitialPath.size &&
                     mainlinePartOfCurrentPath.size < path.size;
 
-          if (fullRebuild || subtrees[i].containsCurrentMove || containsCurrentMove) {
+          final previous = fullRebuild ? null : subtrees[i];
+          final currentMoveChanged =
+              previous != null && (previous.containsCurrentMove || containsCurrentMove);
+          final rebuildMainLine =
+              previous == null ||
+              currentMoveChanged ||
+              (changedMainlineParts?.contains(i) ?? false);
+          final rebuildSidelines =
+              previous == null ||
+              currentMoveChanged ||
+              (changedSidelineParts?.contains(i) ?? false);
+
+          if (!rebuildMainLine && !rebuildSidelines) return previous;
+
+          _IndentedSideLines? newSidelines;
+          if (rebuildSidelines) {
             // Skip the first node which is the continuation of the mainline
             final filteredSidelineNodes = _filteredChildren(
               mainlineNodes.last,
               widget.params.shouldShowComputerAnalysis,
             ).skip(1);
-            return (
-              mainLinePart: _MainLinePart(
+            if (filteredSidelineNodes.isNotEmpty) {
+              newSidelines = _IndentedSideLines(
+                filteredSidelineNodes,
+                parent: mainlineNodes.last,
                 params: widget.params,
-                initialPath: mainlineInitialPath,
-                nodes: mainlineNodes,
-              ),
-              sidelines: filteredSidelineNodes.isNotEmpty
-                  ? _IndentedSideLines(
-                      filteredSidelineNodes,
-                      parent: mainlineNodes.last,
-                      params: widget.params,
-                      initialPath: sidelineInitialPath,
-                      nesting: 1,
-                    )
-                  : null,
-              containsCurrentMove: containsCurrentMove,
-            );
-          } else {
-            // Avoid expensive rebuilds ([State.build]) of the entire PGN tree by caching parts of the tree that did not change across a path change
-            return subtrees[i];
+                initialPath: sidelineInitialPath,
+                nesting: 1,
+              );
+            }
           }
+
+          return (
+            mainLinePart: rebuildMainLine
+                ? _MainLinePart(
+                    params: widget.params,
+                    initialPath: mainlineInitialPath,
+                    nodes: mainlineNodes,
+                  )
+                : previous.mainLinePart,
+            sidelines: rebuildSidelines ? newSidelines : previous.sidelines,
+            containsCurrentMove: containsCurrentMove,
+          );
         })
         .toList(growable: false);
   }
 
-  void _updateLines({required bool fullRebuild}) {
+  void _updateLines({required bool fullRebuild, ViewNode? oldRoot}) {
     setState(() {
+      if (oldRoot != null && !fullRebuild) {
+        final oldParts = mainlineParts;
+        final newParts = _mainlineParts(widget.root, widget.params);
+        final changedParts = _changedPartsForReuse(oldRoot, widget.root, oldParts, newParts);
+        mainlineParts = newParts;
+        if (changedParts != null) {
+          subtrees = _buildChangedSubtrees(
+            fullRebuild: false,
+            changedMainlineParts: changedParts.mainline,
+            changedSidelineParts: changedParts.sidelines,
+          );
+        } else {
+          subtrees = _buildChangedSubtrees(fullRebuild: true);
+        }
+        return;
+      }
       if (fullRebuild) {
         mainlineParts = _mainlineParts(widget.root, widget.params);
+        subtrees = _buildChangedSubtrees(fullRebuild: true);
+      } else {
+        subtrees = _buildChangedSubtrees(fullRebuild: false);
       }
-
-      subtrees = _buildChangedSubtrees(fullRebuild: fullRebuild);
     });
   }
 
@@ -459,14 +637,16 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
   @override
   void didUpdateWidget(covariant _PgnTreeView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final paramsChanged =
+        oldWidget.params.premovePaths != widget.params.premovePaths ||
+        oldWidget.params.shouldShowComputerAnalysis != widget.params.shouldShowComputerAnalysis ||
+        oldWidget.params.shouldShowComments != widget.params.shouldShowComments ||
+        oldWidget.params.shouldShowAnnotations != widget.params.shouldShowAnnotations ||
+        oldWidget.params.displayMode != widget.params.displayMode;
+    final rootChanged = oldWidget.root != widget.root;
     _updateLines(
-      fullRebuild:
-          oldWidget.root != widget.root ||
-          oldWidget.params.premovePaths != widget.params.premovePaths ||
-          oldWidget.params.shouldShowComputerAnalysis != widget.params.shouldShowComputerAnalysis ||
-          oldWidget.params.shouldShowComments != widget.params.shouldShowComments ||
-          oldWidget.params.shouldShowAnnotations != widget.params.shouldShowAnnotations ||
-          oldWidget.params.displayMode != widget.params.displayMode,
+      fullRebuild: paramsChanged,
+      oldRoot: rootChanged && !paramsChanged ? oldWidget.root : null,
     );
   }
 
