@@ -43,7 +43,11 @@ class const AcplChart({required final AcplChartParams params, super.key}) extend
     final aboveLineColor = brightness == .light ? black : white;
 
     final spots = params.acplChartData
-        .mapIndexed((i, e) => FlSpot(i.toDouble(), e.winningChances(Side.white)))
+        .mapIndexed(
+          // A move without eval is not analysed yet: leave a gap rather than plotting it as 0.0.
+          (i, e) =>
+              e.hasEval ? FlSpot(i.toDouble(), e.winningChances(Side.white)) : FlSpot.nullSpot,
+        )
         .toList(growable: false);
 
     final divisionLines = _buildDivisionLines(context, params.division);
@@ -75,6 +79,9 @@ class const AcplChart({required final AcplChartParams params, super.key}) extend
                   child: LineChart(
                     LineChartData(
                       lineTouchData: const LineTouchData(enabled: false),
+                      // Set explicitly because fl_chart ignores the gaps to compute the x bounds.
+                      minX: 0,
+                      maxX: (spots.length - 1).toDouble(),
                       minY: -1.0,
                       maxY: 1.0,
                       lineBarsData: [
