@@ -167,4 +167,40 @@ void main() {
     expect(d4After.branch.comments?.first.text, equals('inline note'));
     expect(identical(_moveAt(tester, _nc6Path), nc6Before), isTrue);
   });
+
+  testWidgets('structural changes fall back to a full rebuild', (tester) async {
+    final tree = Root.fromPgnMoves('e4 e5 Nf3');
+    final root = ValueNotifier<ViewRoot>(tree.view);
+    final e4Path = UciPath.fromUciMoves(['e2e4']);
+    final d5Path = UciPath.fromUciMoves(['e2e4', 'd7d5']);
+
+    final app = await makeTestProviderScopeApp(
+      tester,
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: ValueListenableBuilder<ViewRoot>(
+            valueListenable: root,
+            builder: (context, value, _) => DebouncedPgnTreeView(
+              root: value,
+              currentPath: UciPath.empty,
+              pgnRootComments: null,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widgetList<InlineMove>(find.byType(InlineMove)).where((m) => m.path == d5Path),
+      isEmpty,
+    );
+
+    tree.addMoveAt(e4Path, Move.parse('d7d5')!);
+    root.value = tree.view;
+    await tester.pumpAndSettle();
+
+    final d5 = _moveAt(tester, d5Path);
+    expect(d5.branch.sanMove.san, equals('d5'));
+  });
 }

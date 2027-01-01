@@ -982,6 +982,40 @@ void main() {
       expect(updatedView.children.first.eval, equals(eval));
       expect(updatedView.children.first.children.first.eval, equals(eval));
     });
+
+    test('merge deduplicates comments and nags and invalidates the cached view', () {
+      final root = Root.fromPgnMoves('e4');
+      final e4Path = UciPath.fromId(UciCharPair.fromUci('e2e4'));
+      final e4 = root.branchAt(e4Path)!;
+      e4.comments = [const PgnComment(text: 'same')];
+      e4.startingComments = [const PgnComment(text: 'before')];
+      e4.lichessAnalysisComments = [const PgnComment(text: 'analysis')];
+      final initialView = root.view;
+
+      final other = Root.fromPgnMoves('e4');
+      final otherE4 = other.branchAt(e4Path)!;
+      otherE4.comments = [const PgnComment(text: 'same'), const PgnComment(text: 'new')];
+      otherE4.startingComments = [const PgnComment(text: 'before'), const PgnComment(text: 'new')];
+      otherE4.lichessAnalysisComments = [
+        const PgnComment(text: 'analysis'),
+        const PgnComment(text: 'new'),
+      ];
+      otherE4.nags = [1];
+
+      root.merge(other);
+      final view = root.view;
+      expect(identical(view, initialView), isFalse);
+      expect(view.children.first.comments?.map((c) => c.text).toList(), equals(['same', 'new']));
+      expect(
+        view.children.first.startingComments?.map((c) => c.text).toList(),
+        equals(['before', 'new']),
+      );
+      expect(
+        view.children.first.lichessAnalysisComments?.map((c) => c.text).toList(),
+        equals(['analysis', 'new']),
+      );
+      expect(view.children.first.nags?.single, equals(1));
+    });
   });
 
   group('ViewNode', () {

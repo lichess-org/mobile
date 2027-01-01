@@ -384,9 +384,6 @@ class _PgnTreeUpdatePlan({
     if (!_sameMainlineShape(oldParts, newParts)) return null;
     final changedPaths = _changedPaths(oldRoot, newRoot);
     if (changedPaths == null) return null;
-    if (changedPaths.isEmpty) {
-      return _PgnTreeUpdatePlan(mainlineParts: const <int>{}, sidelineParts: const <int>{});
-    }
     final mainlinePath = UciPath.fromIds(newRoot.mainline.map((branch) => branch.id));
     final changed = _mapChangedPaths(
       changedPaths,
@@ -394,8 +391,9 @@ class _PgnTreeUpdatePlan({
       mainlinePath,
       inlineNotation: inlineNotation,
     );
-    if (changed == null) return null;
-    return _PgnTreeUpdatePlan(mainlineParts: changed.mainline, sidelineParts: changed.sidelines);
+    return changed == null
+        ? null
+        : _PgnTreeUpdatePlan(mainlineParts: changed.mainline, sidelineParts: changed.sidelines);
   }
 
   /// Whether the mainline chunks have the same node ids and boundaries.
@@ -415,27 +413,21 @@ class _PgnTreeUpdatePlan({
   }
 
   /// Compares only the fields rendered for a node; child changes are traversed separately.
-  static bool _nodeOwnFieldsChanged(ViewNode oldNode, ViewNode newNode) {
-    if (!identical(oldNode.position, newNode.position) && oldNode.position != newNode.position) {
-      return true;
-    }
-    if (oldNode.eval != newNode.eval) return true;
-    if (oldNode.opening != newNode.opening) return true;
-    if (oldNode.id != newNode.id) return true;
-    if (oldNode.sanMove != newNode.sanMove) return true;
-    if (oldNode.lichessAnalysisComments != newNode.lichessAnalysisComments) return true;
-    if (oldNode.startingComments != newNode.startingComments) return true;
-    if (oldNode.comments != newNode.comments) return true;
-    if (oldNode.nags != newNode.nags) return true;
-    if (oldNode is ViewBranch && newNode is ViewBranch) {
-      if (oldNode.isCollapsed != newNode.isCollapsed ||
-          oldNode.isComputerVariation != newNode.isComputerVariation ||
-          oldNode.isUserAdded != newNode.isUserAdded) {
-        return true;
-      }
-    }
-    return false;
-  }
+  static bool _nodeOwnFieldsChanged(ViewNode oldNode, ViewNode newNode) =>
+      (!identical(oldNode.position, newNode.position) && oldNode.position != newNode.position) ||
+      oldNode.eval != newNode.eval ||
+      oldNode.opening != newNode.opening ||
+      oldNode.id != newNode.id ||
+      oldNode.sanMove != newNode.sanMove ||
+      oldNode.lichessAnalysisComments != newNode.lichessAnalysisComments ||
+      oldNode.startingComments != newNode.startingComments ||
+      oldNode.comments != newNode.comments ||
+      oldNode.nags != newNode.nags ||
+      (oldNode is ViewBranch &&
+          newNode is ViewBranch &&
+          (oldNode.isCollapsed != newNode.isCollapsed ||
+              oldNode.isComputerVariation != newNode.isComputerVariation ||
+              oldNode.isUserAdded != newNode.isUserAdded));
 
   /// Returns the paths of nodes whose own data changed, or null when the tree
   /// structure changed and a full rebuild is required.
@@ -472,6 +464,15 @@ class _PgnTreeUpdatePlan({
     return null;
   }
 
+  static int _commonPrefix(UciPath a, UciPath b) {
+    var i = 0;
+    final max = a.size < b.size ? a.size : b.size;
+    while (i < max && a[i] == b[i]) {
+      i += 1;
+    }
+    return i;
+  }
+
   /// Maps changed node paths to the mainline chunks whose widgets must rebuild.
   ///
   /// Returns null if a changed path cannot be mapped, falling back to a full rebuild.
@@ -490,23 +491,12 @@ class _PgnTreeUpdatePlan({
     final mainlineChanged = <int>{};
     final sidelinesChanged = <int>{};
     for (final path in changedPaths) {
-      final int targetDepth;
-      final bool onMainline;
-      if (path.isEmpty) {
-        targetDepth = 0;
-        onMainline = true;
-      } else if (mainlinePath.contains(path)) {
-        targetDepth = path.size - 1;
-        onMainline = true;
-      } else {
-        var common = 0;
-        final max = path.size < mainlinePath.size ? path.size : mainlinePath.size;
-        while (common < max && path[common] == mainlinePath[common]) {
-          common += 1;
-        }
-        targetDepth = common;
-        onMainline = false;
-      }
+      final onMainline = path.isEmpty || mainlinePath.contains(path);
+      final targetDepth = path.isEmpty
+          ? 0
+          : onMainline
+          ? path.size - 1
+          : _commonPrefix(path, mainlinePath);
       final index = _chunkIndexForDepth(ranges, targetDepth);
       if (index == null) return null;
       if (onMainline) {
@@ -575,12 +565,16 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
                     mainlinePartOfCurrentPath.size < path.size;
 
           final previous = fullRebuild ? null : subtrees[i];
-          final currentMoveChanged =
-              previous != null && (previous.containsCurrentMove || containsCurrentMove);
           final rebuildMainLine =
-              previous == null || currentMoveChanged || (plan?.shouldRebuildMainLine(i) ?? false);
+              previous == null ||
+              previous.containsCurrentMove ||
+              containsCurrentMove ||
+              (plan?.shouldRebuildMainLine(i) ?? false);
           final rebuildSidelines =
-              previous == null || currentMoveChanged || (plan?.shouldRebuildSidelines(i) ?? false);
+              previous == null ||
+              previous.containsCurrentMove ||
+              containsCurrentMove ||
+              (plan?.shouldRebuildSidelines(i) ?? false);
 
           if (!rebuildMainLine && !rebuildSidelines) return previous;
 
@@ -619,8 +613,7 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
 
   void _updateLines({required bool fullRebuild, ViewNode? oldRoot}) {
     setState(() {
-      final rebuildRoot = fullRebuild || oldRoot != null;
-      if (!rebuildRoot) {
+      if (!fullRebuild && oldRoot == null) {
         subtrees = _buildChangedSubtrees();
         return;
       }
