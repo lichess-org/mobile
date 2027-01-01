@@ -68,7 +68,7 @@ class const ExportedGameTitle({
               ? Icons.cloud_upload_outlined
               : isTournament || meta.tournament != null
               ? LichessIcons.tournament_cup
-              : meta.perf.icon,
+              : meta.perf.iconFor(meta.variant),
           color: DefaultTextStyle.of(context).style.color,
         ),
         const SizedBox(width: 8.0),

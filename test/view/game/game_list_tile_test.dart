@@ -9,6 +9,7 @@ import 'package:lichess_mobile/src/model/game/game.dart';
 import 'package:lichess_mobile/src/model/game/game_status.dart';
 import 'package:lichess_mobile/src/model/game/player.dart';
 import 'package:lichess_mobile/src/model/user/user.dart';
+import 'package:lichess_mobile/src/styles/lichess_icons.dart';
 import 'package:lichess_mobile/src/view/game/game_list_tile.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +20,7 @@ LightExportedGame makeGame({
   required Player white,
   Player? black,
   String? importDate,
+  Variant variant = Variant.standard,
 }) {
   return LightExportedGame(
     id: const GameId('qVChCOTc'),
@@ -32,7 +34,7 @@ LightExportedGame makeGame({
     status: GameStatus.mate,
     white: white,
     black: black ?? const Player(name: 'Spassky, Boris'),
-    variant: Variant.standard,
+    variant: variant,
     winner: Side.white,
   );
 }
@@ -91,6 +93,30 @@ void main() {
       expect(find.byIcon(Icons.cloud_upload_outlined), findsNothing);
       // No rating change in a casual game: a symbol shows the result.
       expect(find.textContaining('▲'), findsOneWidget);
+    });
+
+    testWidgets('from position game shows the variant icon instead of the speed icon', (
+      tester,
+    ) async {
+      final app = await makeTestProviderScopeApp(
+        tester,
+        home: Scaffold(
+          body: GameListTile(
+            item: (
+              game: makeGame(
+                source: GameSource.friend,
+                white: const Player(name: 'White'),
+                variant: Variant.fromPosition,
+              ),
+              pov: Side.white,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(app);
+
+      expect(find.byIcon(LichessIcons.feather), findsOneWidget);
+      expect(find.byIcon(LichessIcons.classical), findsNothing);
     });
   });
 }

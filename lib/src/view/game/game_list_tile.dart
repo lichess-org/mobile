@@ -131,19 +131,19 @@ class const GameListTile({
             ? Icons.cloud_upload_outlined
             : isTournament
             ? LichessIcons.tournament_cup
-            : game.perf.icon,
+            : game.perf.iconFor(game.variant),
         color: perfIconColor(context),
       ),
       title: title,
       subtitle: Text.rich(
         TextSpan(
           children: [
-            // The leading icon shows the tournament, so show the speed next to the date.
+            // The leading icon shows the tournament, so show the game icon next to the date.
             if (isTournament) ...[
               WidgetSpan(
                 alignment: .middle,
                 child: Icon(
-                  game.perf.icon,
+                  game.perf.iconFor(game.variant),
                   size: 14,
                   color: textShade(context, Styles.subtitleOpacity),
                 ),

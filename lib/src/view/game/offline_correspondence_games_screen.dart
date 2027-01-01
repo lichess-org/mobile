@@ -69,7 +69,11 @@ class const OfflineCorrespondenceGamePreview({
           UserFullNameWidget(user: game.opponent!.user, style: Styles.boardPreviewTitle),
           if (game.myTimeLeft(lastModified) != null)
             Text(relativeDate(context.l10n, DateTime.now().add(game.myTimeLeft(lastModified)!))),
-          Icon(game.perf.icon, size: 32, color: DefaultTextStyle.of(context).style.color),
+          Icon(
+            game.perf.iconFor(game.variant),
+            size: 32,
+            color: DefaultTextStyle.of(context).style.color,
+          ),
         ],
       ),
       onTap: () {

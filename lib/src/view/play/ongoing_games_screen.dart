@@ -73,7 +73,7 @@ class const OngoingGamePreview({
             style: Styles.boardPreviewTitle,
           ),
           Icon(
-            game.perf.icon,
+            game.perf.iconFor(game.variant),
             size: 34,
             color: game.isMyTurn
                 ? context.lichessColors.brag

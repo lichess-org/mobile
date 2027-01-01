@@ -128,7 +128,7 @@ class const GameListDetailTile({
                                       Icon(
                                         game.isImported
                                             ? Icons.cloud_upload_outlined
-                                            : game.perf.icon,
+                                            : game.perf.iconFor(game.variant),
                                         size: subtitleFontSize + 3,
                                         color: textShade(context, 0.7),
                                       ),
