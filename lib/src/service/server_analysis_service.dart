@@ -258,6 +258,7 @@ class ServerAnalysisService(final Ref ref) {
     final pgnComment = pgnEval != null ? PgnComment(eval: pgnEval, text: comment) : null;
     if (n1 is Branch) {
       if (pgnComment != null) {
+        // Replace through the setter so cached node views are invalidated.
         final comments = [...?n1.lichessAnalysisComments]
           ..removeWhere((c) => c.eval != null)
           ..add(pgnComment);

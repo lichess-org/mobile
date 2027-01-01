@@ -222,6 +222,7 @@ class StudyController(final StudyOptions options)
         if (lichessCommentIndex != -1) {
           final lichessComment = node.comments![lichessCommentIndex];
           node.lichessAnalysisComments = [lichessComment];
+          // Replace through the setter so cached node views are invalidated.
           node.comments = List.of(node.comments!)..removeAt(lichessCommentIndex);
         }
       }
