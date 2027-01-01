@@ -361,29 +361,47 @@ typedef _CachedRenderedSubtree = ({
   bool containsCurrentMove,
 });
 
-class _PgnTreeViewState() extends State<_PgnTreeView> {
-  /// Caches the result of [_mainlineParts], it only needs to be recalculated when the root changes,
-  /// but not when `params.pathToCurrentMove` changes.
-  List<List<ViewNode>> mainlineParts = [];
+/// Describes which cached PGN tree parts need to be rebuilt for a new root.
+///
+/// Built by diffing the old and new immutable view trees, leveraging the shared
+/// identity of unchanged [ViewNode] subtrees.
+class _PgnTreeUpdatePlan({
+  required final Set<int> mainlineParts,
+  required final Set<int> sidelineParts,
+}) {
+  bool shouldRebuildMainLine(int index) => mainlineParts.contains(index);
 
-  /// Cache of the top-level subtrees obtained from the last `build()` method.
-  ///
-  /// Building the whole tree is expensive, so we cache the subtrees that did not change when the current move changes.
-  /// The framework will skip the `build()` of each subtree since the widget reference is the same.
-  List<_CachedRenderedSubtree> subtrees = [];
+  bool shouldRebuildSidelines(int index) => sidelineParts.contains(index);
 
-  UciPath _mainlinePartOfCurrentPath() {
-    var path = UciPath.empty;
-    for (final node in widget.root.mainline) {
-      if (!widget.params.pathToCurrentMove.contains(path + node.id)) {
-        break;
-      }
-      path = path + node.id;
+  /// Returns null when the tree structure changed and a full rebuild is needed.
+  static _PgnTreeUpdatePlan? forRootChange({
+    required ViewNode oldRoot,
+    required ViewNode newRoot,
+    required List<List<ViewNode>> oldParts,
+    required List<List<ViewNode>> newParts,
+    required bool inlineNotation,
+  }) {
+    if (!_sameMainlineShape(oldParts, newParts)) return null;
+    final changedPaths = _changedPaths(oldRoot, newRoot);
+    if (changedPaths == null) return null;
+    if (changedPaths.isEmpty) {
+      return _PgnTreeUpdatePlan(mainlineParts: const <int>{}, sidelineParts: const <int>{});
     }
-    return path;
+    final mainlinePath = UciPath.fromIds(newRoot.mainline.map((branch) => branch.id));
+    final changed = _mapChangedPaths(
+      changedPaths,
+      newParts,
+      mainlinePath,
+      inlineNotation: inlineNotation,
+    );
+    if (changed == null) return null;
+    return _PgnTreeUpdatePlan(mainlineParts: changed.mainline, sidelineParts: changed.sidelines);
   }
 
-  bool _sameMainlineShape(List<List<ViewNode>> oldParts, List<List<ViewNode>> newParts) {
+  /// Whether the mainline chunks have the same node ids and boundaries.
+  ///
+  /// A different shape means a structural change, so all parts must be rebuilt.
+  static bool _sameMainlineShape(List<List<ViewNode>> oldParts, List<List<ViewNode>> newParts) {
     if (oldParts.length != newParts.length) return false;
     for (var i = 0; i < oldParts.length; i++) {
       final oldChunk = oldParts[i];
@@ -397,8 +415,7 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
   }
 
   /// Compares only the fields rendered for a node; child changes are traversed separately.
-  bool _nodeOwnFieldsChanged(ViewNode oldNode, ViewNode newNode) {
-    if (oldNode.runtimeType != newNode.runtimeType) return true;
+  static bool _nodeOwnFieldsChanged(ViewNode oldNode, ViewNode newNode) {
     if (!identical(oldNode.position, newNode.position) && oldNode.position != newNode.position) {
       return true;
     }
@@ -422,7 +439,7 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
 
   /// Returns the paths of nodes whose own data changed, or null when the tree
   /// structure changed and a full rebuild is required.
-  Set<UciPath>? _changedPaths(ViewNode oldRoot, ViewNode newRoot) {
+  static Set<UciPath>? _changedPaths(ViewNode oldRoot, ViewNode newRoot) {
     final changed = <UciPath>{};
     final stack = <(ViewNode, ViewNode, UciPath)>[(oldRoot, newRoot, UciPath.empty)];
     while (stack.isNotEmpty) {
@@ -447,7 +464,7 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
     return changed;
   }
 
-  int? _chunkIndexForDepth(List<(int, int)> ranges, int depth) {
+  static int? _chunkIndexForDepth(List<(int, int)> ranges, int depth) {
     for (var i = 0; i < ranges.length; i++) {
       final (start, end) = ranges[i];
       if (depth >= start && depth <= end) return i;
@@ -458,14 +475,12 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
   /// Maps changed node paths to the mainline chunks whose widgets must rebuild.
   ///
   /// Returns null if a changed path cannot be mapped, falling back to a full rebuild.
-  ({Set<int> mainline, Set<int> sidelines})? _mapChangedPaths(
+  static ({Set<int> mainline, Set<int> sidelines})? _mapChangedPaths(
     Set<UciPath> changedPaths,
     List<List<ViewNode>> parts,
-    UciPath mainlinePath,
-  ) {
-    if (changedPaths.isEmpty) {
-      return (mainline: const <int>{}, sidelines: const <int>{});
-    }
+    UciPath mainlinePath, {
+    required bool inlineNotation,
+  }) {
     final ranges = <(int, int)>[];
     var depth = 0;
     for (final chunk in parts) {
@@ -474,7 +489,6 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
     }
     final mainlineChanged = <int>{};
     final sidelinesChanged = <int>{};
-    final inlineNotation = widget.params.displayMode == PgnTreeDisplayMode.inlineNotation;
     for (final path in changedPaths) {
       final int targetDepth;
       final bool onMainline;
@@ -504,27 +518,33 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
     }
     return (mainline: mainlineChanged, sidelines: sidelinesChanged);
   }
+}
 
-  /// Computes which cached parts can be reused for a new root.
+class _PgnTreeViewState() extends State<_PgnTreeView> {
+  /// Caches the result of [_mainlineParts], it only needs to be recalculated when the root changes,
+  /// but not when `params.pathToCurrentMove` changes.
+  List<List<ViewNode>> mainlineParts = [];
+
+  /// Cache of the top-level subtrees obtained from the last `build()` method.
   ///
-  /// Returns null when the structure changed and the whole tree must be rebuilt.
-  ({Set<int> mainline, Set<int> sidelines})? _changedPartsForReuse(
-    ViewNode oldRoot,
-    ViewNode newRoot,
-    List<List<ViewNode>> oldParts,
-    List<List<ViewNode>> newParts,
-  ) {
-    if (!_sameMainlineShape(oldParts, newParts)) return null;
-    final changedPaths = _changedPaths(oldRoot, newRoot);
-    if (changedPaths == null) return null;
-    final mainlinePath = UciPath.fromIds(newRoot.mainline.map((branch) => branch.id));
-    return _mapChangedPaths(changedPaths, newParts, mainlinePath);
+  /// Building the whole tree is expensive, so we cache the subtrees that did not change when the current move changes.
+  /// The framework will skip the `build()` of each subtree since the widget reference is the same.
+  List<_CachedRenderedSubtree> subtrees = [];
+
+  UciPath _mainlinePartOfCurrentPath() {
+    var path = UciPath.empty;
+    for (final node in widget.root.mainline) {
+      if (!widget.params.pathToCurrentMove.contains(path + node.id)) {
+        break;
+      }
+      path = path + node.id;
+    }
+    return path;
   }
 
   List<_CachedRenderedSubtree> _buildChangedSubtrees({
-    required bool fullRebuild,
-    Set<int>? changedMainlineParts,
-    Set<int>? changedSidelineParts,
+    bool fullRebuild = false,
+    _PgnTreeUpdatePlan? plan,
   }) {
     // Depends only on the root and the current path, so it must not be recomputed per part:
     // each call walks the whole mainline and allocates a few strings per node.
@@ -558,13 +578,9 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
           final currentMoveChanged =
               previous != null && (previous.containsCurrentMove || containsCurrentMove);
           final rebuildMainLine =
-              previous == null ||
-              currentMoveChanged ||
-              (changedMainlineParts?.contains(i) ?? false);
+              previous == null || currentMoveChanged || (plan?.shouldRebuildMainLine(i) ?? false);
           final rebuildSidelines =
-              previous == null ||
-              currentMoveChanged ||
-              (changedSidelineParts?.contains(i) ?? false);
+              previous == null || currentMoveChanged || (plan?.shouldRebuildSidelines(i) ?? false);
 
           if (!rebuildMainLine && !rebuildSidelines) return previous;
 
@@ -603,28 +619,25 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
 
   void _updateLines({required bool fullRebuild, ViewNode? oldRoot}) {
     setState(() {
-      if (oldRoot != null && !fullRebuild) {
-        final oldParts = mainlineParts;
-        final newParts = _mainlineParts(widget.root, widget.params);
-        final changedParts = _changedPartsForReuse(oldRoot, widget.root, oldParts, newParts);
-        mainlineParts = newParts;
-        if (changedParts != null) {
-          subtrees = _buildChangedSubtrees(
-            fullRebuild: false,
-            changedMainlineParts: changedParts.mainline,
-            changedSidelineParts: changedParts.sidelines,
-          );
-        } else {
-          subtrees = _buildChangedSubtrees(fullRebuild: true);
-        }
+      final rebuildRoot = fullRebuild || oldRoot != null;
+      if (!rebuildRoot) {
+        subtrees = _buildChangedSubtrees();
         return;
       }
-      if (fullRebuild) {
-        mainlineParts = _mainlineParts(widget.root, widget.params);
-        subtrees = _buildChangedSubtrees(fullRebuild: true);
-      } else {
-        subtrees = _buildChangedSubtrees(fullRebuild: false);
-      }
+      final newParts = _mainlineParts(widget.root, widget.params);
+      final plan = oldRoot != null && !fullRebuild
+          ? _PgnTreeUpdatePlan.forRootChange(
+              oldRoot: oldRoot,
+              newRoot: widget.root,
+              oldParts: mainlineParts,
+              newParts: newParts,
+              inlineNotation: widget.params.displayMode == PgnTreeDisplayMode.inlineNotation,
+            )
+          : null;
+      mainlineParts = newParts;
+      subtrees = plan != null
+          ? _buildChangedSubtrees(plan: plan)
+          : _buildChangedSubtrees(fullRebuild: true);
     });
   }
 

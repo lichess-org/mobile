@@ -307,12 +307,10 @@ abstract class Node({required final Position position, ClientEval? eval, Opening
   /// Deletes the node at the given path.
   void deleteAt(UciPath path) {
     final parent = parentAt(path);
-    final removed = parent.children.where((child) => child.id == path.last).toList();
-    if (removed.isNotEmpty) {
-      parent.children.removeWhere((child) => child.id == path.last);
-      for (final child in removed) {
-        child._setParent(null);
-      }
+    final child = parent.children.firstWhereOrNull((child) => child.id == path.last);
+    if (child != null) {
+      parent.children.remove(child);
+      child._setParent(null);
       parent._invalidateViewCache();
     }
   }
@@ -503,10 +501,9 @@ class Branch({
   UciCharPair get id => _id ?? UciCharPair.fromMove(sanMove.move);
 
   set id(UciCharPair value) {
-    if (_id == value) return;
-    final changed = id != value;
+    if (id == value) return;
     _id = value;
-    if (changed) _invalidateViewCache();
+    _invalidateViewCache();
   }
 
   /// Whether the branch should be hidden in the tree view.
@@ -581,32 +578,31 @@ class Branch({
   @override
   void merge(Node other) {
     if (other is Branch) {
-      if (other.lichessAnalysisComments != null) {
-        final merged = [...?lichessAnalysisComments];
-        for (final c in other.lichessAnalysisComments!) {
-          if (!merged.any((e) => e.text == c.text)) merged.add(c);
-        }
-        lichessAnalysisComments = merged;
+      final otherAnalysis = other.lichessAnalysisComments;
+      if (otherAnalysis != null && otherAnalysis.isNotEmpty) {
+        lichessAnalysisComments = _mergeComments(lichessAnalysisComments, otherAnalysis);
       }
-      if (other.startingComments != null) {
-        final merged = [...?startingComments];
-        for (final c in other.startingComments!) {
-          if (!merged.any((e) => e.text == c.text)) merged.add(c);
-        }
-        startingComments = merged;
+      final otherStarting = other.startingComments;
+      if (otherStarting != null && otherStarting.isNotEmpty) {
+        startingComments = _mergeComments(startingComments, otherStarting);
       }
-      if (other.comments != null) {
-        final merged = [...?comments];
-        for (final c in other.comments!) {
-          if (!merged.any((e) => e.text == c.text)) merged.add(c);
-        }
-        comments = merged;
+      final otherComments = other.comments;
+      if (otherComments != null && otherComments.isNotEmpty) {
+        comments = _mergeComments(comments, otherComments);
       }
       if (other.nags != null) {
         nags = other.nags;
       }
     }
     super.merge(other);
+  }
+
+  static List<PgnComment> _mergeComments(List<PgnComment>? current, List<PgnComment> other) {
+    final merged = [...?current];
+    for (final c in other) {
+      if (!merged.any((e) => e.text == c.text)) merged.add(c);
+    }
+    return merged;
   }
 
   /// Gets the first available clock from the comments.
