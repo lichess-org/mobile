@@ -209,5 +209,34 @@ void main() {
       expect(root.children.first.lichessAnalysisComments?.length, 1);
       expect(root.children.first.lichessAnalysisComments?.first.text, 'Best move!');
     });
+
+    test('invalidates cached views when merging into an existing node', () {
+      final root = Root(position: Chess.initial);
+      final e4Move = Move.parse('e2e4')!;
+      final e4Branch = Branch(
+        sanMove: SanMove('e4', e4Move),
+        position: root.position.playUnchecked(e4Move),
+      );
+      root.addChild(e4Branch);
+      final initialView = root.view;
+
+      ServerAnalysisService.mergeOngoingAnalysis(root, {
+        'children': [
+          {
+            'uci': 'e2e4',
+            'san': 'e4',
+            'eval': {'cp': 42},
+            'comments': [
+              {'text': 'Best move!'},
+            ],
+            'children': <Map<String, dynamic>>[],
+          },
+        ],
+      });
+
+      final updatedView = root.view;
+      expect(identical(updatedView, initialView), isFalse);
+      expect(updatedView.children.first.lichessAnalysisComments?.first.text, 'Best move!');
+    });
   });
 }
