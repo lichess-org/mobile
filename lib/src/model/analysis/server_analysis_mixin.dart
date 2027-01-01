@@ -73,27 +73,27 @@ mixin ServerAnalysisMixin<T extends ServerAnalysisMixinState> on AnyNotifier<Asy
     final list = positionTree.mainline
         .map(
           (node) => (
-            node.position.isCheckmate,
-            node.position.turn,
+            node.position.outcome,
             node.lichessAnalysisComments?.firstWhereOrNull((c) => c.eval != null)?.eval,
           ),
         )
         .map((el) {
-          final (isCheckmate, side, eval) = el;
+          final (outcome, eval) = el;
           return eval != null
               ? ExternalEval(
                   cp: eval.pawns != null ? cpFromPawns(eval.pawns!) : null,
                   mate: eval.mate,
                   depth: eval.depth,
                 )
+              // A final position has no eval: display the result of the game instead.
               : ExternalEval(
-                  cp: null,
+                  cp: outcome == Outcome.draw ? 0 : null,
                   // hack to display checkmate as the max eval
-                  mate: isCheckmate
-                      ? side == Side.white
-                            ? -1
-                            : 1
-                      : null,
+                  mate: switch (outcome?.winner) {
+                    Side.white => 1,
+                    Side.black => -1,
+                    null => null,
+                  },
                 );
         })
         .toList(growable: false);
