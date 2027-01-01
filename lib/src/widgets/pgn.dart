@@ -564,7 +564,8 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
           final rebuildMainLine = navigationChanged || (plan?.shouldRebuildMainLine(i) ?? false);
           final rebuildSidelines = navigationChanged || (plan?.shouldRebuildSidelines(i) ?? false);
 
-          // Reuse unchanged parts to avoid expensive rebuilds ([State.build]) of the whole tree.
+          // Avoid expensive rebuilds ([State.build]) of the entire PGN tree by reusing parts of the
+          // tree that did not change across a path or root change.
           if (!rebuildMainLine && !rebuildSidelines) return previous;
 
           _IndentedSideLines? newSidelines;

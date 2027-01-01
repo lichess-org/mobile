@@ -31,15 +31,22 @@ abstract class Node({
   /// Cached immutable view of this node; cleared by [_invalidateViewCache].
   ViewNode? _cachedView;
 
-  /// The local evaluation of the position. Updating this invalidates cached views.
+  /// The local evaluation of the position.
+  ///
+  /// Updating this invalidates cached views.
   ClientEval? get eval => _eval;
   set eval(ClientEval? value) => _set(_eval, value, (v) => _eval = v);
 
-  /// The opening associated with this node. Updating this invalidates cached views.
+  /// The opening associated with this node.
+  ///
+  /// Updating this invalidates cached views.
   Opening? get opening => _opening;
   set opening(Opening? value) => _set(_opening, value, (v) => _opening = v);
 
-  /// Immutable view of this node, cached until this node or a descendant changes.
+  /// Immutable view of this node.
+  ///
+  /// Cached until this node or a descendant changes.
+  /// Use sparingly, it is relatively expensive to compute.
   ViewNode get view;
 
   void _set<T>(T current, T next, void Function(T) assign) {
