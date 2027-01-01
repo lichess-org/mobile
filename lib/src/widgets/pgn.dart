@@ -299,9 +299,8 @@ typedef _PgnTreeViewParams = ({
 
 /// Filter node children when computer analysis is disabled
 IList<ViewBranch> _filteredChildren(ViewNode node, bool shouldShowComputerAnalysis) {
-  return shouldShowComputerAnalysis
-      ? node.children
-      : node.children.where((c) => !c.isComputerVariation).toIList();
+  if (shouldShowComputerAnalysis) return node.children;
+  return node.children.where((c) => !c.isComputerVariation).toIList();
 }
 
 /// Whether to display the sideline inline.
@@ -391,9 +390,8 @@ class _PgnTreeUpdatePlan({
       mainlinePath,
       inlineNotation: inlineNotation,
     );
-    return changed == null
-        ? null
-        : _PgnTreeUpdatePlan(mainlineParts: changed.mainline, sidelineParts: changed.sidelines);
+    if (changed == null) return null;
+    return _PgnTreeUpdatePlan(mainlineParts: changed.mainline, sidelineParts: changed.sidelines);
   }
 
   /// Whether the mainline chunks have the same node ids and boundaries.
@@ -413,21 +411,25 @@ class _PgnTreeUpdatePlan({
   }
 
   /// Compares only the fields rendered for a node; child changes are traversed separately.
-  static bool _nodeOwnFieldsChanged(ViewNode oldNode, ViewNode newNode) =>
-      (!identical(oldNode.position, newNode.position) && oldNode.position != newNode.position) ||
-      oldNode.eval != newNode.eval ||
-      oldNode.opening != newNode.opening ||
-      oldNode.id != newNode.id ||
-      oldNode.sanMove != newNode.sanMove ||
-      oldNode.lichessAnalysisComments != newNode.lichessAnalysisComments ||
-      oldNode.startingComments != newNode.startingComments ||
-      oldNode.comments != newNode.comments ||
-      oldNode.nags != newNode.nags ||
-      (oldNode is ViewBranch &&
-          newNode is ViewBranch &&
-          (oldNode.isCollapsed != newNode.isCollapsed ||
-              oldNode.isComputerVariation != newNode.isComputerVariation ||
-              oldNode.isUserAdded != newNode.isUserAdded));
+  static bool _nodeOwnFieldsChanged(ViewNode oldNode, ViewNode newNode) {
+    if (!identical(oldNode.position, newNode.position) && oldNode.position != newNode.position) {
+      return true;
+    }
+    if (oldNode.eval != newNode.eval ||
+        oldNode.opening != newNode.opening ||
+        oldNode.id != newNode.id ||
+        oldNode.sanMove != newNode.sanMove ||
+        oldNode.lichessAnalysisComments != newNode.lichessAnalysisComments ||
+        oldNode.startingComments != newNode.startingComments ||
+        oldNode.comments != newNode.comments ||
+        oldNode.nags != newNode.nags) {
+      return true;
+    }
+    if (oldNode is! ViewBranch || newNode is! ViewBranch) return false;
+    return oldNode.isCollapsed != newNode.isCollapsed ||
+        oldNode.isComputerVariation != newNode.isComputerVariation ||
+        oldNode.isUserAdded != newNode.isUserAdded;
+  }
 
   /// Returns the paths of nodes whose own data changed, or null when the tree
   /// structure changed and a full rebuild is required.
@@ -458,11 +460,17 @@ class _PgnTreeUpdatePlan({
 
   static int _commonPrefix(UciPath a, UciPath b) {
     var i = 0;
-    final max = a.size < b.size ? a.size : b.size;
-    while (i < max && a[i] == b[i]) {
+    while (i < a.size && i < b.size && a[i] == b[i]) {
       i += 1;
     }
     return i;
+  }
+
+  /// Classifies a changed path and gives the mainline depth of the part that renders it.
+  static ({int depth, bool onMainline}) _locateChangedPath(UciPath path, UciPath mainlinePath) {
+    if (path.isEmpty) return (depth: 0, onMainline: true);
+    if (mainlinePath.contains(path)) return (depth: path.size - 1, onMainline: true);
+    return (depth: _commonPrefix(path, mainlinePath), onMainline: false);
   }
 
   /// Maps changed node paths to the mainline chunks whose widgets must rebuild.
@@ -483,13 +491,8 @@ class _PgnTreeUpdatePlan({
     final mainlineChanged = <int>{};
     final sidelinesChanged = <int>{};
     for (final path in changedPaths) {
-      final onMainline = path.isEmpty || mainlinePath.contains(path);
-      final targetDepth = path.isEmpty
-          ? 0
-          : onMainline
-          ? path.size - 1
-          : _commonPrefix(path, mainlinePath);
-      final index = chunkEnds.indexWhere((end) => targetDepth < end);
+      final (:depth, :onMainline) = _locateChangedPath(path, mainlinePath);
+      final index = chunkEnds.indexWhere((end) => depth < end);
       if (index == -1) return null;
       if (onMainline) {
         mainlineChanged.add(index);
@@ -550,23 +553,16 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
             path = path + mainlineNodes.last.children.first.id;
           }
 
+          final currentDepth = mainlinePartOfCurrentPath.size;
           final containsCurrentMove = currentMoveIsOnMainline
-              ? mainlinePartOfCurrentPath.size > mainlineInitialPath.size &&
-                    mainlinePartOfCurrentPath.size <= path.size
-              : mainlinePartOfCurrentPath.size >= mainlineInitialPath.size &&
-                    mainlinePartOfCurrentPath.size < path.size;
+              ? currentDepth > mainlineInitialPath.size && currentDepth <= path.size
+              : currentDepth >= mainlineInitialPath.size && currentDepth < path.size;
 
           final previous = fullRebuild ? null : subtrees[i];
-          final rebuildMainLine =
-              previous == null ||
-              previous.containsCurrentMove ||
-              containsCurrentMove ||
-              (plan?.shouldRebuildMainLine(i) ?? false);
-          final rebuildSidelines =
-              previous == null ||
-              previous.containsCurrentMove ||
-              containsCurrentMove ||
-              (plan?.shouldRebuildSidelines(i) ?? false);
+          final navigationChanged =
+              previous == null || previous.containsCurrentMove || containsCurrentMove;
+          final rebuildMainLine = navigationChanged || (plan?.shouldRebuildMainLine(i) ?? false);
+          final rebuildSidelines = navigationChanged || (plan?.shouldRebuildSidelines(i) ?? false);
 
           if (!rebuildMainLine && !rebuildSidelines) return previous;
 
@@ -588,14 +584,16 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
             }
           }
 
+          final mainLinePart = rebuildMainLine
+              ? _MainLinePart(
+                  params: widget.params,
+                  initialPath: mainlineInitialPath,
+                  nodes: mainlineNodes,
+                )
+              : previous.mainLinePart;
+
           return (
-            mainLinePart: rebuildMainLine
-                ? _MainLinePart(
-                    params: widget.params,
-                    initialPath: mainlineInitialPath,
-                    nodes: mainlineNodes,
-                  )
-                : previous.mainLinePart,
+            mainLinePart: mainLinePart,
             sidelines: rebuildSidelines ? newSidelines : previous.sidelines,
             containsCurrentMove: containsCurrentMove,
           );
@@ -610,19 +608,21 @@ class _PgnTreeViewState() extends State<_PgnTreeView> {
         return;
       }
       final newParts = _mainlineParts(widget.root, widget.params);
-      final plan = oldRoot != null && !fullRebuild
-          ? _PgnTreeUpdatePlan.forRootChange(
+      final plan = fullRebuild || oldRoot == null
+          ? null
+          : _PgnTreeUpdatePlan.forRootChange(
               oldRoot: oldRoot,
               newRoot: widget.root,
               oldParts: mainlineParts,
               newParts: newParts,
               inlineNotation: widget.params.displayMode == PgnTreeDisplayMode.inlineNotation,
-            )
-          : null;
+            );
       mainlineParts = newParts;
-      subtrees = plan != null
-          ? _buildChangedSubtrees(plan: plan)
-          : _buildChangedSubtrees(fullRebuild: true);
+      if (plan == null) {
+        subtrees = _buildChangedSubtrees(fullRebuild: true);
+      } else {
+        subtrees = _buildChangedSubtrees(plan: plan);
+      }
     });
   }
 
